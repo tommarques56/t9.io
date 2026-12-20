@@ -1,0 +1,20 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "cxxNamespace": ["t9highlights"],
+  "ios": {
+    "iosModuleName": "T9HighlightsNative"
+  },
+  "android": {
+    "androidNamespace": ["t9highlights"],
+    "androidCxxLibName": "t9highlights"
+  },
+  "autolinking": {
+    "T9Highlights": {
+      "all": {
+        "language": "c++",
+        "implementationClassName": "HybridT9Highlights"
+      }
+    }
+  },
+  "ignorePaths": ["node_modules", "Vendor"]
+}

@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "t9markdown"],
+  "apple": {
+    "moduleName": "T9Markdown"
+  },
+  "android": {
+    "namespace": ["app", "t9markdown"],
+    "cxxLibName": "T9Markdown"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm", "**/vendor"]
+}

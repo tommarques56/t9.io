@@ -1,0 +1,15 @@
+{
+  "name": "@t9.io/secret-provider-definitions",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./registry": {
+      "types": "./src/registry.ts",
+      "import": "./src/registry.ts"
+    }
+  },
+  "dependencies": {
+    "@t9.io/secret-provider-core": "workspace:*",
+    "@t9.io/secret-provider-onepassword": "workspace:*"
+  }
+}

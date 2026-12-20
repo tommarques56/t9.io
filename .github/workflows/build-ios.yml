@@ -1,0 +1,176 @@
+name: Build iOS
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-ios-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  APP_VARIANT: production
+
+jobs:
+  build:
+    name: Compile iOS app
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup dependencies
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Resolve version
+        id: version
+        run: echo "version=$(node -p "require('./apps/desktop/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Generate iOS project
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform ios --non-interactive
+
+      - name: Build iOS simulator app
+        working-directory: apps/mobile/ios
+        run: |
+          set -euo pipefail
+          workspace="$(ls -d *.xcworkspace | head -n 1)"
+          scheme="$(xcodebuild -workspace "$workspace" -list -json | python3 -c 'import json,sys; print(json.load(sys.stdin)["workspace"]["schemes"][0])')"
+          echo "Building iOS scheme ${scheme} from ${workspace}"
+          xcodebuild \
+            -workspace "$workspace" \
+            -scheme "$scheme" \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -derivedDataPath "$RUNNER_TEMP/ios-derived" \
+            -destination "generic/platform=iOS Simulator" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package iOS app
+        run: |
+          set -euo pipefail
+          mkdir -p dist-mobile
+          app="$(find "$RUNNER_TEMP/ios-derived/Build/Products" -name '*.app' -type d | head -n 1)"
+          if [[ -z "$app" ]]; then
+            echo "No iOS .app bundle was produced." >&2
+            exit 1
+          fi
+          ditto -c -k --keepParent "$app" "dist-mobile/T9io-${{ steps.version.outputs.version }}-ios-simulator.zip"
+
+      - name: Check iOS signing secrets
+        id: ios_signing
+        env:
+          IOS_DIST_CERT_P12: ${{ secrets.IOS_DIST_CERT_P12 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          IOS_PROVISIONING_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+        run: |
+          if [[ -n "$IOS_DIST_CERT_P12" && -n "$IOS_DIST_CERT_PASSWORD" && -n "$IOS_PROVISIONING_PROFILE" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "iOS device signing secrets are not set; publishing the simulator app only."
+          fi
+
+      - name: Build signed iOS IPA
+        if: steps.ios_signing.outputs.enabled == 'true'
+        env:
+          IOS_DIST_CERT_P12: ${{ secrets.IOS_DIST_CERT_P12 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          IOS_PROVISIONING_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          keychain="$RUNNER_TEMP/t9io-ios.keychain-db"
+          keychain_password="$(openssl rand -hex 16)"
+          cert_path="$RUNNER_TEMP/ios-dist.p12"
+          profile_path="$HOME/Library/MobileDevice/Provisioning Profiles/t9io.mobileprovision"
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          printf '%s' "$IOS_DIST_CERT_P12" | base64 --decode > "$cert_path"
+          printf '%s' "$IOS_PROVISIONING_PROFILE" | base64 --decode > "$profile_path"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$cert_path" -k "$keychain" -P "$IOS_DIST_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+
+          cd apps/mobile/ios
+          workspace="$(ls -d *.xcworkspace | head -n 1)"
+          scheme="$(xcodebuild -workspace "$workspace" -list -json | python3 -c 'import json,sys; print(json.load(sys.stdin)["workspace"]["schemes"][0])')"
+          archive_path="$RUNNER_TEMP/T9io.xcarchive"
+          xcodebuild \
+            -workspace "$workspace" \
+            -scheme "$scheme" \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath "$archive_path" \
+            -destination "generic/platform=iOS" \
+            DEVELOPMENT_TEAM="${IOS_TEAM_ID}" \
+            archive
+
+          python3 -c 'from pathlib import Path; import os, textwrap; Path(os.environ["RUNNER_TEMP"], "ExportOptions.plist").write_text(textwrap.dedent("""\
+            <?xml version="1.0" encoding="UTF-8"?>
+            <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+            <plist version="1.0">
+            <dict>
+              <key>method</key>
+              <string>ad-hoc</string>
+              <key>compileBitcode</key>
+              <false/>
+            </dict>
+            </plist>
+            """))'
+          xcodebuild -exportArchive \
+            -archivePath "$archive_path" \
+            -exportPath "$GITHUB_WORKSPACE/dist-mobile" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+          ipa="$(find "$GITHUB_WORKSPACE/dist-mobile" -name '*.ipa' | head -n 1)"
+          if [[ -n "$ipa" ]]; then
+            mv "$ipa" "$GITHUB_WORKSPACE/dist-mobile/T9io-${{ steps.version.outputs.version }}-ios.ipa"
+          fi
+
+      - name: Upload iOS app
+        uses: actions/upload-artifact@v6
+        with:
+          name: ios-app
+          path: dist-mobile/*
+          if-no-files-found: error
+
+      - name: Publish iOS app to GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="t9io-${GITHUB_SHA::12}"
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            tag="${GITHUB_REF_NAME}"
+          fi
+          for attempt in 1 2 3 4 5; do
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release upload "$tag" dist-mobile/* --repo "$GITHUB_REPOSITORY" --clobber
+              exit 0
+            fi
+            if gh release create "$tag" dist-mobile/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "T9.io ${{ steps.version.outputs.version }} (${GITHUB_SHA::12})" \
+              --notes "Independent T9.io builds." \
+              --latest; then
+              exit 0
+            fi
+            sleep $((attempt * 3))
+          done
+          echo "Could not publish the iOS app." >&2
+          exit 1

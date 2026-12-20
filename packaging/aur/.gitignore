@@ -1,0 +1,9 @@
+src/
+pkg/
+*.AppImage
+*.pkg.tar.zst
+.SRCINFO
+t9io-bin-*.png
+t9io-bin-*-LICENSE
+t9io-nightly-bin-*.png
+t9io-nightly-bin-*-LICENSE

@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--t9-font-sans);
+  --font-mono: var(--t9-font-mono);
+  --color-background: var(--t9-background);
+  --color-foreground: var(--t9-foreground);
+  --color-popover: var(--t9-popover);
+  --color-popover-foreground: var(--t9-popover-foreground);
+  --color-primary: var(--t9-primary);
+  --color-primary-foreground: var(--t9-primary-foreground);
+  --color-muted: var(--t9-muted);
+  --color-muted-foreground: var(--t9-muted-foreground);
+  --color-accent: var(--t9-accent);
+  --color-accent-foreground: var(--t9-accent-foreground);
+  --color-border: var(--t9-border);
+  --color-input: var(--t9-input);
+  --color-ring: var(--t9-ring);
+  --radius-sm: calc(var(--t9-radius) - 4px);
+  --radius-md: calc(var(--t9-radius) - 2px);
+  --radius-lg: var(--t9-radius);
+  --radius-xl: calc(var(--t9-radius) + 4px);
+  --radius-2xl: calc(var(--t9-radius) + 8px);
+}
+
+:host {
+  --t9-font-sans:
+    "DM Sans Variable", "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui,
+    sans-serif;
+  --t9-font-mono:
+    "SF Mono", "SFMono-Regular", "JetBrains Mono", Consolas, "Liberation Mono", Menlo, monospace;
+  --t9-radius: 0.625rem;
+  --t9-background: #faf6ee;
+  --t9-foreground: #2b2620;
+  --t9-popover: #fffcf5;
+  --t9-popover-foreground: #2b2620;
+  --t9-primary: oklch(0.54 0.115 184);
+  --t9-primary-foreground: #fbfdfc;
+  --t9-destructive: oklch(0.577 0.245 27.325);
+  --t9-muted: #f4efe4;
+  --t9-muted-foreground: #857b6a;
+  --t9-accent: #efe8d9;
+  --t9-accent-foreground: #2b2620;
+  --t9-border: #e6ddcb;
+  --t9-input: #d8ceb9;
+  --t9-ring: oklch(0.6 0.11 184);
+  color: var(--t9-foreground);
+  font-family: var(--t9-font-sans);
+}
+
+* {
+  box-sizing: border-box;
+  border-color: var(--t9-border);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--t9-ring) 72%, transparent);
+  outline-offset: -2px;
+}
+
+/* Utility display classes must not override the native hidden state. */
+[hidden] {
+  display: none !important;
+}

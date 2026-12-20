@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "t9reviewdiff"],
+  "apple": {
+    "moduleName": "T9ReviewDiff"
+  },
+  "android": {
+    "namespace": ["app", "t9reviewdiff"],
+    "cxxLibName": "T9ReviewDiff"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

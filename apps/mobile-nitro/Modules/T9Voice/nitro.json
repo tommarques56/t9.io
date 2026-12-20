@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "t9voice"],
+  "apple": {
+    "moduleName": "T9Voice"
+  },
+  "android": {
+    "namespace": ["app", "t9voice"],
+    "cxxLibName": "T9Voice"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

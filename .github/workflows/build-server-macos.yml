@@ -1,0 +1,101 @@
+name: Build server macOS
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-server-macos-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  T9IO_TELEMETRY_CHANNEL: dev
+
+jobs:
+  build:
+    name: Compile macOS server
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup dependencies
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - name: Resolve version
+        id: version
+        run: echo "version=$(node -p "require('./apps/server/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Build JS bundle
+        run: vp run build:desktop:bundle
+
+      - name: Build resource monitor
+        run: cargo build --locked --release --manifest-path native/resource-monitor/Cargo.toml --target aarch64-apple-darwin
+
+      - name: Stage resource monitor
+        run: |
+          mkdir -p "$RUNNER_TEMP/cli-resource-monitor/mac-arm64"
+          cp native/resource-monitor/target/aarch64-apple-darwin/release/t9-resource-monitor \
+            "$RUNNER_TEMP/cli-resource-monitor/mac-arm64/t9-resource-monitor"
+
+      - name: Build server executable
+        run: node apps/server/scripts/cli.ts build-exe --verbose
+
+      - name: Build macOS server archive
+        run: |
+          node scripts/build-cli-archive.ts \
+            --platform mac \
+            --arch arm64 \
+            --version "${{ steps.version.outputs.version }}" \
+            --resource-monitor-dir "$RUNNER_TEMP/cli-resource-monitor" \
+            --output-dir release-cli
+
+      - name: Upload server artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: server-macos
+          path: release-cli/*
+          if-no-files-found: error
+
+      - name: Publish server archive to GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="t9io-${GITHUB_SHA::12}"
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            tag="${GITHUB_REF_NAME}"
+          fi
+          for attempt in 1 2 3 4 5; do
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release upload "$tag" release-cli/* --repo "$GITHUB_REPOSITORY" --clobber
+              exit 0
+            fi
+            if gh release create "$tag" release-cli/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "T9.io ${{ steps.version.outputs.version }} (${GITHUB_SHA::12})" \
+              --notes "Independent T9.io builds." \
+              --latest; then
+              exit 0
+            fi
+            sleep $((attempt * 3))
+          done
+          echo "Could not publish the macOS server archive." >&2
+          exit 1

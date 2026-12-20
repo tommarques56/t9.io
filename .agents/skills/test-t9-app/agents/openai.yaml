@@ -1,0 +1,4 @@
+interface:
+  display_name: "T9 App Testing"
+  short_description: "Test web and desktop in T9's Browser panel"
+  default_prompt: "Use $test-t9-app to verify the affected web or desktop flow through T9's Browser panel."

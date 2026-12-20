@@ -1,0 +1,79 @@
+name: Build web
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-web-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Compile web app
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup dependencies
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Resolve version
+        id: version
+        run: echo "version=$(node -p "require('./apps/web/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Build web client
+        run: vp run --filter @t9.io/web build
+
+      - name: Package web build
+        run: |
+          set -euo pipefail
+          test -d apps/web/dist
+          mkdir -p dist-web
+          tar -czf "dist-web/T9io-${{ steps.version.outputs.version }}-web.tar.gz" -C apps/web/dist .
+
+      - name: Upload web artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: web-app
+          path: dist-web/*
+          if-no-files-found: error
+
+      - name: Publish web build to GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="t9io-${GITHUB_SHA::12}"
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            tag="${GITHUB_REF_NAME}"
+          fi
+          for attempt in 1 2 3 4 5; do
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release upload "$tag" dist-web/* --repo "$GITHUB_REPOSITORY" --clobber
+              exit 0
+            fi
+            if gh release create "$tag" dist-web/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "T9.io ${{ steps.version.outputs.version }} (${GITHUB_SHA::12})" \
+              --notes "Independent T9.io builds." \
+              --latest; then
+              exit 0
+            fi
+            sleep $((attempt * 3))
+          done
+          echo "Could not publish the web build." >&2
+          exit 1

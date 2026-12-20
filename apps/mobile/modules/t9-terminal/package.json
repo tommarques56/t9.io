@@ -1,0 +1,17 @@
+{
+  "name": "@t9.io/mobile-terminal-native",
+  "version": "0.0.0",
+  "private": true,
+  "expo-module": {
+    "ios": {
+      "modules": [
+        "T9TerminalModule"
+      ]
+    },
+    "android": {
+      "modules": [
+        "expo.modules.t9terminal.T9TerminalModule"
+      ]
+    }
+  }
+}
