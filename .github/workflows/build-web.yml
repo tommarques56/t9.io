@@ -1,4 +1,4 @@
-name: Build web
+name: Build web server
 
 on:
   push:
@@ -21,7 +21,7 @@ defaults:
 
 jobs:
   build:
-    name: Compile web app
+    name: Compile web server
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
