@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           workspace="$(ls -d *.xcworkspace | head -n 1)"
-          scheme="$(xcodebuild -workspace "$workspace" -list -json | python3 -c 'import json,sys; print(json.load(sys.stdin)["workspace"]["schemes"][0])')"
+          scheme="${workspace%.xcworkspace}"
           echo "Building iOS scheme ${scheme} from ${workspace}"
           xcodebuild \
             -workspace "$workspace" \
@@ -63,7 +63,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist-mobile
-          app="$(find "$RUNNER_TEMP/ios-derived/Build/Products" -name '*.app' -type d | head -n 1)"
+          app="$(find "$RUNNER_TEMP/ios-derived/Build/Products" -name '*.app' -type d ! -path '*boost*' | head -n 1)"
           if [[ -z "$app" ]]; then
             echo "No iOS .app bundle was produced." >&2
             exit 1
@@ -109,7 +109,7 @@ jobs:
 
           cd apps/mobile/ios
           workspace="$(ls -d *.xcworkspace | head -n 1)"
-          scheme="$(xcodebuild -workspace "$workspace" -list -json | python3 -c 'import json,sys; print(json.load(sys.stdin)["workspace"]["schemes"][0])')"
+          scheme="${workspace%.xcworkspace}"
           archive_path="$RUNNER_TEMP/T9io.xcarchive"
           xcodebuild \
             -workspace "$workspace" \
