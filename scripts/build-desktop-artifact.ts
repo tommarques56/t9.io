@@ -3297,6 +3297,8 @@ const countPayloadFiles = Effect.fn("desktopArtifact.countPayloadFiles")(functio
       const entryPath = path.join(directory, name);
       const kind = yield* resolveEntryType(fs, entryPath, type);
       if (kind === "Directory") {
+        // afterPack writes one bytecode file per server module; those are not NSIS payload files.
+        if (name === "server-compile-cache") continue;
         pendingDirectories.push(entryPath);
       } else if (kind === "File") {
         count += 1;
