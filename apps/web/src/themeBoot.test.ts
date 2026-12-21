@@ -108,7 +108,7 @@ function runtimeResolvedAppearance(
   invalidateCustomThemes();
   try {
     const raw = storage[THEME_STORAGE_KEY] ?? null;
-    const theme = raw !== null && isKnownThemePreference(raw) ? raw : "system";
+    const theme = raw !== null && isKnownThemePreference(raw) ? raw : "light";
     const followRaw = storage[THEME_FOLLOW_SYSTEM_STORAGE_KEY] ?? null;
     const appearanceRaw = storage[THEME_APPEARANCE_MODE_STORAGE_KEY] ?? null;
     const appearanceMode =
@@ -149,7 +149,7 @@ describe("index.html boot script", () => {
     storage: Record<string, string>;
     prefersDark: boolean;
   }> = [
-    { name: "no stored preference on a dark OS", storage: {}, prefersDark: true },
+    { name: "no stored preference on a dark OS stays light", storage: {}, prefersDark: true },
     {
       name: "T9 Chat follows a dark OS",
       storage: { [THEME_STORAGE_KEY]: "t9-chat", [THEME_FOLLOW_SYSTEM_STORAGE_KEY]: "true" },

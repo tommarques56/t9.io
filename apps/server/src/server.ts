@@ -229,6 +229,14 @@ import * as ConnectReachability from "./cloud/ConnectReachability.ts";
 import { pendingServiceUpdateExists } from "./cloud/updateHandoff.ts";
 import * as RelayTracing from "./cloud/relayTracing.ts";
 import * as CloudManagedEndpointRuntime from "./cloud/ManagedEndpointRuntime.ts";
+import * as CloudWorkspace from "./cloud/CloudWorkspace.ts";
+import * as AccountSession from "./account/AccountSession.ts";
+import * as BillingService from "./billing/BillingService.ts";
+import * as RemoteDrive from "./drive/RemoteDrive.ts";
+import * as FirecrackerVm from "./cloud/FirecrackerVm.ts";
+import * as SelfHostedTunnel from "./cloud/SelfHostedTunnel.ts";
+import * as StripeWebhook from "./billing/stripeWebhook.ts";
+import * as GithubReleaseUpdate from "./updates/GithubReleaseUpdate.ts";
 import * as RelayClientLedger from "./cloud/RelayClientLedger.ts";
 import {
   MANAGED_TUNNEL_FIRST_REGISTRATION_JITTER,
@@ -917,6 +925,22 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   ),
 );
 
+const layerProjectMetadataReady = ProjectEnrichmentService.layer.pipe(
+  Layer.provide(layerRepositoryIdentityResolver),
+  Layer.provide(layerProjectFaviconResolver),
+);
+
+const layerProjectServiceReady = RuntimeLayer.layerProjectService.pipe(
+  Layer.provide(
+    Layer.mergeAll(
+      layerWorkspace,
+      layerServerSettings,
+      layerProjectMetadataReady,
+      ProcessRunner.layer,
+    ),
+  ),
+);
+
 const layerRuntimeCoreDependencies = layerRuntimeCoreDependenciesBase.pipe(
   Layer.provideMerge(layerPtyAdapter),
   Layer.provideMerge(AcpRegistrySupport.layerFromHost.pipe(Layer.provide(ProviderHostLive.layer))),
@@ -942,6 +966,36 @@ const layerRuntimeCoreDependencies = layerRuntimeCoreDependenciesBase.pipe(
     ),
   ),
   Layer.provideMerge(layerWorkspace),
+  Layer.provideMerge(
+    CloudWorkspace.layer.pipe(
+      Layer.provide(layerProjectServiceReady),
+      Layer.provide(layerWorkspaceFileSystem),
+      Layer.provide(AccountSession.layer),
+    ),
+  ),
+  Layer.provideMerge(AccountSession.layer),
+  Layer.provideMerge(BillingService.layer),
+  Layer.provideMerge(
+    RemoteDrive.layer.pipe(
+      Layer.provide(layerProjectServiceReady),
+      Layer.provide(AccountSession.layer),
+      Layer.provide(BillingService.layer),
+    ),
+  ),
+  Layer.provideMerge(
+    FirecrackerVm.layer.pipe(
+      Layer.provide(layerProjectServiceReady),
+      Layer.provide(AccountSession.layer),
+      Layer.provide(BillingService.layer),
+    ),
+  ),
+  Layer.provideMerge(
+    SelfHostedTunnel.layer.pipe(
+      Layer.provide(AccountSession.layer),
+      Layer.provide(BillingService.layer),
+    ),
+  ),
+  Layer.provideMerge(GithubReleaseUpdate.layer),
   Layer.provideMerge(ProjectEnrichmentService.layer),
   Layer.provideMerge(Layer.mergeAll(NativeAppIconResolver.layer, layerProjectFaviconResolver)),
   Layer.provideMerge(layerRepositoryIdentityResolver),
@@ -1017,6 +1071,8 @@ const layerMakeRoutes = Layer.mergeAll(
     DeviceHubProxy.layer,
     ServerBrowserStream.routeLayer,
     PreviewTunnel.routeLayer,
+    StripeWebhook.routeLayer,
+    GithubReleaseUpdate.routeLayer,
     ServerHttp.layerStaticAndDevRoute,
     Ws.layer,
     speechStreamRouteLayer,
@@ -1139,6 +1195,10 @@ const layerMakeServer = Layer.unwrap(
         yield* HttpServer.HttpServer;
         const startup = yield* ServerRuntimeStartup.ServerRuntimeStartup;
         yield* startup.markHttpListening;
+        const selfHostedTunnel = yield* SelfHostedTunnel.SelfHostedTunnel;
+        yield* selfHostedTunnel.start.pipe(Effect.forkScoped);
+        const githubReleaseUpdate = yield* GithubReleaseUpdate.GithubReleaseUpdate;
+        yield* githubReleaseUpdate.start.pipe(Effect.forkScoped);
       }),
     );
     const layerDesktopReadySignal = Layer.effectDiscard(

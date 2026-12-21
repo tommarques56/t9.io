@@ -1,4 +1,4 @@
-import { useAuth } from "@clerk/react";
+import { useAuth } from "../../cloud/supabaseAuth";
 import { useAtomValue } from "@effect/atom-react";
 import { managedCapabilityDenial } from "@t9.io/client-runtime/contract-labels";
 import {

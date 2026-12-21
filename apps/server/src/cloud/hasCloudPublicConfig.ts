@@ -1,8 +1,8 @@
-import { normalizeSecureRelayUrl } from "@t9.io/shared/relayUrl";
+import { normalizeCloudPublicUrl } from "@t9.io/shared/relayUrl";
 
 declare const __T9IO_BUILD_RELAY_URL__: string | undefined;
-declare const __T9IO_BUILD_CLERK_PUBLISHABLE_KEY__: string | undefined;
-declare const __T9IO_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__: string | undefined;
+declare const __T9IO_BUILD_SUPABASE_URL__: string | undefined;
+declare const __T9IO_BUILD_SUPABASE_ANON_KEY__: string | undefined;
 
 export function readBuildTimeValue(value: string | undefined): string {
   return typeof value === "undefined" ? "" : value.trim();
@@ -11,22 +11,23 @@ export function readBuildTimeValue(value: string | undefined): string {
 export const buildTimeRelayUrl =
   typeof __T9IO_BUILD_RELAY_URL__ === "undefined"
     ? ""
-    : (normalizeSecureRelayUrl(__T9IO_BUILD_RELAY_URL__) ?? "");
+    : (normalizeCloudPublicUrl(__T9IO_BUILD_RELAY_URL__) ?? "");
 
-export const buildTimeClerkPublishableKey = readBuildTimeValue(
-  typeof __T9IO_BUILD_CLERK_PUBLISHABLE_KEY__ === "undefined"
-    ? undefined
-    : __T9IO_BUILD_CLERK_PUBLISHABLE_KEY__,
-);
+export const buildTimeSupabaseUrl = (() => {
+  const value = readBuildTimeValue(
+    typeof __T9IO_BUILD_SUPABASE_URL__ === "undefined" ? undefined : __T9IO_BUILD_SUPABASE_URL__,
+  );
+  return value ? (normalizeCloudPublicUrl(value) ?? "") : "";
+})();
 
-export const buildTimeClerkCliOAuthClientId = readBuildTimeValue(
-  typeof __T9IO_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__ === "undefined"
+export const buildTimeSupabaseAnonKey = readBuildTimeValue(
+  typeof __T9IO_BUILD_SUPABASE_ANON_KEY__ === "undefined"
     ? undefined
-    : __T9IO_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__,
+    : __T9IO_BUILD_SUPABASE_ANON_KEY__,
 );
 
 export const hasCloudPublicConfig = Boolean(
-  (normalizeSecureRelayUrl(process.env.T9IO_RELAY_URL ?? "") ?? buildTimeRelayUrl) &&
-  (process.env.T9IO_CLERK_PUBLISHABLE_KEY?.trim() || buildTimeClerkPublishableKey) &&
-  (process.env.T9IO_CLERK_CLI_OAUTH_CLIENT_ID?.trim() || buildTimeClerkCliOAuthClientId),
+  (normalizeCloudPublicUrl(process.env.T9IO_RELAY_URL ?? "") ?? buildTimeRelayUrl) &&
+    (normalizeCloudPublicUrl(process.env.T9IO_SUPABASE_URL ?? "") ?? buildTimeSupabaseUrl) &&
+    (process.env.T9IO_SUPABASE_ANON_KEY?.trim() || buildTimeSupabaseAnonKey),
 );

@@ -1,4 +1,6 @@
+import { filterHostedProviders } from "@t9.io/client-runtime/account/hosted-models";
 import { resolveModelShortName } from "@t9.io/client-runtime/provider-clients";
+import { hostedModelsSignedIn } from "../../cloud/hostedModelsGate.ts";
 import { resolveProviderInstanceDisplayName } from "@t9.io/client-runtime/state/provider-instance-display";
 import {
   isManagedDriverAllowed,
@@ -128,7 +130,7 @@ function computeModelOptions(
     provider.auth.status !== "unauthenticated" &&
     !(provider.driver === "antigravity" && provider.availability === "unavailable");
 
-  for (const provider of config?.providers ?? []) {
+  for (const provider of filterHostedProviders(config?.providers ?? [], hostedModelsSignedIn())) {
     if (!usable(provider)) continue;
     const providerLabel = resolveProviderInstanceDisplayName({
       instanceId: provider.instanceId,

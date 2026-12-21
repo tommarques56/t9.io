@@ -889,17 +889,17 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     }),
   );
 
-  it("derives macOS passkey signing configuration from the Clerk publishable key", () => {
+  it("derives macOS passkey signing configuration from the Supabase URL", () => {
     const configuration = resolveMacPasskeySigningConfiguration({
       T9IO_APPLE_TEAM_ID: "abc1234567",
       T9IO_MACOS_PROVISIONING_PROFILE: "/tmp/t9io.provisionprofile",
-      T9IO_CLERK_PUBLISHABLE_KEY: `pk_test_${btoa("example.clerk.accounts.dev$")}`,
+      T9IO_SUPABASE_URL: "https://example.supabase.co",
     });
 
     assert.deepStrictEqual(configuration, {
       appId: "com.t9io.t9io",
       teamId: "ABC1234567",
-      rpDomains: ["example.clerk.accounts.dev"],
+      rpDomains: ["example.supabase.co"],
       provisioningProfilePath: "/tmp/t9io.provisionprofile",
     });
   });
@@ -908,8 +908,8 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     const configuration = resolveMacPasskeySigningConfiguration({
       T9IO_APPLE_TEAM_ID: "ABC1234567",
       T9IO_MACOS_PROVISIONING_PROFILE: "/tmp/t9io.provisionprofile",
-      T9IO_CLERK_PASSKEY_RP_DOMAINS:
-        " Clerk.Example.com,example.clerk.accounts.dev,clerk.example.com ",
+      T9IO_PASSKEY_RP_DOMAINS:
+        " Auth.Example.com,example.supabase.co,auth.example.com ",
     });
     const entitlements = renderMacPasskeyEntitlements(configuration, {
       touchIdKeychainAccessGroup: undefined,
@@ -917,12 +917,12 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     });
 
     assert.deepStrictEqual(configuration.rpDomains, [
-      "clerk.example.com",
-      "example.clerk.accounts.dev",
+      "auth.example.com",
+      "example.supabase.co",
     ]);
     assert.include(entitlements, "<string>ABC1234567.com.t9io.t9io</string>");
-    assert.include(entitlements, "<string>webcredentials:clerk.example.com</string>");
-    assert.include(entitlements, "<string>webcredentials:example.clerk.accounts.dev</string>");
+    assert.include(entitlements, "<string>webcredentials:auth.example.com</string>");
+    assert.include(entitlements, "<string>webcredentials:example.supabase.co</string>");
     assert.include(entitlements, "<key>com.apple.security.cs.allow-jit</key>");
     assert.match(
       entitlements,

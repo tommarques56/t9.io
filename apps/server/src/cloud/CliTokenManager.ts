@@ -302,7 +302,7 @@ const readTokenResponse = Effect.fn("cloud.cli_token.read_token_response")(funct
 ) {
   const body = yield* HttpClientResponse.schemaBodyJson(OAuthTokenResponse)(response);
   const now = yield* Clock.currentTimeMillis;
-  const identity = idTokenIdentity(body.id_token);
+  const identity = idTokenIdentity(body.id_token) ?? idTokenIdentity(body.access_token);
   return {
     token: {
       accessToken: body.access_token,
@@ -315,13 +315,17 @@ const readTokenResponse = Effect.fn("cloud.cli_token.read_token_response")(funct
 });
 
 const exchangeToken = Effect.fn("cloud.cli_token.exchange")(function* (
-  metadata: Pick<CloudCliOAuthConfig, "tokenEndpoint">,
+  metadata: Pick<CloudCliOAuthConfig, "tokenEndpoint" | "supabaseAnonKey">,
   params: Record<string, string>,
 ) {
   const httpClient = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk);
   const startedAt = yield* Clock.monotonicTimeNanos;
   return yield* HttpClientRequest.post(metadata.tokenEndpoint).pipe(
-    HttpClientRequest.bodyUrlParams(params),
+    HttpClientRequest.setHeader("apikey", metadata.supabaseAnonKey),
+    HttpClientRequest.setHeader("Authorization", `Bearer ${metadata.supabaseAnonKey}`),
+    HttpClientRequest.bodyJsonUnsafe({
+      refresh_token: params.refresh_token,
+    }),
     httpClient.execute,
     Effect.flatMap((response) => readTokenResponse(response, params)),
     Effect.timeout(OAUTH_REQUEST_TIMEOUT),
@@ -438,35 +442,10 @@ const pollDeviceToken = Effect.fn("cloud.cli_token.poll_device_token")(function*
 });
 
 export const deviceAuthorizationLogin = Effect.fn("cloud.cli_token.device_authorization_login")(
-  function* <E, R>(showPrompt: (prompt: DeviceAuthorizationPrompt) => Effect.Effect<void, E, R>) {
-    const metadata = yield* cloudCliOAuthConfig;
-    const httpClient = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk);
-    const authorization = yield* HttpClientRequest.post(metadata.deviceAuthorizationEndpoint).pipe(
-      HttpClientRequest.bodyUrlParams({
-        client_id: metadata.clientId,
-        scope: metadata.scopes.join(" "),
-      }),
-      httpClient.execute,
-      Effect.flatMap(HttpClientResponse.schemaBodyJson(DeviceAuthorizationResponse)),
-      Effect.timeout(OAUTH_REQUEST_TIMEOUT),
-    );
-    const expiresIn = Duration.seconds(authorization.expires_in);
-    const interval =
-      authorization.interval === undefined
-        ? DEVICE_AUTHORIZATION_DEFAULT_INTERVAL
-        : Duration.seconds(authorization.interval);
-    yield* showPrompt({
-      verificationUri: authorization.verification_uri,
-      verificationUriComplete: authorization.verification_uri_complete,
-      userCode: authorization.user_code,
-      expiresIn,
+  function* <E, R>(_showPrompt: (prompt: DeviceAuthorizationPrompt) => Effect.Effect<void, E, R>) {
+    return yield* new CloudCliAuthorizationError({
+      cause: "Headless T9 Connect login needs a browser sign-in with Supabase Auth.",
     });
-    return yield* pollDeviceToken(metadata, authorization.device_code, interval).pipe(
-      Effect.timeout(expiresIn),
-      Effect.catchTags({
-        TimeoutError: (cause) => Effect.fail(new CloudCliAuthorizationTimeoutError({ cause })),
-      }),
-    );
   },
 );
 
@@ -503,11 +482,13 @@ export const make = Effect.gen(function* () {
 
   const refresh = Effect.fn("cloud.cli_token.refresh")(function* (token: PersistedToken) {
     const metadata = yield* cloudCliOAuthConfig;
-    const { token: refreshed } = yield* exchangeToken(metadata, {
-      grant_type: "refresh_token",
-      refresh_token: token.refreshToken,
-      client_id: metadata.clientId,
-    });
+    const { token: refreshed } = yield* exchangeToken(
+      { ...metadata, tokenEndpoint: `${metadata.tokenEndpoint}?grant_type=refresh_token` },
+      {
+        grant_type: "refresh_token",
+        refresh_token: token.refreshToken,
+      },
+    );
     return refreshed.identity === undefined && token.identity !== undefined
       ? { ...refreshed, identity: token.identity }
       : refreshed;
@@ -524,13 +505,20 @@ export const make = Effect.gen(function* () {
       Effect.gen(function* () {
         const request = yield* HttpServerRequest.HttpServerRequest;
         const url = new URL(request.originalUrl, metadata.redirectUri);
-        const code = url.searchParams.get("code");
-        if (url.searchParams.get("state") !== state || !code) {
+        const accessToken = url.searchParams.get("access_token") ?? url.searchParams.get("code");
+        if (url.searchParams.get("state") !== state || !accessToken) {
           return HttpServerResponse.text("Invalid T9 Connect authorization callback.", {
             status: 400,
           });
         }
-        yield* Deferred.succeed(callback, code);
+        yield* Deferred.succeed(
+          callback,
+          JSON.stringify({
+            accessToken,
+            refreshToken: url.searchParams.get("refresh_token") ?? "",
+            expiresIn: Number(url.searchParams.get("expires_in") ?? "3600"),
+          }),
+        );
         return HttpServerResponse.html(renderLoopbackAuthorizationCompleteHtml());
       }),
     );
@@ -569,14 +557,20 @@ export const make = Effect.gen(function* () {
     if (authorization._tag === "HeadlessRequested") {
       return authorization;
     }
-    const { token } = yield* exchangeToken(metadata, {
-      grant_type: "authorization_code",
-      code: authorization.code,
-      redirect_uri: metadata.redirectUri,
-      client_id: metadata.clientId,
-      code_verifier: verifier,
-    });
-    return { _tag: "Authorized", token } as const;
+    const parsed = JSON.parse(authorization.code) as {
+      accessToken: string;
+      refreshToken: string;
+      expiresIn: number;
+    };
+    const now = yield* Clock.currentTimeMillis;
+    return {
+      _tag: "Authorized",
+      token: {
+        accessToken: parsed.accessToken,
+        refreshToken: parsed.refreshToken,
+        expiresAtEpochMs: now + parsed.expiresIn * 1_000,
+      },
+    } as const;
   });
 
   const getExistingNoLock = Effect.fn("cloud.cli_token.get_existing_no_lock")(function* () {

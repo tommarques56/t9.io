@@ -2,7 +2,7 @@ import {
   backgroundCompactionDescription,
   managedCapabilityDenial,
 } from "@t9.io/client-runtime/contract-labels";
-import { useAuth } from "@clerk/react";
+import { useAuth } from "../../cloud/supabaseAuth";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { FlaskConicalIcon } from "lucide-react";
 import { useState } from "react";

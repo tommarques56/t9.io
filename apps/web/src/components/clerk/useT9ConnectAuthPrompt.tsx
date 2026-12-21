@@ -1,17 +1,9 @@
-import { useClerk } from "@clerk/react";
-
-import { isElectron } from "../../env";
-import { resolveClerkSignInProps } from "./authRedirect";
-import { retryClerkLoad } from "./clerkLoadFailure";
+import { useClerk } from "../../cloud/supabaseAuth";
 
 export function useT9ConnectAuthPrompt() {
   const clerk = useClerk();
   const openAuthPrompt = () => {
-    if (clerk.status === "error") {
-      retryClerkLoad();
-      return;
-    }
-    clerk.openSignIn(resolveClerkSignInProps(window.location.href, isElectron));
+    clerk.openSignIn();
   };
   return { openAuthPrompt };
 }

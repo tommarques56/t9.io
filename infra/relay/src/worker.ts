@@ -111,12 +111,17 @@ export const layer = Api.make(
     const fcmDeliveryQueueSender = yield* Cloudflare.Queues.WriteQueue(fcmDeliveryQueue);
     const tunnelReleaseQueueSender = yield* Cloudflare.Queues.WriteQueue(tunnelReleaseQueue);
 
-    const clerkSecretKey = yield* Config.Redacted("CLERK_SECRET_KEY");
-    const clerkPublishableKey = yield* Config.String("CLERK_PUBLISHABLE_KEY");
-    const clerkJwtAudience = yield* Config.String("CLERK_JWT_AUDIENCE");
-    const clerkWebhookSigningSecret = Option.getOrUndefined(
+    const supabaseJwtSecret = yield* Config.Redacted("SUPABASE_JWT_SECRET").pipe(
+      Config.orElse(() => Config.Redacted("T9_SUPABASE_JWT_SECRET")),
+    );
+    const supabaseJwtAudience = yield* Config.String("SUPABASE_JWT_AUDIENCE").pipe(
+      Config.withDefault("authenticated"),
+    );
+    const supabaseWebhookSigningSecret = Option.getOrUndefined(
       Option.filter(
-        yield* Config.option(Config.Redacted("CLERK_WEBHOOK_SIGNING_SECRET")),
+        yield* Config.option(Config.Redacted("SUPABASE_WEBHOOK_SECRET")).pipe(
+          Config.orElse(() => Config.option(Config.Redacted("T9_SUPABASE_WEBHOOK_SECRET"))),
+        ),
         (value) => Redacted.value(value).trim().length > 0,
       ),
     );
@@ -242,10 +247,9 @@ export const layer = Api.make(
         ...(fcmServiceAccount ? { fcmServiceAccount } : {}),
         apns: apnsCredentials,
         apnsDeliveryJobSigningSecret: yield* apnsDeliveryJobSigningSecret,
-        clerkSecretKey,
-        clerkPublishableKey,
-        clerkJwtAudience,
-        ...(clerkWebhookSigningSecret ? { clerkWebhookSigningSecret } : {}),
+        supabaseJwtSecret,
+        supabaseJwtAudience,
+        ...(supabaseWebhookSigningSecret ? { supabaseWebhookSigningSecret } : {}),
         cloudMintPrivateKey: yield* cloudMintPrivateKey,
         cloudMintPublicKey: yield* cloudMintPublicKey,
         managedEndpointBaseDomain: yield* managedEndpointZoneName,
@@ -361,7 +365,7 @@ export const layer = Api.make(
           layerTunnelReleaseQueueSender,
         ),
       ),
-      Layer.provideMerge(IdentityProvider.layerClerk),
+      Layer.provideMerge(IdentityProvider.layerSupabase),
       Layer.provideMerge(layerDb),
       Layer.provideMerge(layerConfig),
     );

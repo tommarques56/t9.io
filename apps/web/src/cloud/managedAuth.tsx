@@ -1,4 +1,3 @@
-import { useClerk } from "@clerk/react";
 import {
   createCloudAccountService,
   ManagedRelay,
@@ -16,7 +15,7 @@ import { useEffect, type ReactNode } from "react";
 import { environmentCatalog } from "../connection/catalog";
 import { runtime } from "../lib/runtime";
 import { appAtomRegistry } from "../rpc/atomRegistry";
-import { resolveRelayClerkTokenOptions } from "./publicConfig";
+import { useClerk } from "./supabaseAuth";
 
 export function deactivateManagedRelayAuthentication(): void {
   setManagedRelaySession(appAtomRegistry, null);
@@ -35,11 +34,9 @@ export function activateManagedRelayAuthentication(
 type ClerkInstance = ReturnType<typeof useClerk>;
 
 function clerkTokenReader(clerk: ClerkInstance): () => Promise<string | null> {
-  return async () =>
-    clerk.session ? await clerk.session.getToken(resolveRelayClerkTokenOptions()) : null;
+  return async () => (clerk.session ? await clerk.session.getToken() : null);
 }
 
-// A failed route removal fails the switch, so the next account never activates over the old routes.
 async function cleanUpManagedRelayAccount(): Promise<void> {
   const [removal, tokenReset] = await Promise.all([
     runAtomCommand(appAtomRegistry, environmentCatalog.removeRelayEnvironments, undefined, {
@@ -64,11 +61,30 @@ const managedRelayAccountService = createCloudAccountService<ClerkInstance>({
     activateManagedRelayAuthentication(accountId, clerkTokenReader(source)),
 });
 
+function accountSource(clerk: ClerkInstance) {
+  return {
+    addListener: (
+      listener: (resources: {
+        readonly client?: { readonly id?: string | null } | null;
+        readonly user?: { readonly id: string } | null;
+      }) => void,
+    ) => {
+      const emit = () => {
+        listener({
+          client: { id: "supabase" },
+          user: clerk.user ? { id: clerk.user.id } : clerk.status === "loading" ? undefined : null,
+        });
+      };
+      emit();
+      const timer = window.setInterval(emit, 1_000);
+      return () => window.clearInterval(timer);
+    },
+  };
+}
+
 export function ManagedRelayAuthProvider({ children }: { readonly children: ReactNode }) {
-  // ClerkProvider creates the Clerk instance and owns its lifetime, so the
-  // account service observes it for as long as this provider is mounted.
   const clerk = useClerk();
-  // oxlint-disable-next-line t9io/no-unreasoned-state-sync -- attaches the Clerk instance to the managed relay account service for the provider's lifetime
-  useEffect(() => managedRelayAccountService.attach(clerk), [clerk]);
+  // oxlint-disable-next-line t9io/no-unreasoned-state-sync -- attaches the Supabase session to the managed relay account service for the provider's lifetime
+  useEffect(() => managedRelayAccountService.attach(accountSource(clerk) as never), [clerk]);
   return children;
 }

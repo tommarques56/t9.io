@@ -1436,10 +1436,11 @@ const RelayMobileTelemetryGroup = HttpApiGroup.make("mobileTelemetry")
   )
   .annotate(OpenApi.Description, "Receive mobile app telemetry from expo-observe.");
 
-// Clerk signs with Svix headers; the handler reads raw bytes to verify the signature.
+// Supabase Auth user deletion. The handler reads raw bytes and checks the webhook secret.
 const RelayAccountWebhooksGroup = HttpApiGroup.make("accountWebhooks")
+  .add(HttpApiEndpoint.post("supabase", "/v1/webhooks/supabase"))
   .add(HttpApiEndpoint.post("clerk", "/v1/webhooks/clerk"))
-  .annotate(OpenApi.Description, "Receive Clerk account lifecycle events.");
+  .annotate(OpenApi.Description, "Receive account deletion events from Supabase Auth.");
 
 export const RelayApi = HttpApi.make("RelayApi")
   .add(

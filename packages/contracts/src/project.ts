@@ -178,10 +178,21 @@ export const ReceivedProjectIcon = ForwardCompatibleUnion(projectIconMembers, "k
   ),
 );
 
+export const ProjectStorage = Schema.Literals([
+  "local",
+  "cloud",
+  "google-drive",
+  "icloud",
+  "dropbox",
+]);
+export type ProjectStorage = typeof ProjectStorage.Type;
+
 export const Project = Schema.Struct({
   id: ProjectId,
   title: TrimmedNonEmptyString,
   workspaceRoot: TrimmedNonEmptyString,
+  // Absent from older servers; that means a folder on the environment disk.
+  storage: Schema.optional(ProjectStorage),
   repositoryIdentity: Schema.optional(Schema.NullOr(RepositoryIdentity)),
   faviconPath: Schema.optional(Schema.NullOr(NonBlankString)),
   projectIcon: Schema.optional(Schema.NullOr(ReceivedProjectIcon)),
@@ -213,6 +224,7 @@ export const ProjectCreatePayload = Schema.Struct({
   defaultModelSelection: Schema.optional(Schema.NullOr(ModelSelection)),
   scripts: Schema.optional(Schema.Array(ProjectScript)),
   trackedFolders: Schema.optional(ProjectAddedFolders),
+  storage: Schema.optional(ProjectStorage),
 });
 export type ProjectCreatePayload = typeof ProjectCreatePayload.Type;
 
@@ -577,6 +589,7 @@ export type ProjectEnsureScratchResult = typeof ProjectEnsureScratchResult.Type;
 
 export const ProjectCreateNewInput = Schema.Struct({
   name: TrimmedNonEmptyString.check(Schema.isMaxLength(200)),
+  storage: Schema.optional(ProjectStorage),
 });
 export type ProjectCreateNewInput = typeof ProjectCreateNewInput.Type;
 

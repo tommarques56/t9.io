@@ -22,16 +22,18 @@ const devElectronCommand =
   NodeOS.platform() === "win32"
     ? "node scripts/dev-electron.mjs"
     : "exec node scripts/dev-electron.mjs";
-const clerkPublishableKey = repoEnv.T9IO_CLERK_PUBLISHABLE_KEY?.trim();
-const clerkJwtTemplate = repoEnv.T9IO_CLERK_JWT_TEMPLATE?.trim();
+const supabaseUrl = repoEnv.T9IO_SUPABASE_URL?.trim();
+const supabaseAnonKey = repoEnv.T9IO_SUPABASE_ANON_KEY?.trim();
 const relayUrl = repoEnv.T9IO_RELAY_URL?.trim();
 const connectConfig: DesktopBridge["connectConfig"] =
-  clerkPublishableKey && clerkJwtTemplate && relayUrl
-    ? { clerkPublishableKey, clerkJwtTemplate, relayUrl }
+  supabaseUrl && supabaseAnonKey && relayUrl
+    ? { supabaseUrl, supabaseAnonKey, relayUrl }
     : null;
 const publicConfigDefine = {
-  __T9IO_BUILD_CLERK_PUBLISHABLE_KEY__: JSON.stringify(clerkPublishableKey ?? ""),
   __T9IO_BUILD_CONNECT_CONFIG__: JSON.stringify(connectConfig),
+  __T9IO_APP_COMMIT__: JSON.stringify(
+    process.env.T9IO_APP_COMMIT?.trim() || process.env.GITHUB_SHA?.trim() || "",
+  ),
 };
 
 const PAGE_WORLD_MODULE = /[\\/]src[\\/]preview[\\/]PageWorld\.ts$/;
@@ -162,8 +164,7 @@ export default defineConfig({
       define: publicConfigDefine,
       entry: ["src/preload.ts"],
       deps: {
-        // Sandboxed preloads cannot resolve imports inside ASAR; bundle Clerk's bridge.
-        alwaysBundle: (id) => id === "@clerk/electron" || id.startsWith("@clerk/electron/"),
+        alwaysBundle: () => false,
       },
     },
     {

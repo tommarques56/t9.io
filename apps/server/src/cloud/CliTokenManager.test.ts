@@ -21,8 +21,8 @@ import * as ExternalLauncher from "../process/externalLauncher.ts";
 import * as CliTokenManager from "./CliTokenManager.ts";
 
 const TEST_ENV = {
-  T9IO_CLERK_PUBLISHABLE_KEY: "pk_test_Y2xlcmsuZXhhbXBsZS50ZXN0JA==",
-  T9IO_CLERK_CLI_OAUTH_CLIENT_ID: "oauth_client_test",
+  T9IO_SUPABASE_URL: "https://supabase.example.test",
+  T9IO_SUPABASE_ANON_KEY: "anon_client_test",
   T9IO_HOSTED_APP_URL: "https://hosted.example.test",
 };
 
@@ -158,7 +158,7 @@ it.effect(
       let tokenExchangeRequests = 0;
       const httpClient = HttpClient.make((request) =>
         Effect.gen(function* () {
-          if (request.url.endsWith("/oauth/token")) {
+          if (request.url.includes("/auth/v1/token")) {
             tokenExchangeRequests++;
             if (tokenExchangeRequests > 1) {
               return yield* Effect.die("unexpected second /oauth/token request");
@@ -281,52 +281,13 @@ it.effect.each([
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))(
   "CliTokenManager.deviceAuthorizationLogin",
   (it) => {
-    it.effect("requests a device code, shows it, and polls until Clerk grants the token", () =>
+    it.effect("rejects headless device login because Supabase Auth has no device grant", () =>
       Effect.gen(function* () {
-        const server: DeviceFlowServer = {
-          requests: [],
-          tokenReplies: [oauthError("authorization_pending"), tokenGranted],
-        };
-        const prompts: Array<CliTokenManager.DeviceAuthorizationPrompt> = [];
-
-        const fiber = yield* CliTokenManager.deviceAuthorizationLogin((prompt) =>
-          Effect.sync(() => {
-            prompts.push(prompt);
-          }),
-        ).pipe(Effect.provide(layerDeviceFlow(server)), provideTestEnv, Effect.forkChild);
-
-        yield* TestClock.adjust(Duration.seconds(10));
-        const { token, identity } = yield* Fiber.join(fiber);
-
-        assert.deepEqual(prompts, [
-          {
-            verificationUri: "https://accounts.example.test/device",
-            verificationUriComplete: "https://accounts.example.test/device?user_code=BCDF-GHJK",
-            userCode: "BCDF-GHJK",
-            expiresIn: Duration.seconds(600),
-          },
-        ]);
-        assert.equal(token.accessToken, "access-token-1");
-        assert.equal(token.refreshToken, "refresh-token-1");
-        assert.equal(token.identity, "theo@example.test");
-        assert.equal(identity, "theo@example.test");
-
-        const authorization = server.requests[0]!;
-        assert.equal(authorization.url, "https://clerk.example.test/oauth/device_authorization");
-        assert.equal(authorization.params.get("client_id"), "oauth_client_test");
-        assert.equal(authorization.params.get("scope"), "openid profile email offline_access");
-
-        const polls = tokenRequests(server.requests);
-        assert.lengthOf(polls, 2);
-        for (const poll of polls) {
-          assert.equal(poll.url, "https://clerk.example.test/oauth/token");
-          assert.equal(
-            poll.params.get("grant_type"),
-            "urn:ietf:params:oauth:grant-type:device_code",
-          );
-          assert.equal(poll.params.get("device_code"), "device-code-1");
-          assert.equal(poll.params.get("client_id"), "oauth_client_test");
-        }
+        const error = yield* CliTokenManager.deviceAuthorizationLogin(() => Effect.void).pipe(
+          Effect.flip,
+        );
+        assert.instanceOf(error, CliTokenManager.CloudCliAuthorizationError);
+        assert.equal(error.message, "Could not authorize the T9 Connect CLI.");
       }),
     );
   },

@@ -152,11 +152,9 @@ export default mergeConfig(
         __T9IO_BUILD_CHANNEL__: JSON.stringify(cliBuildChannel),
         __T9IO_TELEMETRY_CHANNEL__: JSON.stringify(telemetryChannel),
         __T9IO_BUILD_RELAY_URL__: JSON.stringify(repoEnv.T9IO_RELAY_URL?.trim() ?? ""),
-        __T9IO_BUILD_CLERK_PUBLISHABLE_KEY__: JSON.stringify(
-          repoEnv.T9IO_CLERK_PUBLISHABLE_KEY?.trim() ?? "",
-        ),
-        __T9IO_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__: JSON.stringify(
-          repoEnv.T9IO_CLERK_CLI_OAUTH_CLIENT_ID?.trim() ?? "",
+        __T9IO_BUILD_SUPABASE_URL__: JSON.stringify(repoEnv.T9IO_SUPABASE_URL?.trim() ?? ""),
+        __T9IO_BUILD_SUPABASE_ANON_KEY__: JSON.stringify(
+          repoEnv.T9IO_SUPABASE_ANON_KEY?.trim() ?? "",
         ),
         __T9IO_BUILD_RELAY_CLIENT_OTLP_TRACES_URL__: JSON.stringify(
           repoEnv.T9IO_RELAY_CLIENT_OTLP_TRACES_URL?.trim() ?? "",

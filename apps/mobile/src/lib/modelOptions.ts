@@ -20,7 +20,9 @@ import {
 } from "@t9.io/contracts";
 import { normalizeSelectionOptions } from "@t9.io/shared/model";
 import { resolveModelShortName } from "@t9.io/client-runtime/provider-clients";
+import { filterHostedProviders } from "@t9.io/client-runtime/account/hosted-models";
 import { resolveProvidersForCwd } from "@t9.io/client-runtime/providerSkills";
+import { hostedModelsSignedIn } from "../cloud/hostedModelsGate";
 import { resolveUnstartedThreadModelSelection } from "@t9.io/client-runtime/state/unstarted-thread-model";
 
 /** The contracts `disallowedProviderMessage` English, as translatable sentences. */
@@ -445,7 +447,7 @@ function computeModelOptions(
     };
   };
 
-  for (const provider of config?.providers ?? []) {
+  for (const provider of filterHostedProviders(config?.providers ?? [], hostedModelsSignedIn())) {
     if (
       !matchesLockedProvider(provider) ||
       isDriverDisallowed(config, provider.driver) ||

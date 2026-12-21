@@ -20,17 +20,21 @@ import {
 import type { EnvironmentId } from "@t9.io/contracts";
 import type { RelayHostRequest } from "@t9.io/contracts/relay";
 import { useAtomValue } from "@effect/atom-react";
-import { T9Clerk } from "app-t9clerk";
+import type { Session } from "@supabase/supabase-js";
+import { T9UIKit } from "app-t9uikit";
 import * as Effect from "effect/Effect";
 import { AsyncResult, Atom } from "effect/reactivity";
+import { msg } from "gt-i18n";
 import type { ViewController } from "nitro-ui-renderer";
 
+import { getNitroSupabaseClient, signOutAccount } from "../cloud/supabaseClient.ts";
+import { presentAccountSignIn } from "../features/settings/AccountSignInSheet.tsx";
 import {
   setPushRegistrationSession,
   unregisterPushDevice,
 } from "../features/notifications/pushRegistration.ts";
-import { CLERK_PUBLISHABLE_KEY, CLERK_RELAY_JWT_TEMPLATE } from "../cloud/config.ts";
 import { connectionAtomRuntime, relayAtomRuntime } from "../connection/runtime.ts";
+import { m as mNow } from "../i18n/messages.ts";
 import { onAppStateChange } from "../platform/deviceSignals.ts";
 import { markStartupPhase } from "../platform/startupTrace.ts";
 import { environmentCatalog } from "./environments.ts";
@@ -112,8 +116,9 @@ export function useManagedRelayHostRequests() {
   };
 }
 
-let clerk: T9Clerk | undefined;
-const nativeClerk = () => (clerk ??= new T9Clerk());
+let session: Session | null = null;
+let accountSheet: T9UIKit | undefined;
+const uikit = () => (accountSheet ??= new T9UIKit());
 
 let started: Promise<void> | undefined;
 let retryOnActiveInstalled = false;
@@ -129,16 +134,20 @@ function ensureRetryOnActive(): void {
 }
 
 const readRelayClerkToken = async () => {
-  markStartupPhase("Clerk relay token started");
+  markStartupPhase("Supabase relay token started");
   try {
-    return (await nativeClerk().getToken(CLERK_RELAY_JWT_TEMPLATE)) ?? null;
+    const client = getNitroSupabaseClient();
+    if (client === null) return null;
+    const { data } = await client.auth.getSession();
+    session = data.session;
+    return session?.access_token ?? null;
   } finally {
-    markStartupPhase("Clerk relay token finished");
+    markStartupPhase("Supabase relay token finished");
   }
 };
 
 function activate(): void {
-  const user = nativeClerk().getUser();
+  const user = session?.user;
   if (user === undefined) {
     deactivate();
     return;
@@ -156,7 +165,7 @@ function activate(): void {
       readClerkToken: () => Effect.runPromise(managedSession.readClerkToken()),
     },
   );
-  appAtomRegistry.set(cloudAccountAtom, { userId: user.id, email: user.primaryEmail ?? null });
+  appAtomRegistry.set(cloudAccountAtom, { userId: user.id, email: user.email ?? null });
 }
 
 function deactivate(): void {
@@ -166,17 +175,26 @@ function deactivate(): void {
   appAtomRegistry.set(cloudAccountAtom, null);
 }
 
-function restoreClerkSession(): Promise<void> {
-  markStartupPhase("Clerk restore started");
-  return nativeClerk()
-    .configure(CLERK_PUBLISHABLE_KEY)
-    .finally(() => markStartupPhase("Clerk restore finished"));
+function restoreSupabaseSession(): Promise<void> {
+  markStartupPhase("Supabase restore started");
+  const client = getNitroSupabaseClient();
+  if (client === null) {
+    session = null;
+    markStartupPhase("Supabase restore finished");
+    return Promise.resolve();
+  }
+  return client.auth
+    .getSession()
+    .then(({ data }) => {
+      session = data.session;
+    })
+    .finally(() => markStartupPhase("Supabase restore finished"));
 }
 
 /** Configures Clerk and restores a stored session. Call once at app start; later calls share it. */
 export function startCloudAccount(): Promise<void> {
   ensureRetryOnActive();
-  started ??= restoreClerkSession()
+  started ??= restoreSupabaseSession()
     .then(() => {
       activate();
       appAtomRegistry.set(cloudAccountLoadedAtom, true);
@@ -200,14 +218,29 @@ export async function presentCloudAccount(
 ): Promise<void> {
   await startCloudAccount();
   const before = appAtomRegistry.get(cloudAccountAtom)?.userId ?? null;
-  nativeClerk().presentAccount(
-    connectPage,
-    activate,
-    () => void signOutOfConnect().catch(() => undefined),
+  if (before !== null) {
+    uikit().presentSheet(
+      connectPage,
+      mNow(msg("T9 Connect")),
+      "",
+      () => {},
+      () => {
+        onDismiss?.();
+      },
+    );
+    return;
+  }
+  presentAccountSignIn(
+    () => {
+      void restoreSupabaseSession().then(() => {
+        activate();
+        const after = appAtomRegistry.get(cloudAccountAtom)?.userId ?? null;
+        if (after !== null && after !== before) onAccountSignedIn?.(after);
+        onDismiss?.();
+      });
+    },
     () => {
       onDismiss?.();
-      const after = appAtomRegistry.get(cloudAccountAtom)?.userId ?? null;
-      if (after !== null && after !== before) onAccountSignedIn?.(after);
     },
   );
 }
@@ -227,7 +260,8 @@ export async function signOutOfConnect(): Promise<void> {
     const result = await runAtomCommand(appAtomRegistry, command, undefined);
     if (result._tag !== "Success") throw squashAtomCommandFailure(result);
   }
-  await nativeClerk().signOut();
+  await signOutAccount();
+  session = null;
 }
 
 /** Adds a discovered relay environment to this device's catalog. */

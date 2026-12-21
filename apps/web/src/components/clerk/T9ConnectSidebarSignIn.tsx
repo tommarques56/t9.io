@@ -1,4 +1,4 @@
-import { UserButton, useAuth } from "@clerk/react";
+import { UserButton, useAuth } from "../../cloud/supabaseAuth";
 import { T, useMessages } from "gt-react";
 import { LogInIcon, RotateCwIcon } from "lucide-react";
 

@@ -20,7 +20,7 @@ import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import * as DesktopObservability from "./DesktopObservability.ts";
 import * as DesktopState from "./DesktopState.ts";
 
-const RELEASES_URL = "https://github.com/pingdotgg/t9io/releases";
+const RELEASES_URL = "https://github.com/tommarques56/t9.io/releases";
 // Buttons are plain links to this host; will-navigate cancels them and runs the action.
 const ACTION_ORIGIN = "https://startup-recovery.invalid";
 
@@ -274,7 +274,7 @@ export const listen: Effect.Effect<
           show: false,
           title: m(msg("T9.io could not start")),
           autoHideMenuBar: true,
-          backgroundColor: shouldUseDarkColors ? "#000000" : "#ffffff",
+          backgroundColor: shouldUseDarkColors ? "#1a1412" : "#f7f1e6",
           webPreferences: {
             contextIsolation: true,
             nodeIntegration: false,

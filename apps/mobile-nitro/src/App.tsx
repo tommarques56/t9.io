@@ -28,6 +28,7 @@ import { HardwareKeyboardCommandProvider } from "./features/keyboard/HardwareKey
 import { ForgeListScreen } from "./features/forge/forgeList.tsx";
 import { SettingsTab } from "./features/settings/SettingsTab.tsx";
 import { installIncomingShareRuntime } from "./features/sharing/incomingShareRuntime.ts";
+import { installGithubReleaseNitroUpdates } from "./features/updates/githubReleaseUpdates.ts";
 import { installAgentThreadRowLayout } from "./features/home/agentThreadRowLayout.ts";
 import { installAppShortcuts } from "./features/shortcuts/appShortcutsRuntime.ts";
 import { installAppIntents } from "./features/intents/intentsRuntime.ts";
@@ -174,6 +175,7 @@ export function App() {
     const stopShortcuts = installAppShortcuts();
     const stopIntents = installAppIntents();
     const stopShares = installIncomingShareRuntime();
+    const stopGithubReleaseUpdates = installGithubReleaseNitroUpdates();
     const stopSplitSync = subscribeTabSplitLayout(syncComposeTabVisibility);
     const stopAgentRowLayout = installAgentThreadRowLayout();
     const stopMovedThreadDrafts = installMovedThreadDrafts();
@@ -186,6 +188,7 @@ export function App() {
       stopShortcuts();
       stopIntents();
       stopShares();
+      stopGithubReleaseUpdates();
       stopSplitSync();
     };
   }, []);

@@ -452,49 +452,80 @@ const ClerkDeletedUser = Schema.Struct({
 });
 const decodeClerkDeletedUser = Schema.decodeUnknownEffect(ClerkDeletedUser);
 
-export const handleClerkWebhook = Effect.fn("relay.account_deletion.clerk_webhook")(function* (
-  request: HttpServerRequest.HttpServerRequest,
-) {
-  const config = yield* RelayConfiguration.RelayConfiguration;
-  const signingSecret = config.clerkWebhookSigningSecret;
-  if (signingSecret === undefined) {
-    return HttpServerResponse.empty({ status: 404 });
-  }
-  const body = yield* request.text.pipe(Effect.orElseSucceed(() => null));
-  if (body === null) {
-    return HttpServerResponse.empty({ status: 400 });
-  }
-  if (!(yield* verifyClerkSignature(signingSecret, request.headers, body))) {
-    yield* Effect.annotateCurrentSpan({ "relay.clerk_webhook.rejected": true });
-    return HttpServerResponse.empty({ status: 401 });
-  }
-  const event = yield* decodeClerkEvent(body).pipe(Effect.option);
-  if (event._tag === "None") {
-    return HttpServerResponse.empty({ status: 400 });
-  }
-  yield* Effect.annotateCurrentSpan({ "relay.clerk_webhook.type": event.value.type });
-  if (event.value.type !== "user.deleted") {
-    return HttpServerResponse.empty({ status: 204 });
-  }
-  const user = yield* decodeClerkDeletedUser(event.value.data).pipe(Effect.option);
-  if (user._tag === "None") {
-    return HttpServerResponse.empty({ status: 400 });
-  }
-  const { id, user: deletedUser } = user.value;
-  const notifyEmail = deletedUser?.email_addresses?.find(
-    (address) => address.id === deletedUser.primary_email_address_id,
-  )?.email_address;
-  const accounts = yield* AccountDeletion;
-  // Once recorded, the deletion is ours to retry. Clerk retries only if recording fails.
-  return yield* accounts.request({ userId: id, notifyEmail }).pipe(
-    Effect.as(HttpServerResponse.empty({ status: 200 })),
-    Effect.catch((error) =>
-      Effect.logError("Could not record account deletion", { cause: error.cause }).pipe(
-        Effect.as(HttpServerResponse.empty({ status: 500 })),
-      ),
-    ),
-  );
+const SupabaseDeletedUser = Schema.Struct({
+  type: Schema.optional(Schema.String),
+  table: Schema.optional(Schema.String),
+  schema: Schema.optional(Schema.String),
+  old_record: Schema.optional(
+    Schema.Struct({
+      id: Schema.String.check(Schema.isNonEmpty()),
+      email: Schema.optional(Schema.NullOr(Schema.String)),
+    }),
+  ),
+  data: Schema.optional(
+    Schema.Struct({
+      id: Schema.String.check(Schema.isNonEmpty()),
+      email: Schema.optional(Schema.NullOr(Schema.String)),
+    }),
+  ),
 });
+const decodeSupabaseDeletedUser = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(SupabaseDeletedUser),
+);
+
+function webhookSecretMatches(
+  request: HttpServerRequest.HttpServerRequest,
+  secret: string,
+): boolean {
+  const header =
+    request.headers["x-webhook-secret"] ??
+    request.headers["x-supabase-webhook-secret"] ??
+    request.headers.authorization?.replace(/^Bearer\s+/i, "");
+  return typeof header === "string" && header === secret;
+}
+
+export const handleSupabaseWebhook = Effect.fn("relay.account_deletion.supabase_webhook")(
+  function* (request: HttpServerRequest.HttpServerRequest) {
+    const config = yield* RelayConfiguration.RelayConfiguration;
+    const signingSecret = config.supabaseWebhookSigningSecret;
+    if (signingSecret === undefined) {
+      return HttpServerResponse.empty({ status: 404 });
+    }
+    const body = yield* request.text.pipe(Effect.orElseSucceed(() => null));
+    if (body === null) {
+      return HttpServerResponse.empty({ status: 400 });
+    }
+    if (!webhookSecretMatches(request, Redacted.value(signingSecret))) {
+      yield* Effect.annotateCurrentSpan({ "relay.supabase_webhook.rejected": true });
+      return HttpServerResponse.empty({ status: 401 });
+    }
+    const event = yield* decodeSupabaseDeletedUser(body).pipe(Effect.option);
+    if (event._tag === "None") {
+      return HttpServerResponse.empty({ status: 400 });
+    }
+    const deleted =
+      event.value.old_record ??
+      (event.value.type === "user.deleted" || event.value.type === "DELETE"
+        ? event.value.data
+        : undefined);
+    if (deleted === undefined) {
+      return HttpServerResponse.empty({ status: 204 });
+    }
+    const accounts = yield* AccountDeletion;
+    return yield* accounts
+      .request({ userId: deleted.id, notifyEmail: deleted.email ?? undefined })
+      .pipe(
+        Effect.as(HttpServerResponse.empty({ status: 200 })),
+        Effect.catch((error) =>
+          Effect.logError("Could not record account deletion", { cause: error.cause }).pipe(
+            Effect.as(HttpServerResponse.empty({ status: 500 })),
+          ),
+        ),
+      );
+  },
+);
+
+export const handleClerkWebhook = handleSupabaseWebhook;
 
 export const layerApi = HttpApiBuilder.group(
   RelayApi,
@@ -503,12 +534,14 @@ export const layerApi = HttpApiBuilder.group(
     const config = yield* RelayConfiguration.RelayConfiguration;
     const accounts = yield* AccountDeletion;
     const mac = yield* Mac.Mac;
-    return handlers.handleRaw("clerk", ({ request }) =>
-      handleClerkWebhook(request).pipe(
+    const handle = (request: HttpServerRequest.HttpServerRequest) =>
+      handleSupabaseWebhook(request).pipe(
         Effect.provideService(RelayConfiguration.RelayConfiguration, config),
         Effect.provideService(AccountDeletion, accounts),
         Effect.provideService(Mac.Mac, mac),
-      ),
-    );
+      );
+    return handlers
+      .handleRaw("supabase", ({ request }) => handle(request))
+      .handleRaw("clerk", ({ request }) => handle(request));
   }),
 );

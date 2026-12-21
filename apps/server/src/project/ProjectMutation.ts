@@ -27,6 +27,7 @@ export const projectMutationOperation = Effect.fn("projectMutationOperation")(fu
         ...(mutation.trackedFolders === undefined
           ? {}
           : { trackedFolders: mutation.trackedFolders }),
+        ...(mutation.storage === undefined ? {} : { storage: mutation.storage }),
       });
 
     case "project.update":

@@ -3,19 +3,17 @@ import {
   CONNECT_OAUTH_SCOPES,
   DEFAULT_HOSTED_APP_URL,
 } from "@t9.io/shared/connectAuth";
-import { clerkFrontendApiUrlFromPublishableKey } from "@t9.io/shared/relayAuth";
 import { isRelayTracingEnabled } from "@t9.io/shared/otelEnvironment";
-import { normalizeSecureRelayUrl } from "@t9.io/shared/relayUrl";
+import { normalizeCloudPublicUrl } from "@t9.io/shared/relayUrl";
 import * as Config from "effect/Config";
-import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
 
 import {
-  buildTimeClerkCliOAuthClientId,
-  buildTimeClerkPublishableKey,
   buildTimeRelayUrl,
+  buildTimeSupabaseAnonKey,
+  buildTimeSupabaseUrl,
   hasCloudPublicConfig,
   readBuildTimeValue,
 } from "./hasCloudPublicConfig.ts";
@@ -29,13 +27,13 @@ const CLOUD_CLI_OAUTH_LOOPBACK_PORT = 34338;
 const CLOUD_CLI_OAUTH_SCOPES = CONNECT_OAUTH_SCOPES;
 
 function validateRelayUrl(value: string) {
-  const relayUrl = normalizeSecureRelayUrl(value);
+  const relayUrl = normalizeCloudPublicUrl(value);
   return relayUrl === null
     ? Effect.fail(
         new Config.ConfigError(
           new Schema.SchemaError(
             new SchemaIssue.InvalidValue({
-              message: "Relay URL must be a secure absolute HTTPS origin.",
+              message: "Relay URL must be an HTTPS origin or HTTP loopback origin.",
             }),
           ),
         ),
@@ -153,51 +151,53 @@ export interface CloudCliOAuthConfig {
   readonly tokenEndpoint: string;
   readonly deviceAuthorizationEndpoint: string;
   readonly clientId: string;
+  readonly supabaseUrl: string;
+  readonly supabaseAnonKey: string;
   readonly loopbackPort: number;
   readonly redirectUri: string;
   readonly scopes: typeof CLOUD_CLI_OAUTH_SCOPES;
 }
 
-export function makeCloudCliOAuthConfig({
-  clerkPublishableKeyFallback = buildTimeClerkPublishableKey,
-  clerkCliOAuthClientIdFallback = buildTimeClerkCliOAuthClientId,
-}: {
-  readonly clerkPublishableKeyFallback?: string;
-  readonly clerkCliOAuthClientIdFallback?: string;
-} = {}) {
-  return Config.all({
-    clerkPublishableKey: makePublicValueConfig(
-      "T9IO_CLERK_PUBLISHABLE_KEY",
-      clerkPublishableKeyFallback,
-    ),
-    clientId: makePublicValueConfig(
-      "T9IO_CLERK_CLI_OAUTH_CLIENT_ID",
-      clerkCliOAuthClientIdFallback,
-    ),
-  }).pipe(
-    Config.mapEffect(({ clerkPublishableKey, clientId }) =>
-      Effect.try({
-        try: () => clerkFrontendApiUrlFromPublishableKey(clerkPublishableKey),
-        catch: (cause) =>
-          new Config.ConfigError(
-            new ConfigProvider.SourceError({
-              message: "Failed to derive Clerk Frontend API URL from the publishable key.",
-              cause,
+function validateSupabaseUrl(value: string) {
+  const supabaseUrl = normalizeCloudPublicUrl(value);
+  return supabaseUrl === null
+    ? Effect.fail(
+        new Config.ConfigError(
+          new Schema.SchemaError(
+            new SchemaIssue.InvalidValue({
+              message: "Supabase URL must be an HTTPS origin or HTTP loopback origin.",
             }),
           ),
-      }).pipe(
-        Effect.map(
-          (clerkFrontendApiUrl) =>
-            ({
-              tokenEndpoint: `${clerkFrontendApiUrl}/oauth/token`,
-              deviceAuthorizationEndpoint: `${clerkFrontendApiUrl}/oauth/device_authorization`,
-              clientId,
-              loopbackPort: CLOUD_CLI_OAUTH_LOOPBACK_PORT,
-              redirectUri: connectLoopbackRedirectUri(CLOUD_CLI_OAUTH_LOOPBACK_PORT),
-              scopes: CLOUD_CLI_OAUTH_SCOPES,
-            }) satisfies CloudCliOAuthConfig,
         ),
-      ),
+      )
+    : Effect.succeed(supabaseUrl);
+}
+
+export function makeCloudCliOAuthConfig({
+  supabaseUrlFallback = buildTimeSupabaseUrl,
+  supabaseAnonKeyFallback = buildTimeSupabaseAnonKey,
+}: {
+  readonly supabaseUrlFallback?: string;
+  readonly supabaseAnonKeyFallback?: string;
+} = {}) {
+  return Config.all({
+    supabaseUrl: makePublicValueConfig("T9IO_SUPABASE_URL", supabaseUrlFallback).pipe(
+      Config.mapEffect(validateSupabaseUrl),
+    ),
+    supabaseAnonKey: makePublicValueConfig("T9IO_SUPABASE_ANON_KEY", supabaseAnonKeyFallback),
+  }).pipe(
+    Config.map(
+      ({ supabaseUrl, supabaseAnonKey }) =>
+        ({
+          tokenEndpoint: `${supabaseUrl}/auth/v1/token`,
+          deviceAuthorizationEndpoint: `${supabaseUrl}/auth/v1/token`,
+          clientId: supabaseAnonKey,
+          supabaseUrl,
+          supabaseAnonKey,
+          loopbackPort: CLOUD_CLI_OAUTH_LOOPBACK_PORT,
+          redirectUri: connectLoopbackRedirectUri(CLOUD_CLI_OAUTH_LOOPBACK_PORT),
+          scopes: CLOUD_CLI_OAUTH_SCOPES,
+        }) satisfies CloudCliOAuthConfig,
     ),
   );
 }

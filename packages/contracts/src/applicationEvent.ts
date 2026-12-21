@@ -45,6 +45,9 @@ export const ApplicationProjectCreatedPayload = Schema.Struct({
   projectIcon: Schema.optional(Schema.NullOr(StoredProjectIcon)),
   scripts: Schema.Array(ProjectScript),
   trackedFolders: Schema.optional(ProjectTrackedFolders),
+  storage: Schema.optional(
+    Schema.Literals(["local", "cloud", "google-drive", "icloud", "dropbox"]),
+  ),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });

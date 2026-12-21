@@ -1,0 +1,154 @@
+name: t9-cloud
+
+services:
+  supabase-db:
+    image: supabase/postgres:15.8.1.085
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-t9-postgres}
+      POSTGRES_DB: postgres
+    volumes:
+      - supabase-db:/var/lib/postgresql/data
+      - ./supabase/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U supabase_admin -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  supabase-auth:
+    image: supabase/gotrue:v2.186.0
+    restart: unless-stopped
+    depends_on:
+      supabase-db:
+        condition: service_healthy
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${T9_SUPABASE_PUBLIC_URL:-http://127.0.0.1:8000}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD:-t9-postgres}@supabase-db:5432/postgres?search_path=auth
+      GOTRUE_DB_NAMESPACE: auth
+      GOTRUE_SITE_URL: ${T9_PUBLIC_APP_URL:-http://127.0.0.1:8080}
+      GOTRUE_URI_ALLOW_LIST: ${T9_PUBLIC_APP_URL:-http://127.0.0.1:8080}
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-t9-dev-jwt-secret-change-me-32bb}
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+
+  supabase-rest:
+    image: postgrest/postgrest:v12.2.8
+    restart: unless-stopped
+    depends_on:
+      supabase-db:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD:-t9-postgres}@supabase-db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${SUPABASE_JWT_SECRET:-t9-dev-jwt-secret-change-me-32bb}
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+
+  supabase-kong:
+    image: kong:2.8.1
+    restart: unless-stopped
+    depends_on:
+      - supabase-auth
+      - supabase-rest
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /var/lib/kong/kong.yml
+      KONG_DNS_ORDER: LAST,A,CNAME
+      KONG_PLUGINS: request-transformer,cors,key-auth,acl
+      KONG_DNS_STALE_TTL: "4"
+      KONG_DNS_NOT_FOUND_TTL: "1"
+    volumes:
+      - ./supabase/kong.yml:/var/lib/kong/kong.yml:ro
+    ports:
+      - "54321:8000"
+
+  t9-server:
+    build:
+      context: ../..
+      dockerfile: infra/docker/server.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      supabase-db:
+        condition: service_healthy
+    environment:
+      T9IO_HOME: /data/userdata
+      T9_CLOUD_WORKSPACES_DIR: /data/cloud-workspaces
+      T9_SUPABASE_URL: http://supabase-kong:8000
+      T9IO_SUPABASE_URL: http://supabase-kong:8000
+      T9_SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-t9-dev-jwt-secret-change-me-32bb}
+      T9_SELF_HOSTED_RELAY_URL: http://t9-relay:8787
+      T9_SELF_HOSTED_RELAY_TUNNEL_PORT: "8788"
+      T9IO_SELF_HOSTED_TUNNEL: "1"
+      T9_PORT: "3773"
+      T9_FIRECRACKER_HOST: ${T9_FIRECRACKER_HOST:-}
+      T9_STRIPE_CHECKOUT_URL: ${T9_STRIPE_CHECKOUT_URL:-}
+      T9_STRIPE_WEBHOOK_SECRET: ${T9_STRIPE_WEBHOOK_SECRET:-}
+    volumes:
+      - t9-userdata:/data/userdata
+      - t9-cloud-workspaces:/data/cloud-workspaces
+    expose:
+      - "3773"
+
+  t9-relay:
+    build:
+      context: ../..
+      dockerfile: infra/docker/relay.Dockerfile
+    restart: unless-stopped
+    environment:
+      T9_RELAY_PORT: "8787"
+      T9_SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-t9-dev-jwt-secret-change-me-32bb}
+      T9_SERVER_UPSTREAM: http://t9-server:3773
+      T9_RELAY_PROXY_PORT: "8789"
+      T9_RELAY_PUBLIC_HTTP_URL: ${T9_PUBLIC_APP_URL:-http://127.0.0.1:8080}
+    ports:
+      - "8787:8787"
+      - "8788:8788"
+    expose:
+      - "8789"
+
+  t9-firecracker:
+    build:
+      context: ../..
+      dockerfile: infra/docker/firecracker.Dockerfile
+    restart: unless-stopped
+    privileged: true
+    environment:
+      T9_FIRECRACKER_KERNEL: /var/lib/t9/firecracker/vmlinux
+      T9_FIRECRACKER_ROOTFS: /var/lib/t9/firecracker/rootfs.ext4
+    volumes:
+      - /dev/kvm:/dev/kvm
+      - t9-firecracker:/var/lib/t9/firecracker
+    expose:
+      - "9090"
+    profiles:
+      - kvm
+
+  t9-gateway:
+    image: caddy:2.10.2
+    restart: unless-stopped
+    depends_on:
+      - t9-server
+      - t9-relay
+      - supabase-kong
+    ports:
+      - "8080:8080"
+      - "8443:8443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - t9-caddy:/data
+
+volumes:
+  supabase-db:
+  t9-userdata:
+  t9-cloud-workspaces:
+  t9-firecracker:
+  t9-caddy:

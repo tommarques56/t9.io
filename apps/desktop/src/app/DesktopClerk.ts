@@ -1,6 +1,4 @@
-import { createClerkBridge } from "@clerk/electron";
 import * as NodeURL from "node:url";
-import { storage } from "@clerk/electron/storage";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -21,7 +19,6 @@ import { promptLinkAppPath } from "@t9.io/shared/promptLinks";
 import { readPairingAppLink } from "@t9.io/shared/remote";
 import * as HostProcess from "@t9.io/shared/HostProcess";
 import { isExecutableFileWithNode } from "@t9.io/shared/shell";
-import { clerkFrontendApiHostnameFromPublishableKey } from "@t9.io/shared/relayAuth";
 import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as ElectronProtocol from "../electron/ElectronProtocol.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
@@ -29,8 +26,6 @@ import * as DesktopUserData from "./DesktopUserData.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import * as DesktopState from "./DesktopState.ts";
 import * as DesktopWebLinks from "./DesktopWebLinks.ts";
-
-declare const __T9IO_BUILD_CLERK_PUBLISHABLE_KEY__: string | undefined;
 
 export class DesktopClerkBridgeInitializationError extends Schema.TaggedError<DesktopClerkBridgeInitializationError>()(
   "DesktopClerkBridgeInitializationError",
@@ -41,7 +36,7 @@ export class DesktopClerkBridgeInitializationError extends Schema.TaggedError<De
   },
 ) {
   override get message(): string {
-    return `Failed to initialize the desktop Clerk bridge for state directory "${this.stateDir}" (development: ${this.isDevelopment}).`;
+    return `Failed to initialize desktop launch handling for state directory "${this.stateDir}" (development: ${this.isDevelopment}).`;
   }
 }
 
@@ -54,7 +49,7 @@ export class DesktopClerkBridgeCleanupError extends Schema.TaggedError<DesktopCl
   },
 ) {
   override get message(): string {
-    return `Failed to clean up the desktop Clerk bridge for state directory "${this.stateDir}" (development: ${this.isDevelopment}).`;
+    return `Failed to clean up desktop launch handling for state directory "${this.stateDir}" (development: ${this.isDevelopment}).`;
   }
 }
 
@@ -81,24 +76,7 @@ export class DesktopClerk extends Context.Service<
   }
 >()("@t9.io/desktop/app/DesktopClerk") {}
 
-function resolveDesktopClerkFrontendApiHostname(
-  publishableKey: string | undefined,
-): string | undefined {
-  const normalizedKey = publishableKey?.trim();
-  if (!normalizedKey) return undefined;
-
-  try {
-    return clerkFrontendApiHostnameFromPublishableKey(normalizedKey);
-  } catch {
-    return undefined;
-  }
-}
-
-export const desktopClerkFrontendApiHostname = resolveDesktopClerkFrontendApiHostname(
-  typeof __T9IO_BUILD_CLERK_PUBLISHABLE_KEY__ === "undefined"
-    ? undefined
-    : __T9IO_BUILD_CLERK_PUBLISHABLE_KEY__,
-);
+export const desktopClerkFrontendApiHostname: string | undefined = undefined;
 
 const decodeLaunchInstanceMetadata = Schema.decodeUnknownOption(
   Schema.Struct({
@@ -106,18 +84,6 @@ const decodeLaunchInstanceMetadata = Schema.decodeUnknownOption(
     execPath: Schema.String,
   }),
 );
-
-function createDesktopClerkBridge(tokenDirectory: string, isDevelopment: boolean) {
-  return createClerkBridge({
-    storage: storage({ path: tokenDirectory }),
-    manageSingleInstanceLock: false,
-    passkeys: true,
-    renderer: {
-      scheme: ElectronProtocol.getDesktopScheme(isDevelopment),
-      host: ElectronProtocol.DESKTOP_HOST,
-    },
-  });
-}
 
 // Matches devSupervisedLaunchFlag in apps/desktop/scripts/dev-electron.mjs.
 const DEV_SUPERVISED_LAUNCH_FLAG = "--t9io-dev-supervised";
@@ -168,32 +134,6 @@ export const make = Effect.gen(function* () {
   yield* electronApp.on("open-url", (event: { preventDefault: () => void }, url: string) => {
     if (handleOpenUrl(url)) event.preventDefault();
   });
-
-  yield* Effect.acquireRelease(
-    Effect.try({
-      try: () =>
-        createDesktopClerkBridge(
-          path.resolve(environment.stateDir, "clerk"),
-          environment.isDevelopment,
-        ),
-      catch: (cause) =>
-        new DesktopClerkBridgeInitializationError({
-          stateDir: environment.stateDir,
-          isDevelopment: environment.isDevelopment,
-          cause,
-        }),
-    }),
-    (bridge) =>
-      Effect.try({
-        try: () => bridge.cleanup(),
-        catch: (cause) =>
-          new DesktopClerkBridgeCleanupError({
-            stateDir: environment.stateDir,
-            isDevelopment: environment.isDevelopment,
-            cause,
-          }),
-      }).pipe(Effect.orDie),
-  );
 
   return DesktopClerk.of({
     configure: Effect.fn("desktop.clerk.configure")(function* (options) {

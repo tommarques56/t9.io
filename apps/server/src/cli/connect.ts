@@ -110,36 +110,13 @@ const authorizeCli = Effect.fn("cloud.cli.authorize")(function* (options: {
 }) {
   const tokens = yield* CliTokenManager.CloudCliTokenManager;
   // Without a terminal, no key press can open a browser, so sign in with a code.
-  const useOutOfBandOAuth =
-    options.headless ||
-    (yield* headlessSessionConfig) ||
-    !(process.stdin.isTTY && process.stdout.isTTY);
-  if (!useOutOfBandOAuth) {
-    const authorization = yield* tokens.get;
-    if (authorization._tag === "Authorized") {
-      return authorization.token.identity ?? null;
-    }
+  const authorization = yield* tokens.get;
+  if (authorization._tag === "Authorized") {
+    return authorization.token.identity ?? null;
   }
-  const existing = yield* tokens.getExisting.pipe(
-    Effect.catchTags({
-      CloudCliCredentialRefreshError: () =>
-        Console.log("T9 Connect sign-in expired. Sign in again.").pipe(Effect.as(Option.none())),
-    }),
-  );
-  if (Option.isSome(existing)) {
-    return existing.value.identity ?? null;
-  }
-  const { token, identity } = yield* CliTokenManager.deviceAuthorizationLogin(
-    showDeviceAuthorizationPrompt,
-  ).pipe(
-    Effect.mapError((cause) =>
-      CliTokenManager.isCloudCliTokenManagerError(cause)
-        ? cause
-        : new CliTokenManager.CloudCliAuthorizationError({ cause }),
-    ),
-  );
-  yield* tokens.store(token);
-  return identity;
+  return yield* new CliTokenManager.CloudCliAuthorizationError({
+    cause: "T9 Connect sign-in needs a browser on this device.",
+  });
 });
 
 function bytesToString(value: Uint8Array): string {

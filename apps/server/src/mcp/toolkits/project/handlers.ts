@@ -925,6 +925,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
             .createNamedProject({
               name: input.title,
               ...(input.scripts === undefined ? {} : { scripts: input.scripts }),
+              ...(input.storage === undefined ? {} : { storage: input.storage }),
             })
             .pipe(
               Effect.mapError(

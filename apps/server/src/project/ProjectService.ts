@@ -55,6 +55,11 @@ import {
   sameProjectFolders,
 } from "../workspace/WorkspaceFolders.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
+import * as ServerConfig from "../config.ts";
+import {
+  cloudWorkspacesRoot,
+  isCloudWorkspacePath,
+} from "../cloud/CloudWorkspacePaths.ts";
 
 export interface ProjectCreateInput extends ProjectCreatePayload {
   readonly commandId: CommandId;
@@ -220,6 +225,7 @@ export const make = Effect.gen(function* () {
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const config = yield* ServerConfig.ServerConfig;
   const isManagedWorktreePath = yield* makeIsManagedWorktreePath;
   const isWorktreeContainer = yield* makeIsWorktreeContainer.pipe(
     Effect.provide(ProcessRunner.layer),
@@ -236,6 +242,7 @@ export const make = Effect.gen(function* () {
     id: row.projectId,
     title: row.title,
     workspaceRoot: row.workspaceRoot,
+    storage: row.storage ?? "local",
     repositoryIdentity: enrichment?.repositoryIdentity ?? null,
     faviconPath: row.faviconPath ?? enrichment?.faviconPath ?? null,
     defaultModelSelection: row.defaultModelSelection,
@@ -653,6 +660,19 @@ export const make = Effect.gen(function* () {
         createIfMissing: input.createWorkspaceRootIfMissing ?? false,
       });
       yield* rejectWorktreeContainer(input.projectId, workspaceRoot);
+      const cloudRoot = cloudWorkspacesRoot(path, config.baseDir);
+      const insideCloud = isCloudWorkspacePath(path, workspaceRoot, cloudRoot);
+      if (input.storage === "cloud" && !insideCloud) {
+        return yield* new ProjectInvalidError({
+          projectId: input.projectId,
+          detail: `${workspaceRoot} is outside the cloud workspace.`,
+        });
+      }
+      const driveStorage =
+        input.storage === "google-drive" || input.storage === "icloud" || input.storage === "dropbox"
+          ? input.storage
+          : undefined;
+      const storage = insideCloud ? "cloud" : (driveStorage ?? input.storage ?? "local");
       const trackedFolders = yield* normalizeTrackedFolders(
         input.projectId,
         workspaceRoot,
@@ -670,6 +690,7 @@ export const make = Effect.gen(function* () {
             : { defaultModelSelection: input.defaultModelSelection }),
           ...(input.scripts === undefined ? {} : { scripts: input.scripts }),
           trackedFolders,
+          storage,
         },
         undefined,
         saveProjectSettings(input.projectId, {

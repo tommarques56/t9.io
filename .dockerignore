@@ -1,0 +1,13 @@
+node_modules
+**/node_modules
+.git
+**/.git
+**/dist
+**/.vite
+**/.turbo
+apps/desktop
+apps/mobile
+apps/mobile-nitro
+apps/marketing
+!apps/web/dist
+!apps/web/dist/**

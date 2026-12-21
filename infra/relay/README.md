@@ -69,16 +69,15 @@ Story suites (`stories/*.story.ts`) boot the real relay runtime (`src/runtime.ts
 APNs/FCM/T9 Chat/Axiom HTTP).
 
 To run the opt-in live E2E suite against a real deployed personal/preview stage (Cloudflare +
-PlanetScale + Clerk, hard-guarded against `prod`):
+PlanetScale + Supabase Auth, hard-guarded against `prod`):
 
 ```sh
-RELAY_LIVE_URL=https://relay-dev-$USER.<your-zone> CLERK_SECRET_KEY=sk_test_... \
+RELAY_LIVE_URL=https://relay-dev-$USER.<your-zone> RELAY_LIVE_SUPABASE_TOKEN=<access token> \
   vp run --filter t9io-relay test:live
 ```
 
-Pass `RELAY_LIVE_CLERK_USER_ID` (required when `CLERK_SECRET_KEY` is a `sk_live_*` key, so live
-Clerk never receives ephemeral user create/delete webhooks) or `RELAY_LIVE_CLERK_TOKEN`. With a
-`sk_test_*` key, omitting both mints and deletes an ephemeral Clerk user. Set `RELAY_LIVE_DEPLOY=1`
+Pass `RELAY_LIVE_SUPABASE_TOKEN` with a Supabase Auth access token for a dedicated test user.
+Set `RELAY_LIVE_DEPLOY=1`
 (with Alchemy stage env configured) to run a full Alchemy deploy → verify → destroy cycle
 (`NO_DESTROY=1` keeps the stage for debugging).
 
@@ -103,7 +102,7 @@ vp run --filter t9io-relay deploy
 The stack provisions the Cloudflare Worker and queues, managed endpoint resources, database
 connectivity, and relay tracing resources. Copy [`infra/relay/.env.example`](./.env.example) to
 `infra/relay/.env` and fill in the deployment-specific values before deploying. Alchemy loads that
-file from the relay directory. Runtime secrets include Clerk, APNs, and optional FCM credentials. Set
+file from the relay directory. Runtime secrets include Supabase JWT verification, APNs, and optional FCM credentials. Set
 `APNS_ENABLED=false` for an Android-only development deployment without Apple credentials. Production adopts
 the configured API and tunnel DNS zones as retained Cloudflare resources. Personal stages reference
 the production-owned zones.
@@ -173,9 +172,7 @@ The `production` GitHub environment must define these Actions variables:
   creates no monitors or health dashboard. See
   [Relay alerts](../../docs/operations/05_relay-observability.md#alerts).
 - `RELAY_WARNING_NOTIFIER_ID`, optional, the Axiom notifier for relay warnings
-- `CLERK_PUBLISHABLE_KEY`
-- `CLERK_JWT_AUDIENCE`
-- `CLERK_JWT_TEMPLATE`
+- `SUPABASE_JWT_AUDIENCE` (optional, defaults to `authenticated`)
 - `APNS_ENVIRONMENT`
 - `APNS_TEAM_ID`
 - `APNS_KEY_ID`
@@ -183,7 +180,7 @@ The `production` GitHub environment must define these Actions variables:
 
 The `production` GitHub environment must define these Actions secrets:
 
-- `CLERK_SECRET_KEY`
+- `SUPABASE_JWT_SECRET`
 - `APNS_PRIVATE_KEY`
 - `FCM_SERVICE_ACCOUNT` when Android push is enabled
 - `T9CHAT_LINK_SECRET`, optional, shared with T9 Chat's `T9IO_LINK_SECRET`. Without it the
@@ -193,11 +190,15 @@ The `production` GitHub environment must define these Actions secrets:
 The account-scoped repository credentials are consumed by Alchemy while provisioning relay stages; they
 are not bound into the relay Worker. The production deployment uses an Axiom personal access token,
 so `AXIOM_ORG_ID` must accompany `AXIOM_TOKEN`. The release workflow reads the production relay's
-derived public URL and Clerk publishable key from the same environment for downstream desktop, CLI,
+derived public URL and Supabase URL from the same environment for downstream desktop, CLI,
 and hosted web builds.
+
+If Cloudflare credentials are missing, copy `.env.example`, fill `RELAY_API_ZONE_NAME`,
+`RELAY_TUNNEL_ZONE_NAME`, `SUPABASE_JWT_SECRET`, `CLOUDFLARE_API_TOKEN`, and
+`CLOUDFLARE_ACCOUNT_ID`, then run `vp run --filter t9io-relay deploy`. Do not invent secrets.
 
 See:
 
-- [T9 Connect setup](../../docs/operations/02_connect-setup.md) for Clerk keys, JWT templates, and sign-up restrictions.
+- [T9 Connect setup](../../docs/operations/02_connect-setup.md) for Supabase Auth, relay URL, and sign-up restrictions.
 - [Relay Observability](../../docs/operations/05_relay-observability.md) for deployment tracing and diagnostics.
 - [T9 Connect architecture](../../docs/internals/06_t9-connect.md) for environment linking and trust boundaries.

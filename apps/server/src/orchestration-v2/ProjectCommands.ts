@@ -29,6 +29,7 @@ export interface ProjectCreateCommand {
   readonly defaultModelSelection?: ModelSelection | null;
   readonly scripts?: ReadonlyArray<ProjectScript>;
   readonly trackedFolders?: ReadonlyArray<ProjectTrackedFolder>;
+  readonly storage?: "local" | "cloud";
 }
 
 export interface ProjectMetaUpdateCommand {
@@ -188,6 +189,7 @@ export function planProjectCommand(input: {
           ...(command.trackedFolders === undefined || command.trackedFolders.length === 0
             ? {}
             : { trackedFolders: command.trackedFolders }),
+          ...(command.storage === undefined ? {} : { storage: command.storage }),
           createdAt: occurredAt,
           updatedAt: occurredAt,
         },

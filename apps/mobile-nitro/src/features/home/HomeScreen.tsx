@@ -148,6 +148,7 @@ import {
 import { useTheme } from "../../ui/theme.ts";
 import { impactHaptic, isListScrolling, waitForScrollIdle } from "../../ui/uikit.ts";
 import { HostPressurePill } from "./HostPressurePill.tsx";
+import { ProjectHomeManager } from "./ProjectHomeManager.tsx";
 import * as Actions from "./threadListActions.ts";
 import { ThreadListSelectionBar } from "./ThreadListSelectionBar.tsx";
 import { ThreadSearchRecents } from "./ThreadSearchRecents.tsx";
@@ -1753,6 +1754,16 @@ function ChatsContent() {
           : {})}
         railCompose
       />
+      <View layout={{ paddingLeft: 16, paddingRight: 16, paddingTop: 8 }}>
+        <ProjectHomeManager
+          projects={projects}
+          machines={connectedEnvironments.map((environment) => ({
+            id: environment.environmentId,
+            label: environment.environmentLabel,
+          }))}
+          onOpenProject={(project) => startNewThreadInProject(project)}
+        />
+      </View>
       {hasAnyThreads ? (
         chatsList
       ) : (

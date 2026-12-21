@@ -260,6 +260,42 @@
       "types": "./src/operations/projects.ts",
       "default": "./src/operations/projects.ts"
     },
+    "./projects/new-project-wizard": {
+      "types": "./src/projects/newProjectWizard.ts",
+      "default": "./src/projects/newProjectWizard.ts"
+    },
+    "./projects/home-projects": {
+      "types": "./src/projects/homeProjects.ts",
+      "default": "./src/projects/homeProjects.ts"
+    },
+    "./account/session": {
+      "types": "./src/account/session.ts",
+      "default": "./src/account/session.ts"
+    },
+    "./account/sync": {
+      "types": "./src/account/sync.ts",
+      "default": "./src/account/sync.ts"
+    },
+    "./account/supabase-sync": {
+      "types": "./src/account/supabaseSync.ts",
+      "default": "./src/account/supabaseSync.ts"
+    },
+    "./account/hosted-models": {
+      "types": "./src/account/hostedModels.ts",
+      "default": "./src/account/hostedModels.ts"
+    },
+    "./tunnel/self-hosted": {
+      "types": "./src/tunnel/selfHosted.ts",
+      "default": "./src/tunnel/selfHosted.ts"
+    },
+    "./state/cloud-projects": {
+      "types": "./src/state/cloudProjects.ts",
+      "default": "./src/state/cloudProjects.ts"
+    },
+    "./offline/project-cache": {
+      "types": "./src/offline/projectCache.ts",
+      "default": "./src/offline/projectCache.ts"
+    },
     "./platform": {
       "types": "./src/platform/index.ts",
       "default": "./src/platform/index.ts"

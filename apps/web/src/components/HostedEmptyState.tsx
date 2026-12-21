@@ -1,4 +1,4 @@
-import { useAuth } from "@clerk/react";
+import { useAuth } from "../cloud/supabaseAuth";
 import type { EnvironmentId } from "@t9.io/contracts";
 import { Link } from "@tanstack/react-router";
 import { T } from "gt-react";
@@ -37,11 +37,11 @@ export function HostedEmptyState() {
         <Empty className="flex-1">
           <EmptyHeader>
             <EmptyTitle>
-              {localEnvironmentOff ? <T>This computer is off</T> : <T>No computer connected</T>}
+              {localEnvironmentOff ? <T>A server is required</T> : <T>No computer connected</T>}
             </EmptyTitle>
             <EmptyDescription>
               {localEnvironmentOff ? (
-                <T>Turn it back on, or connect a different computer.</T>
+                <T>Pair this desktop to an already reachable machine, or start T9.io on a server.</T>
               ) : cloudEnabled ? (
                 <T>Your agents run on your computer.</T>
               ) : (

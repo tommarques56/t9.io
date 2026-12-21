@@ -1,4 +1,4 @@
-import { createClerkClient, verifyToken } from "@clerk/backend";
+import { jwtVerify } from "jose";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -39,58 +39,52 @@ export class IdentityProvider extends Context.Service<
   }
 >()("t9io-relay/auth/IdentityProvider") {}
 
-const makeClerk = Effect.gen(function* () {
+const lastVerifiedEmails = new Map<string, IdentityUserEmails>();
+
+const makeSupabase = Effect.gen(function* () {
   const config = yield* RelayConfiguration.RelayConfiguration;
-  const makeClient = () =>
-    createClerkClient({
-      secretKey: Redacted.value(config.clerkSecretKey),
-      publishableKey: config.clerkPublishableKey,
-    });
+  const secret = new TextEncoder().encode(Redacted.value(config.supabaseJwtSecret));
+
+  const verify = async (token: string) => {
+    const { payload } = await jwtVerify(token, secret, { algorithms: ["HS256"] });
+    const sub = typeof payload.sub === "string" ? payload.sub : undefined;
+    const email = typeof payload.email === "string" ? payload.email : null;
+    if (sub) {
+      lastVerifiedEmails.set(sub, {
+        primaryEmail: email,
+        verifiedEmails: email ? [email] : [],
+      });
+    }
+    return { sub, aud: payload.aud };
+  };
 
   return IdentityProvider.of({
     verifySessionToken: Effect.fn("IdentityProvider.verifySessionToken")(function* (token) {
       return yield* Effect.tryPromise({
-        try: () =>
-          verifyToken(token, {
-            secretKey: Redacted.value(config.clerkSecretKey),
-            audience: config.clerkJwtAudience,
-          }),
+        try: () => verify(token),
         catch: (cause) => new IdentityProviderError({ operation: "verify_session_token", cause }),
       });
     }),
     verifyOAuthToken: Effect.fn("IdentityProvider.verifyOAuthToken")(function* (token) {
       return yield* Effect.tryPromise({
         try: async () => {
-          const state = await makeClient().authenticateRequest(
-            new Request(config.relayIssuer, {
-              headers: { authorization: `Bearer ${token}` },
-            }),
-            { acceptsToken: "oauth_token" },
-          );
-          const auth = state.toAuth();
-          if (!state.isAuthenticated || !auth.userId) {
-            throw new Error("OAuth token is not authenticated.");
-          }
-          return { sub: auth.userId };
+          const verified = await verify(token);
+          if (!verified.sub) throw new Error("Supabase token is missing sub.");
+          return { sub: verified.sub };
         },
         catch: (cause) => new IdentityProviderError({ operation: "verify_oauth_token", cause }),
       });
     }),
     getUserEmails: Effect.fn("IdentityProvider.getUserEmails")(function* (userId) {
-      return yield* Effect.tryPromise({
-        try: async () => {
-          const user = await makeClient().users.getUser(userId);
-          return {
-            primaryEmail: user.primaryEmailAddress?.emailAddress ?? null,
-            verifiedEmails: user.emailAddresses
-              .filter((address) => address.verification?.status === "verified")
-              .map((address) => address.emailAddress),
-          };
-        },
-        catch: (cause) => new IdentityProviderError({ operation: "get_user", cause }),
-      });
+      return (
+        lastVerifiedEmails.get(userId) ?? {
+          primaryEmail: null,
+          verifiedEmails: [],
+        }
+      );
     }),
   });
 });
 
-export const layerClerk = Layer.effect(IdentityProvider, makeClerk);
+export const layerSupabase = Layer.effect(IdentityProvider, makeSupabase);
+export const layerClerk = layerSupabase;

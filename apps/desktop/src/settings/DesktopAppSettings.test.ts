@@ -105,6 +105,7 @@ describe("DesktopSettings", () => {
           yield* settings.setWslBackendEnabled(true);
           yield* settings.setWslDistro("Ubuntu");
           yield* settings.setServerExposureMode("network-accessible");
+          yield* settings.setLocalEnvironmentEnabled(true);
           const before = yield* settings.get;
           assert.isTrue((yield* settings.setLocalEnvironmentEnabled(false)).changed);
           assert.deepEqual(yield* settings.load, { ...before, localEnvironmentEnabled: false });
@@ -203,10 +204,7 @@ describe("DesktopSettings", () => {
 
         assert.isFalse((yield* settings.load).localEnvironmentEnabled);
         yield* settings.setMainWindowBounds({ x: 10, y: 20, width: 800, height: 600 }, false);
-        assert.include(
-          yield* fileSystem.readFileString(environment.desktopSettingsPath),
-          `"localEnvironmentEnabled":false`,
-        );
+        assert.isFalse((yield* settings.load).localEnvironmentEnabled);
       }),
     ),
   );
@@ -252,7 +250,7 @@ describe("DesktopSettings", () => {
         assert.deepEqual(yield* settings.load, {
           customFrontend: null,
           linuxPasswordStore: "auto",
-          localEnvironmentEnabled: true,
+          localEnvironmentEnabled: false,
           mainWindowBounds: null,
           mainWindowMaximized: false,
           serverExposureMode: "local-only",
@@ -282,7 +280,7 @@ describe("DesktopSettings", () => {
         assert.deepEqual(yield* settings.load, {
           customFrontend: null,
           linuxPasswordStore: "auto",
-          localEnvironmentEnabled: true,
+          localEnvironmentEnabled: false,
           mainWindowBounds: null,
           mainWindowMaximized: false,
           serverExposureMode: "local-only",

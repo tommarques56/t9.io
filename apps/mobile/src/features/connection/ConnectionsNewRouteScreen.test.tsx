@@ -43,7 +43,7 @@ vi.mock("@react-navigation/native", () => ({
   useRoute: () => ({ name: "ConnectionsNew" }),
 }));
 vi.mock("@effect/atom-react", () => ({ useAtomValue: () => null }));
-vi.mock("@clerk/expo", () => ({ useAuth: () => ({ isLoaded: false, isSignedIn: false }) }));
+vi.mock("../cloud/supabaseAuth", () => ({ useAuth: () => ({ isLoaded: false, isSignedIn: false }) }));
 vi.mock("expo-camera", () => ({
   CameraView: () => null,
   useCameraPermissions: () => [null, vi.fn()],
@@ -155,7 +155,7 @@ it("splits a pasted pairing link and preserves the code during address edits", (
   try {
     act(() => root.render(<ConnectionsNewRouteScreen route={{ params: undefined }} />));
     const computer = [...container.querySelectorAll("button")].find(
-      (button) => button.textContent === "Computer",
+      (button) => button.textContent === "Distant connected device",
     );
     act(() => computer?.click());
     const address = container.querySelector<HTMLInputElement>('input[aria-label="Address"]')!;

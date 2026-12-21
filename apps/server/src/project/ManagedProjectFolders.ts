@@ -128,6 +128,7 @@ export class ManagedProjectFolders extends Context.Service<
     readonly createNamedProject: (input: {
       readonly name: string;
       readonly scripts?: readonly ProjectScript[];
+      readonly storage?: "local" | "cloud";
     }) => Effect.Effect<
       {
         readonly projectId: ProjectId;
@@ -411,15 +412,22 @@ const make = Effect.gen(function* () {
   });
 
   const namedProjectsRoot = path.resolve(config.baseDir, "projects");
+  const cloudWorkspacesRoot = () =>
+    path.resolve(
+      process.env.T9_CLOUD_WORKSPACES_DIR?.trim() || path.join(config.baseDir, "cloud-workspaces"),
+      process.env.T9_CLOUD_ACCOUNT_ID?.trim() || "local",
+    );
 
   const claimNamedFolder = Effect.fn("ManagedProjectFolders.claimNamedFolder")(function* (
     name: string,
+    storage: "local" | "cloud" = "local",
   ) {
+    const projectsRoot = storage === "cloud" ? cloudWorkspacesRoot() : namedProjectsRoot;
     yield* fileSystem
-      .makeDirectory(namedProjectsRoot, { recursive: true })
+      .makeDirectory(projectsRoot, { recursive: true })
       .pipe(
         Effect.mapError(
-          (cause) => new NamedProjectFolderError({ folder: namedProjectsRoot, cause }),
+          (cause) => new NamedProjectFolderError({ folder: projectsRoot, cause }),
         ),
       );
     const folderName = newProjectFolderName(name);
@@ -430,7 +438,7 @@ const make = Effect.gen(function* () {
             ? Option.none()
             : Option.some(
                 path.join(
-                  namedProjectsRoot,
+                  projectsRoot,
                   attempt === 1 ? folderName : `${folderName}-${attempt}`,
                 ),
               ),
@@ -439,7 +447,7 @@ const make = Effect.gen(function* () {
     );
     if (Option.isSome(claimed)) return claimed.value;
     return yield* new NamedProjectFolderError({
-      folder: path.join(namedProjectsRoot, folderName),
+      folder: path.join(projectsRoot, folderName),
       cause: `Every folder name for "${folderName}" is taken.`,
     });
   });
@@ -491,7 +499,8 @@ const make = Effect.gen(function* () {
   const createNamedProject: ManagedProjectFolders["Service"]["createNamedProject"] = Effect.fn(
     "ManagedProjectFolders.createNamedProject",
   )(function* (input) {
-    const workspaceRoot = yield* claimNamedFolder(input.name);
+    const storage = input.storage ?? "local";
+    const workspaceRoot = yield* claimNamedFolder(input.name, storage);
     const removeFolder = fileSystem
       .remove(workspaceRoot, { recursive: true })
       .pipe(Effect.ignoreCause);
@@ -510,6 +519,7 @@ const make = Effect.gen(function* () {
         projectId: ProjectId.make(id),
         title: input.name,
         workspaceRoot,
+        storage,
         ...(input.scripts === undefined ? {} : { scripts: input.scripts }),
       })
       .pipe(

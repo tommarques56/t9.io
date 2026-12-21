@@ -132,6 +132,7 @@ import {
   useWorkspaceTabsSelector,
 } from "../layout/workspace/WorkspaceTabsContext";
 import { ThreadListFilters } from "./ThreadListFilters";
+import { ProjectHomeManager } from "./ProjectHomeManager";
 import { deriveHomeEmptyState } from "./home-empty-state";
 import type { OpenThread } from "./HostPressurePill";
 import { ThreadUndoNotice } from "./ThreadUndoNotice";
@@ -964,6 +965,14 @@ export function HomeScreen(props: HomeScreenProps) {
               }}
             >
               <View className="w-full max-w-[430px]">
+                <ProjectHomeManager
+                  projects={props.projects}
+                  machines={props.environments.map((environment) => ({
+                    id: environment.environmentId,
+                    label: environment.label,
+                  }))}
+                  onOpenProject={props.onNewThreadInProject}
+                />
                 <EmptyState
                   title={emptyState.title}
                   detail={emptyState.detail}
@@ -1002,6 +1011,14 @@ export function HomeScreen(props: HomeScreenProps) {
   const listHeader = (
     <>
       {topSpacer}
+      <ProjectHomeManager
+        projects={props.projects}
+        machines={props.environments.map((environment) => ({
+          id: environment.environmentId,
+          label: environment.label,
+        }))}
+        onOpenProject={props.onNewThreadInProject}
+      />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={gt`New environment`}

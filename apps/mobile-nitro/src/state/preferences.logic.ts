@@ -317,7 +317,7 @@ export type Preferences = typeof Preferences.Type;
 /** The RN app's defaults, so both clients start out alike. */
 export const DEFAULT_PREFERENCES: Preferences = {
   language: "en",
-  theme: "auto",
+  theme: "light",
   lightThemeId: "t9io",
   darkThemeId: "t9io",
   toolCallVisibility: "showAll",

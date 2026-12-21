@@ -287,6 +287,12 @@ import * as ProjectEnrichmentService from "./project/ProjectEnrichmentService.ts
 import * as ProjectService from "./project/ProjectService.ts";
 import { threadWorkspaceRoot } from "./project/threadWorkspaceRoot.ts";
 import * as ManagedProjectFolders from "./project/ManagedProjectFolders.ts";
+import * as CloudWorkspace from "./cloud/CloudWorkspace.ts";
+import * as AccountSession from "./account/AccountSession.ts";
+import { isHostedT9Instance, withHostedT9Provider } from "./provider/hostedModels.ts";
+import * as BillingService from "./billing/BillingService.ts";
+import * as RemoteDrive from "./drive/RemoteDrive.ts";
+import * as FirecrackerVm from "./cloud/FirecrackerVm.ts";
 import * as ThreadWorkspaceService from "./project/ThreadWorkspaceService.ts";
 import { mutateProjectWithClone } from "./project/ProjectMutation.ts";
 import * as ProjectCloneTracker from "./project/ProjectCloneTracker.ts";
@@ -2327,13 +2333,17 @@ export const layerServerConfigWsRpc = (options: {
         const commandProviders = loadOptions.usageLimitsCommand
           ? withUsageLimitsCommands(currentProviders, yield* usageLimitSources.current)
           : currentProviders;
+        const listedProviders = withHostedT9Provider(
+          commandProviders,
+          DateTime.formatIso(yield* DateTime.now),
+        );
         const providers = loadOptions.workspaceSnapshotsOnDemand
           ? withoutWorkspaceSnapshots(
-              commandProviders,
+              listedProviders,
               loadOptions.catalogsPerCwd,
               loadOptions.catalogDigests,
             )
-          : commandProviders;
+          : listedProviders;
         const settings = ServerSettings.redactServerSettingsForClient(
           currentSettings,
           settingsClient,
@@ -3367,6 +3377,11 @@ const layerWsRpc = (
         const projectStore = yield* ProjectStore.ProjectStoreV2;
         const projectService = yield* ProjectService.ProjectService;
         const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
+        const cloudWorkspace = yield* CloudWorkspace.CloudWorkspace;
+        const accountSession = yield* AccountSession.AccountSession;
+        const billing = yield* BillingService.BillingService;
+        const remoteDrive = yield* RemoteDrive.RemoteDrive;
+        const firecrackerVm = yield* FirecrackerVm.FirecrackerVm;
         const threadWorkspace = yield* ThreadWorkspaceService.ThreadWorkspaceService;
         const threadSearch = yield* ThreadSearch.ThreadSearch;
 
@@ -3769,6 +3784,23 @@ const layerWsRpc = (
                 startup
                   .enqueueCommand(
                     Effect.gen(function* () {
+                      if (isHostedT9Instance(input.modelSelection?.instanceId)) {
+                        const account = yield* accountSession.current;
+                        if (account === null) {
+                          return yield* new OrchestrationDispatchCommandError({
+                            message: "Sign in to use hosted models offered by T9 services.",
+                          });
+                        }
+                        yield* billing.consume("hosted_model_tokens", 1).pipe(
+                          Effect.mapError(
+                            (cause) =>
+                              new OrchestrationDispatchCommandError({
+                                message: cause.message,
+                                cause,
+                              }),
+                          ),
+                        );
+                      }
                       const projectCheckStartedAt =
                         input.workspaceStrategy.type === "worktree" &&
                         input.workspaceStrategy.baseRef === undefined
@@ -4573,7 +4605,10 @@ const layerWsRpc = (
             ),
           [WS_METHODS.projectsCreateNew]: (input) =>
             managedFolders
-              .createNamedProject(input)
+              .createNamedProject({
+                name: input.name,
+                ...(input.storage === undefined ? {} : { storage: input.storage }),
+              })
               .pipe(
                 Effect.mapError(
                   (cause) =>
@@ -4589,6 +4624,44 @@ const layerWsRpc = (
                     new OrchestrationDispatchCommandError({ message: cause.message, cause }),
                 ),
               ),
+          [WS_METHODS.cloudWorkspaceDescribe]: () => cloudWorkspace.describe,
+          [WS_METHODS.cloudWorkspaceList]: () => cloudWorkspace.list,
+          [WS_METHODS.cloudWorkspaceBrowse]: (input) => cloudWorkspace.browse(input),
+          [WS_METHODS.cloudWorkspaceCreate]: (input) => cloudWorkspace.create(input),
+          [WS_METHODS.cloudWorkspaceOpen]: (input) => cloudWorkspace.open(input),
+          [WS_METHODS.cloudWorkspaceImportFile]: (input) => cloudWorkspace.importFile(input),
+          [WS_METHODS.accountBind]: (input) => accountSession.bind(input.accessToken),
+          [WS_METHODS.accountStatus]: () =>
+            accountSession.current.pipe(
+              Effect.map((account) => ({
+                signedIn: account !== null,
+                account,
+                requiredForCloud: accountSession.requiredForCloud(),
+              })),
+            ),
+          [WS_METHODS.accountUnbind]: () =>
+            accountSession.unbind.pipe(
+              Effect.andThen(accountSession.current),
+              Effect.map((account) => ({
+                signedIn: account !== null,
+                account,
+                requiredForCloud: accountSession.requiredForCloud(),
+              })),
+            ),
+          [WS_METHODS.remoteDriveList]: () => remoteDrive.list,
+          [WS_METHODS.remoteDriveConnect]: (input) => remoteDrive.connect(input),
+          [WS_METHODS.remoteDriveDisconnect]: (input) => remoteDrive.disconnect(input.provider),
+          [WS_METHODS.remoteDriveBrowse]: (input) => remoteDrive.browse(input),
+          [WS_METHODS.remoteDriveOpen]: (input) => remoteDrive.open(input),
+          [WS_METHODS.remoteDriveCreateFolder]: (input) => remoteDrive.createFolder(input),
+          [WS_METHODS.remoteDriveSync]: (input) => remoteDrive.sync(input.projectId),
+          [WS_METHODS.cloudVmList]: () => firecrackerVm.list,
+          [WS_METHODS.cloudVmStart]: (input) => firecrackerVm.start(input),
+          [WS_METHODS.cloudVmStop]: (input) => firecrackerVm.stop(input.sessionId),
+          [WS_METHODS.cloudVmStatus]: (input) => firecrackerVm.status(input.sessionId),
+          [WS_METHODS.cloudVmPush]: (input) => firecrackerVm.push(input.sessionId),
+          [WS_METHODS.billingStatus]: () => billing.status,
+          [WS_METHODS.billingCheckout]: (input) => billing.checkout(input),
           [WS_METHODS.projectsCreateFromThread]: (input) =>
             threadWorkspace
               .promote(input)

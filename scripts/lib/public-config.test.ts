@@ -19,11 +19,11 @@ describe("loadRepoEnv", () => {
     const repoRoot = makeTemporaryDirectory();
     NodeFS.writeFileSync(
       NodePath.join(repoRoot, ".env"),
-      "T9IO_CLERK_PUBLISHABLE_KEY=pk_root\nT9IO_CLERK_JWT_TEMPLATE=template_root\nT9IO_CLERK_CLI_OAUTH_CLIENT_ID=oauth_root\nT9IO_RELAY_URL=https://root.example.test\n",
+      "T9IO_SUPABASE_URL=https://root.supabase.test\nT9IO_SUPABASE_ANON_KEY=anon_root\nT9IO_RELAY_URL=https://root.example.test\n",
     );
     NodeFS.writeFileSync(
       NodePath.join(repoRoot, ".env.local"),
-      "T9IO_CLERK_PUBLISHABLE_KEY=pk_local\nT9IO_CLERK_JWT_TEMPLATE=template_local\nT9IO_CLERK_CLI_OAUTH_CLIENT_ID=oauth_local\nT9IO_RELAY_URL=https://local.example.test\n",
+      "T9IO_SUPABASE_URL=https://local.supabase.test\nT9IO_SUPABASE_ANON_KEY=anon_local\nT9IO_RELAY_URL=https://local.example.test\n",
     );
 
     expect(loadRepoEnv({ baseEnv: {}, repoRoot }).T9IO_RELAY_URL).toBe(
@@ -32,21 +32,19 @@ describe("loadRepoEnv", () => {
     expect(
       loadRepoEnv({
         baseEnv: {
-          T9IO_CLERK_PUBLISHABLE_KEY: "pk_ci",
-          T9IO_CLERK_JWT_TEMPLATE: "template_ci",
-          T9IO_CLERK_CLI_OAUTH_CLIENT_ID: "oauth_ci",
+          T9IO_SUPABASE_URL: "https://ci.supabase.test",
+          T9IO_SUPABASE_ANON_KEY: "anon_ci",
           T9IO_RELAY_URL: "https://ci.example.test",
         },
         repoRoot,
       }),
     ).toMatchObject({
-      T9IO_CLERK_PUBLISHABLE_KEY: "pk_ci",
-      T9IO_CLERK_CLI_OAUTH_CLIENT_ID: "oauth_ci",
-      VITE_CLERK_PUBLISHABLE_KEY: "pk_ci",
-      EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_ci",
-      T9IO_CLERK_JWT_TEMPLATE: "template_ci",
-      VITE_CLERK_JWT_TEMPLATE: "template_ci",
-      EXPO_PUBLIC_CLERK_JWT_TEMPLATE: "template_ci",
+      T9IO_SUPABASE_URL: "https://ci.supabase.test",
+      T9IO_SUPABASE_ANON_KEY: "anon_ci",
+      VITE_T9IO_SUPABASE_URL: "https://ci.supabase.test",
+      VITE_T9IO_SUPABASE_ANON_KEY: "anon_ci",
+      EXPO_PUBLIC_SUPABASE_URL: "https://ci.supabase.test",
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: "anon_ci",
       T9IO_RELAY_URL: "https://ci.example.test",
       VITE_T9IO_RELAY_URL: "https://ci.example.test",
     });

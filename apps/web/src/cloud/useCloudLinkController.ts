@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import { useAuth } from "@clerk/react";
+import { useAuth } from "./supabaseAuth";
 import { findErrorTraceId, thrownErrorMessage } from "@t9.io/client-runtime/errors";
 import { AuthRelayReadScope, AuthRelayWriteScope, type EnvironmentId } from "@t9.io/contracts";
 import { ManagedRelay } from "@t9.io/client-runtime/relay";

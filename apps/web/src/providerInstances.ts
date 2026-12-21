@@ -12,12 +12,14 @@ import {
   type ServerSettings,
   type ServerProviderState,
 } from "@t9.io/contracts";
+import { filterHostedProviders } from "@t9.io/client-runtime/account/hosted-models";
 import {
   normalizeProviderAccentColor,
   resolveProviderInstanceDisplayName,
   resolveProviderInstanceInitials,
   shouldShowInstanceBadge,
 } from "@t9.io/client-runtime/state/provider-instance-display";
+import { hostedModelsSignedIn } from "./cloud/hostedModelsGate";
 
 export { normalizeProviderAccentColor, resolveProviderInstanceInitials, shouldShowInstanceBadge };
 
@@ -194,7 +196,7 @@ export function providerInstanceEntriesFor(
   projectId: ProjectId | null,
 ): ReadonlyArray<ProviderInstanceEntry> {
   return pipe(
-    deriveProviderInstanceEntries(providers),
+    deriveProviderInstanceEntries(filterHostedProviders(providers, hostedModelsSignedIn())),
     (entries) => applyProviderInstanceSettings(entries, settings, projectId),
     sortProviderInstanceEntries,
   );

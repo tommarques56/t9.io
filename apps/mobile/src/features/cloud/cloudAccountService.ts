@@ -1,4 +1,4 @@
-import type { getClerkInstance } from "@clerk/expo";
+import type { getMobileSupabaseAccountSource } from "./supabaseAuth";
 import {
   createCloudAccountService,
   ManagedRelay,
@@ -27,7 +27,7 @@ import { removeCloudEnvironments } from "./cloud-drafts";
 import { clearConnectOnboardingRequest, requestConnectOnboarding } from "./connectOnboarding";
 import { resolveRelayClerkTokenOptions } from "./publicConfig";
 
-type ClerkInstance = ReturnType<typeof getClerkInstance>;
+type ClerkInstance = ReturnType<typeof getMobileSupabaseAccountSource>;
 
 export function deactivateCloudRelayAccount(): void {
   setAgentAwarenessRelayTokenProvider(null);

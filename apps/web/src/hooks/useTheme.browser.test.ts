@@ -30,22 +30,20 @@ async function loadThemeModuleWithSystemDark(systemDark: boolean) {
   };
 }
 
-describe("system appearance before the first subscriber", () => {
-  it.each([
-    { from: true, to: false, appearance: "light" },
-    { from: false, to: true, appearance: "dark" },
-  ] as const)(
-    "a change before the first subscription is applied once it subscribes ($appearance)",
-    async ({ from, to, appearance }) => {
-      using system = await loadThemeModuleWithSystemDark(from);
+describe("default appearance before the first subscriber", () => {
+  it.each([true, false] as const)(
+    "stays light when the OS is dark=%s until System is chosen",
+    async (systemDark) => {
+      using system = await loadThemeModuleWithSystemDark(systemDark);
       const { mq, theme } = system;
-      expect(document.documentElement.classList.contains("dark")).toBe(from);
+      expect(document.documentElement.classList.contains("dark")).toBe(false);
+      expect(theme.getRenderedAppearance()).toBe("light");
 
-      mq.flip(to);
+      mq.flip(!systemDark);
       const unsubscribe = theme.subscribeRenderedAppearance(() => {});
 
-      expect(document.documentElement.classList.contains("dark")).toBe(to);
-      expect(theme.getRenderedAppearance()).toBe(appearance);
+      expect(document.documentElement.classList.contains("dark")).toBe(false);
+      expect(theme.getRenderedAppearance()).toBe("light");
       unsubscribe();
     },
   );

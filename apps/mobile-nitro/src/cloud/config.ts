@@ -1,4 +1,19 @@
-// Production T9 Connect public configuration, the same values the store builds embed.
-export const CLERK_PUBLISHABLE_KEY = "pk_live_Y2xlcmsudDMuY29kZXMk";
-export const CLERK_RELAY_JWT_TEMPLATE = "t9-relay";
-export const RELAY_URL = "https://relay.t9.io";
+function trimEnv(name: string): string {
+  try {
+    const value = process.env[name];
+    return typeof value === "string" ? value.trim() : "";
+  } catch {
+    return "";
+  }
+}
+
+/** Public T9 Connect config. Never put the Supabase service_role key here. */
+export const SUPABASE_URL =
+  trimEnv("T9IO_SUPABASE_URL") ||
+  trimEnv("EXPO_PUBLIC_T9IO_SUPABASE_URL") ||
+  trimEnv("EXPO_PUBLIC_SUPABASE_URL");
+export const SUPABASE_ANON_KEY =
+  trimEnv("T9IO_SUPABASE_ANON_KEY") ||
+  trimEnv("EXPO_PUBLIC_T9IO_SUPABASE_ANON_KEY") ||
+  trimEnv("EXPO_PUBLIC_SUPABASE_ANON_KEY");
+export const RELAY_URL = trimEnv("T9IO_RELAY_URL") || "https://relay.t9.io";

@@ -7,7 +7,6 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Drizzle from "@alchemy.run/drizzle";
 import * as Planetscale from "@alchemy.run/planetscale";
 import * as Test from "@alchemy.run/test/Vitest";
-import { createClerkClient } from "@clerk/backend";
 import { describe, expect, it } from "@effect/vitest";
 import { EnvironmentId } from "@t9.io/contracts";
 import {
@@ -92,107 +91,16 @@ const clerkFrontendApiUrl = (publishableKey: string): string | null => {
 };
 
 const acquireLiveClerkSession = Effect.fn("LiveStage.acquireLiveClerkSession")(function* () {
-  const prebuiltToken = yield* optionalTrimmed("RELAY_LIVE_CLERK_TOKEN");
-  if (Option.isSome(prebuiltToken)) {
-    return { token: prebuiltToken.value, cleanup: Effect.void } satisfies LiveClerkSession;
+  const prebuiltToken = yield* optionalTrimmed("RELAY_LIVE_SUPABASE_TOKEN");
+  const fallbackToken = Option.isSome(prebuiltToken)
+    ? prebuiltToken
+    : yield* optionalTrimmed("RELAY_LIVE_CLERK_TOKEN");
+  if (Option.isSome(fallbackToken)) {
+    return { token: fallbackToken.value, cleanup: Effect.void } satisfies LiveClerkSession;
   }
-
-  const secretKey = yield* Config.option(Config.Redacted("CLERK_SECRET_KEY")).pipe(Effect.orDie);
-  if (Option.isNone(secretKey) || Redacted.value(secretKey.value).trim().length === 0) {
-    return yield* Effect.die(
-      "Live E2E requires either RELAY_LIVE_CLERK_TOKEN or CLERK_SECRET_KEY in the environment.",
-    );
-  }
-  const rawSecretKey = Redacted.value(secretKey.value).trim();
-  const isLiveClerk = rawSecretKey.startsWith("sk_live_");
-  const clerk = createClerkClient({ secretKey: rawSecretKey });
-  const existingUserId = yield* optionalTrimmed("RELAY_LIVE_CLERK_USER_ID");
-  const template = yield* optionalTrimmed("RELAY_LIVE_CLERK_JWT_TEMPLATE");
-  const resolvedTemplate = Option.isSome(template)
-    ? template
-    : yield* optionalTrimmed("CLERK_JWT_TEMPLATE");
-
-  let userId = Option.getOrUndefined(existingUserId);
-  let createdEphemeralUser = false;
-  if (!userId) {
-    if (isLiveClerk) {
-      return yield* Effect.die(
-        "Refusing to create/delete ephemeral users in a live Clerk instance (sk_live_*). Set RELAY_LIVE_CLERK_USER_ID to a dedicated test user (or pass RELAY_LIVE_CLERK_TOKEN).",
-      );
-    }
-    const suffix = NodeCrypto.randomBytes(6).toString("hex");
-    const created = yield* Effect.promise(() =>
-      clerk.users.createUser({
-        emailAddress: [`relay-e2e-${suffix}@example.com`],
-        skipPasswordRequirement: true,
-      }),
-    );
-    userId = created.id;
-    createdEphemeralUser = true;
-  }
-
-  // Clerk's Backend API `sessions.createSession` only works on development instances (sk_test_*).
-  // On production instances (sk_live_*), mint a single-use sign-in token and exchange it via
-  // Clerk's Frontend API `ticket` strategy to open a real session, then revoke it in cleanup.
-  let sessionId: string;
-  if (isLiveClerk) {
-    const publishableKey = yield* optionalTrimmed("CLERK_PUBLISHABLE_KEY");
-    const fapiBaseUrl = Option.isSome(publishableKey)
-      ? clerkFrontendApiUrl(publishableKey.value)
-      : null;
-    if (!fapiBaseUrl) {
-      return yield* Effect.die(
-        "Live Clerk authentication (sk_live_*) requires CLERK_PUBLISHABLE_KEY to exchange a sign-in ticket.",
-      );
-    }
-    const signInToken = yield* Effect.promise(() =>
-      clerk.signInTokens.createSignInToken({ userId: userId!, expiresInSeconds: 60 }),
-    );
-    const ticketRes = yield* sendJson(`${fapiBaseUrl}/v1/client/sign_ins?_is_native=true`, {
-      method: "POST",
-      contentType: "application/x-www-form-urlencoded",
-      body: new URLSearchParams({
-        strategy: "ticket",
-        ticket: signInToken.token,
-      }).toString(),
-    });
-    if (ticketRes.status !== 200) {
-      return yield* Effect.die(
-        `Clerk ticket sign-in failed (HTTP ${ticketRes.status}): ${ticketRes.text}`,
-      );
-    }
-    const payload = ticketRes.body as {
-      readonly response?: { readonly created_session_id?: string | null };
-      readonly created_session_id?: string | null;
-      readonly client?: { readonly sessions?: ReadonlyArray<{ readonly id: string }> };
-    };
-    const createdSessionId =
-      payload.response?.created_session_id ??
-      payload.created_session_id ??
-      payload.client?.sessions?.[0]?.id;
-    if (!createdSessionId) {
-      return yield* Effect.die(`Clerk ticket sign-in returned no session ID: ${ticketRes.text}`);
-    }
-    sessionId = createdSessionId;
-  } else {
-    const session = yield* Effect.promise(() => clerk.sessions.createSession({ userId: userId! }));
-    sessionId = session.id;
-  }
-
-  const tokenResult = yield* Effect.promise(() =>
-    Option.isSome(resolvedTemplate)
-      ? clerk.sessions.getToken(sessionId, resolvedTemplate.value)
-      : clerk.sessions.getToken(sessionId),
+  return yield* Effect.die(
+    "Live E2E requires RELAY_LIVE_SUPABASE_TOKEN (a Supabase access token) in the environment.",
   );
-
-  const cleanup = Effect.promise(async () => {
-    await clerk.sessions.revokeSession(sessionId).catch(() => undefined);
-    if (createdEphemeralUser && userId) {
-      await clerk.users.deleteUser(userId).catch(() => undefined);
-    }
-  });
-
-  return { token: tokenResult.jwt, cleanup } satisfies LiveClerkSession;
 });
 
 const send = Effect.fn("LiveStage.send")(function* (

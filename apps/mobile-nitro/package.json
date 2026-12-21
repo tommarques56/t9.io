@@ -25,7 +25,7 @@
     "@t9.io/client-runtime": "workspace:*",
     "@t9.io/contracts": "workspace:*",
     "@t9.io/shared": "workspace:*",
-    "app-t9clerk": "workspace:*",
+    "@supabase/supabase-js": "catalog:",
     "app-t9highlights": "workspace:*",
     "app-t9markdown": "workspace:*",
     "app-t9platform": "workspace:*",

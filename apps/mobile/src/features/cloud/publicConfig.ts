@@ -1,12 +1,11 @@
 import Constants from "expo-constants";
-import { relayClerkTokenOptions } from "@t9.io/shared/relayAuth";
-import { normalizeSecureRelayUrl } from "@t9.io/shared/relayUrl";
+import { normalizeCloudPublicUrl } from "@t9.io/shared/relayUrl";
 import * as Schema from "effect/Schema";
 
 export class CloudPublicConfigMissingError extends Schema.TaggedError<CloudPublicConfigMissingError>()(
   "CloudPublicConfigMissingError",
   {
-    key: Schema.Literal("T9IO_CLERK_JWT_TEMPLATE"),
+    key: Schema.Literal("T9IO_SUPABASE_URL"),
   },
 ) {
   override get message(): string {
@@ -15,9 +14,9 @@ export class CloudPublicConfigMissingError extends Schema.TaggedError<CloudPubli
 }
 
 export interface CloudPublicConfig {
-  readonly clerk: {
-    readonly publishableKey: string | null;
-    readonly jwtTemplate: string | null;
+  readonly supabase: {
+    readonly url: string | null;
+    readonly anonKey: string | null;
   };
   readonly relay: {
     readonly url: string | null;
@@ -57,13 +56,15 @@ function normalizeSecureUrl(value: unknown): string | null {
 }
 
 export function resolveCloudPublicConfig(extra: ExpoExtra = Constants.expoConfig?.extra) {
+  const supabaseUrl = trimNonEmpty(extra?.supabase?.url);
+  const relayUrl = trimNonEmpty(extra?.relay?.url);
   return {
-    clerk: {
-      publishableKey: trimNonEmpty(extra?.clerk?.publishableKey),
-      jwtTemplate: trimNonEmpty(extra?.clerk?.jwtTemplate),
+    supabase: {
+      url: supabaseUrl ? normalizeCloudPublicUrl(supabaseUrl) : null,
+      anonKey: trimNonEmpty(extra?.supabase?.anonKey),
     },
     relay: {
-      url: normalizeSecureRelayUrl(trimNonEmpty(extra?.relay?.url) ?? ""),
+      url: relayUrl ? normalizeCloudPublicUrl(relayUrl) : null,
     },
     observability: {
       tracesUrl: normalizeSecureUrl(extra?.observability?.tracesUrl),
@@ -75,7 +76,7 @@ export function resolveCloudPublicConfig(extra: ExpoExtra = Constants.expoConfig
 
 export function hasCloudPublicConfig(): boolean {
   const config = resolveCloudPublicConfig();
-  return Boolean(config.clerk.publishableKey && config.clerk.jwtTemplate && config.relay.url);
+  return Boolean(config.supabase.url && config.supabase.anonKey && config.relay.url);
 }
 
 type Configured<T> = {
@@ -97,9 +98,5 @@ export function hasTracingPublicConfig(
 }
 
 export function resolveRelayClerkTokenOptions() {
-  const { jwtTemplate } = resolveCloudPublicConfig().clerk;
-  if (!jwtTemplate) {
-    throw new CloudPublicConfigMissingError({ key: "T9IO_CLERK_JWT_TEMPLATE" });
-  }
-  return relayClerkTokenOptions(jwtTemplate);
+  return {};
 }

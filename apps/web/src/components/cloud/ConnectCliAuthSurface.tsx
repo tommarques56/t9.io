@@ -1,4 +1,4 @@
-import { useAuth, useClerk } from "@clerk/react";
+import { useAuth, useClerk } from "../../cloud/supabaseAuth";
 import { readConnectAuthorizeRequest } from "@t9.io/shared/connectAuth";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -56,12 +56,11 @@ export function ConnectCliAuthorizeSurface() {
       }
       return;
     }
-    const authorizeUrl = buildConnectCliClerkAuthorizeUrl(request);
-    if (!authorizeUrl) {
-      return;
-    }
-    redirecting.current = true;
-    window.location.assign(authorizeUrl);
+    void buildConnectCliClerkAuthorizeUrl(request).then((authorizeUrl) => {
+      if (!authorizeUrl || redirecting.current) return;
+      redirecting.current = true;
+      window.location.assign(authorizeUrl);
+    });
   }, [isLoaded, isSignedIn, request]);
 
   if (!request) {

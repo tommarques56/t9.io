@@ -346,6 +346,49 @@ import {
   ProjectWriteFileResult,
 } from "./project.ts";
 import {
+  CloudWorkspaceBrowseInput,
+  CloudWorkspaceBrowseResult,
+  CloudWorkspaceCreateInput,
+  CloudWorkspaceCreateResult,
+  CloudWorkspaceDescribeResult,
+  CloudWorkspaceError,
+  CloudWorkspaceImportFileInput,
+  CloudWorkspaceImportFileResult,
+  CloudWorkspaceListResult,
+  CloudWorkspaceOpenInput,
+} from "./cloudWorkspace.ts";
+import {
+  AccountBindInput,
+  AccountError,
+  AccountSession,
+  AccountStatusResult,
+} from "./account.ts";
+import {
+  RemoteDriveBrowseInput,
+  RemoteDriveBrowseResult,
+  RemoteDriveConnectInput,
+  RemoteDriveError,
+  RemoteDriveListResult,
+  RemoteDriveCreateFolderInput,
+  RemoteDriveCreateFolderResult,
+  RemoteDriveOpenInput,
+  RemoteDriveOpenResult,
+  RemoteDriveProvider,
+} from "./remoteDrive.ts";
+import {
+  CloudVmError,
+  CloudVmListResult,
+  CloudVmSession,
+  CloudVmSessionInput,
+  CloudVmStartInput,
+} from "./cloudVm.ts";
+import {
+  BillingCheckoutInput,
+  BillingCheckoutResult,
+  BillingError,
+  BillingStatusResult,
+} from "./billing.ts";
+import {
   TerminalAttachInput,
   TerminalObserveInput,
   TerminalAttachStreamEvent,
@@ -550,6 +593,29 @@ export const WS_METHODS = {
   projectsCreateNew: "projects.createNew",
   projectsCreateFromThread: "projects.createFromThread",
   threadsMoveWorkspace: "threads.moveWorkspace",
+  cloudWorkspaceDescribe: "cloudWorkspace.describe",
+  cloudWorkspaceList: "cloudWorkspace.list",
+  cloudWorkspaceBrowse: "cloudWorkspace.browse",
+  cloudWorkspaceCreate: "cloudWorkspace.create",
+  cloudWorkspaceOpen: "cloudWorkspace.open",
+  cloudWorkspaceImportFile: "cloudWorkspace.importFile",
+  accountBind: "account.bind",
+  accountStatus: "account.status",
+  accountUnbind: "account.unbind",
+  remoteDriveList: "remoteDrive.list",
+  remoteDriveConnect: "remoteDrive.connect",
+  remoteDriveDisconnect: "remoteDrive.disconnect",
+  remoteDriveBrowse: "remoteDrive.browse",
+  remoteDriveOpen: "remoteDrive.open",
+  remoteDriveCreateFolder: "remoteDrive.createFolder",
+  remoteDriveSync: "remoteDrive.sync",
+  cloudVmList: "cloudVm.list",
+  cloudVmStart: "cloudVm.start",
+  cloudVmStop: "cloudVm.stop",
+  cloudVmStatus: "cloudVm.status",
+  cloudVmPush: "cloudVm.push",
+  billingStatus: "billing.status",
+  billingCheckout: "billing.checkout",
 
   shellOpenInEditor: "shell.openInEditor",
 
@@ -1873,6 +1939,144 @@ const WsProjectsCreateFromThreadRpc = Rpc.make(WS_METHODS.projectsCreateFromThre
   error: Schema.Union([OrchestrationDispatchCommandError, EnvironmentAuthorizationError]),
 });
 
+const WsCloudWorkspaceDescribeRpc = Rpc.make(WS_METHODS.cloudWorkspaceDescribe, {
+  payload: Schema.Struct({}),
+  success: CloudWorkspaceDescribeResult,
+  error: Schema.Union([CloudWorkspaceError, EnvironmentAuthorizationError]),
+});
+
+const WsCloudWorkspaceListRpc = Rpc.make(WS_METHODS.cloudWorkspaceList, {
+  payload: Schema.Struct({}),
+  success: CloudWorkspaceListResult,
+  error: Schema.Union([CloudWorkspaceError, EnvironmentAuthorizationError]),
+});
+
+const WsCloudWorkspaceBrowseRpc = Rpc.make(WS_METHODS.cloudWorkspaceBrowse, {
+  payload: CloudWorkspaceBrowseInput,
+  success: CloudWorkspaceBrowseResult,
+  error: Schema.Union([CloudWorkspaceError, EnvironmentAuthorizationError]),
+});
+
+const WsCloudWorkspaceCreateRpc = Rpc.make(WS_METHODS.cloudWorkspaceCreate, {
+  payload: CloudWorkspaceCreateInput,
+  success: CloudWorkspaceCreateResult,
+  error: Schema.Union([CloudWorkspaceError, EnvironmentAuthorizationError]),
+});
+
+const WsCloudWorkspaceOpenRpc = Rpc.make(WS_METHODS.cloudWorkspaceOpen, {
+  payload: CloudWorkspaceOpenInput,
+  success: CloudWorkspaceCreateResult,
+  error: Schema.Union([CloudWorkspaceError, EnvironmentAuthorizationError]),
+});
+
+const WsCloudWorkspaceImportFileRpc = Rpc.make(WS_METHODS.cloudWorkspaceImportFile, {
+  payload: CloudWorkspaceImportFileInput,
+  success: CloudWorkspaceImportFileResult,
+  error: Schema.Union([CloudWorkspaceError, EnvironmentAuthorizationError]),
+});
+
+const WsAccountBindRpc = Rpc.make(WS_METHODS.accountBind, {
+  payload: AccountBindInput,
+  success: AccountSession,
+  error: Schema.Union([AccountError, EnvironmentAuthorizationError]),
+});
+
+const WsAccountStatusRpc = Rpc.make(WS_METHODS.accountStatus, {
+  payload: Schema.Struct({}),
+  success: AccountStatusResult,
+  error: Schema.Union([AccountError, EnvironmentAuthorizationError]),
+});
+
+const WsAccountUnbindRpc = Rpc.make(WS_METHODS.accountUnbind, {
+  payload: Schema.Struct({}),
+  success: AccountStatusResult,
+  error: Schema.Union([AccountError, EnvironmentAuthorizationError]),
+});
+
+const WsRemoteDriveListRpc = Rpc.make(WS_METHODS.remoteDriveList, {
+  payload: Schema.Struct({}),
+  success: RemoteDriveListResult,
+  error: Schema.Union([RemoteDriveError, EnvironmentAuthorizationError]),
+});
+
+const WsRemoteDriveConnectRpc = Rpc.make(WS_METHODS.remoteDriveConnect, {
+  payload: RemoteDriveConnectInput,
+  success: RemoteDriveListResult,
+  error: Schema.Union([RemoteDriveError, EnvironmentAuthorizationError]),
+});
+
+const WsRemoteDriveDisconnectRpc = Rpc.make(WS_METHODS.remoteDriveDisconnect, {
+  payload: Schema.Struct({ provider: RemoteDriveProvider }),
+  success: RemoteDriveListResult,
+  error: Schema.Union([RemoteDriveError, EnvironmentAuthorizationError]),
+});
+
+const WsRemoteDriveBrowseRpc = Rpc.make(WS_METHODS.remoteDriveBrowse, {
+  payload: RemoteDriveBrowseInput,
+  success: RemoteDriveBrowseResult,
+  error: Schema.Union([RemoteDriveError, EnvironmentAuthorizationError]),
+});
+
+const WsRemoteDriveOpenRpc = Rpc.make(WS_METHODS.remoteDriveOpen, {
+  payload: RemoteDriveOpenInput,
+  success: RemoteDriveOpenResult,
+  error: Schema.Union([RemoteDriveError, EnvironmentAuthorizationError]),
+});
+
+const WsRemoteDriveCreateFolderRpc = Rpc.make(WS_METHODS.remoteDriveCreateFolder, {
+  payload: RemoteDriveCreateFolderInput,
+  success: RemoteDriveCreateFolderResult,
+  error: Schema.Union([RemoteDriveError, EnvironmentAuthorizationError]),
+});
+
+const WsRemoteDriveSyncRpc = Rpc.make(WS_METHODS.remoteDriveSync, {
+  payload: Schema.Struct({ projectId: ProjectId }),
+  success: Schema.Struct({ pushed: Schema.Boolean }),
+  error: Schema.Union([RemoteDriveError, EnvironmentAuthorizationError]),
+});
+
+const WsCloudVmListRpc = Rpc.make(WS_METHODS.cloudVmList, {
+  payload: Schema.Struct({}),
+  success: CloudVmListResult,
+  error: Schema.Union([CloudVmError, EnvironmentAuthorizationError]),
+});
+
+const WsCloudVmStartRpc = Rpc.make(WS_METHODS.cloudVmStart, {
+  payload: CloudVmStartInput,
+  success: CloudVmSession,
+  error: Schema.Union([CloudVmError, EnvironmentAuthorizationError]),
+});
+
+const WsCloudVmStopRpc = Rpc.make(WS_METHODS.cloudVmStop, {
+  payload: CloudVmSessionInput,
+  success: CloudVmSession,
+  error: Schema.Union([CloudVmError, EnvironmentAuthorizationError]),
+});
+
+const WsCloudVmStatusRpc = Rpc.make(WS_METHODS.cloudVmStatus, {
+  payload: CloudVmSessionInput,
+  success: CloudVmSession,
+  error: Schema.Union([CloudVmError, EnvironmentAuthorizationError]),
+});
+
+const WsCloudVmPushRpc = Rpc.make(WS_METHODS.cloudVmPush, {
+  payload: CloudVmSessionInput,
+  success: CloudVmSession,
+  error: Schema.Union([CloudVmError, EnvironmentAuthorizationError]),
+});
+
+const WsBillingStatusRpc = Rpc.make(WS_METHODS.billingStatus, {
+  payload: Schema.Struct({}),
+  success: BillingStatusResult,
+  error: Schema.Union([BillingError, EnvironmentAuthorizationError]),
+});
+
+const WsBillingCheckoutRpc = Rpc.make(WS_METHODS.billingCheckout, {
+  payload: BillingCheckoutInput,
+  success: BillingCheckoutResult,
+  error: Schema.Union([BillingError, EnvironmentAuthorizationError]),
+});
+
 export const ThreadWorkspaceDestination = Schema.Union([
   Schema.Struct({ type: Schema.Literal("project"), projectId: ProjectId }),
   Schema.Struct({ type: Schema.Literal("scratch") }),
@@ -2952,6 +3156,29 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectsCreateNewRpc,
   WsProjectsCreateFromThreadRpc,
   WsThreadsMoveWorkspaceRpc,
+  WsCloudWorkspaceDescribeRpc,
+  WsCloudWorkspaceListRpc,
+  WsCloudWorkspaceBrowseRpc,
+  WsCloudWorkspaceCreateRpc,
+  WsCloudWorkspaceOpenRpc,
+  WsCloudWorkspaceImportFileRpc,
+  WsAccountBindRpc,
+  WsAccountStatusRpc,
+  WsAccountUnbindRpc,
+  WsRemoteDriveListRpc,
+  WsRemoteDriveConnectRpc,
+  WsRemoteDriveDisconnectRpc,
+  WsRemoteDriveBrowseRpc,
+  WsRemoteDriveOpenRpc,
+  WsRemoteDriveCreateFolderRpc,
+  WsRemoteDriveSyncRpc,
+  WsCloudVmListRpc,
+  WsCloudVmStartRpc,
+  WsCloudVmStopRpc,
+  WsCloudVmStatusRpc,
+  WsCloudVmPushRpc,
+  WsBillingStatusRpc,
+  WsBillingCheckoutRpc,
   WsProjectsWriteFileRpc,
   WsProjectsMutateRpc,
   WsShellOpenInEditorRpc,

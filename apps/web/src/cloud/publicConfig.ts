@@ -1,8 +1,4 @@
-import {
-  clerkFrontendApiHostnameFromPublishableKey,
-  relayClerkTokenOptions,
-} from "@t9.io/shared/relayAuth";
-import { normalizeSecureRelayUrl } from "@t9.io/shared/relayUrl";
+import { normalizeCloudPublicUrl } from "@t9.io/shared/relayUrl";
 import * as Schema from "effect/Schema";
 
 import { isHostedStaticApp } from "../hostedPairing";
@@ -10,7 +6,7 @@ import { isHostedStaticApp } from "../hostedPairing";
 export class CloudPublicConfigMissingError extends Schema.TaggedError<CloudPublicConfigMissingError>()(
   "CloudPublicConfigMissingError",
   {
-    key: Schema.Literal("T9IO_CLERK_JWT_TEMPLATE"),
+    key: Schema.Literal("T9IO_SUPABASE_URL"),
   },
 ) {
   override get message(): string {
@@ -19,8 +15,8 @@ export class CloudPublicConfigMissingError extends Schema.TaggedError<CloudPubli
 }
 
 export interface CloudPublicConfig {
-  readonly clerkPublishableKey: string | null;
-  readonly clerkJwtTemplate: string | null;
+  readonly supabaseUrl: string | null;
+  readonly supabaseAnonKey: string | null;
   readonly relayUrl: string | null;
   readonly relayTracing: {
     readonly tracesUrl: string | null;
@@ -43,24 +39,29 @@ function normalizeSecureUrl(value: string): string | null {
 }
 
 function resolveConnectConfig() {
-  const clerkPublishableKey = trimNonEmpty(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
-  const clerkJwtTemplate = trimNonEmpty(import.meta.env.VITE_CLERK_JWT_TEMPLATE);
-  const relayUrl = trimNonEmpty(import.meta.env.VITE_T9IO_RELAY_URL);
+  const supabaseUrl =
+    trimNonEmpty(import.meta.env.VITE_T9IO_SUPABASE_URL as string | undefined) ??
+    trimNonEmpty(import.meta.env.T9IO_SUPABASE_URL as string | undefined);
+  const supabaseAnonKey = trimNonEmpty(
+    import.meta.env.VITE_T9IO_SUPABASE_ANON_KEY as string | undefined,
+  );
+  const relayUrl =
+    trimNonEmpty(import.meta.env.VITE_T9IO_RELAY_URL) ??
+    trimNonEmpty(import.meta.env.T9IO_RELAY_URL as string | undefined);
 
-  // Keep each deployment's Clerk identity and relay together, even with a partial override.
-  if (!clerkPublishableKey && !clerkJwtTemplate && !relayUrl && typeof window !== "undefined") {
+  if (!supabaseUrl && !supabaseAnonKey && !relayUrl && typeof window !== "undefined") {
     const bundled = window.desktopBridge?.connectConfig;
     if (bundled) return bundled;
   }
-  return { clerkPublishableKey, clerkJwtTemplate, relayUrl };
+  return { supabaseUrl, supabaseAnonKey, relayUrl };
 }
 
 export function resolveCloudPublicConfig(): CloudPublicConfig {
-  const { clerkPublishableKey, clerkJwtTemplate, relayUrl } = resolveConnectConfig();
+  const { supabaseUrl, supabaseAnonKey, relayUrl } = resolveConnectConfig();
   return {
-    clerkPublishableKey,
-    clerkJwtTemplate,
-    relayUrl: normalizeSecureRelayUrl(relayUrl ?? ""),
+    supabaseUrl: supabaseUrl ? normalizeCloudPublicUrl(supabaseUrl) : null,
+    supabaseAnonKey,
+    relayUrl: relayUrl ? normalizeCloudPublicUrl(relayUrl) : null,
     relayTracing: {
       tracesUrl: normalizeSecureUrl(
         (import.meta.env.VITE_RELAY_OTLP_TRACES_URL as string | undefined) ?? "",
@@ -90,7 +91,6 @@ export function relayTelemetryEnabled(): boolean | null {
 }
 
 export function resolveRelayTracingConfig() {
-  // The relay exporter is created during module initialization, so this must be synchronous.
   if (relayTelemetryEnabled() === false) {
     return null;
   }
@@ -105,40 +105,9 @@ export function resolveRelayTracingConfig() {
 }
 
 export function hasCloudPublicConfig(config = resolveCloudPublicConfig()): boolean {
-  if (!config.clerkPublishableKey || !config.clerkJwtTemplate || !config.relayUrl) {
-    return false;
-  }
-
-  // Electron has its own auth runtime; development keys also support private browser origins.
-  if (
-    typeof window === "undefined" ||
-    window.desktopBridge !== undefined ||
-    !config.clerkPublishableKey.startsWith("pk_live_")
-  ) {
-    return true;
-  }
-
-  try {
-    // Custom Frontend API hosts use clerk.<production domain>.
-    const domain = clerkFrontendApiHostnameFromPublishableKey(config.clerkPublishableKey).replace(
-      /^clerk\./u,
-      "",
-    );
-    const { hostname, protocol, port } = window.location;
-    return (
-      protocol === "https:" &&
-      port === "" &&
-      (hostname === domain || hostname.endsWith(`.${domain}`))
-    );
-  } catch {
-    return false;
-  }
+  return Boolean(config.supabaseUrl && config.supabaseAnonKey && config.relayUrl);
 }
 
 export function resolveRelayClerkTokenOptions() {
-  const { clerkJwtTemplate } = resolveCloudPublicConfig();
-  if (!clerkJwtTemplate) {
-    throw new CloudPublicConfigMissingError({ key: "T9IO_CLERK_JWT_TEMPLATE" });
-  }
-  return relayClerkTokenOptions(clerkJwtTemplate);
+  return {};
 }

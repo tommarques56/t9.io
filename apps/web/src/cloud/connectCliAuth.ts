@@ -1,48 +1,36 @@
 import {
-  buildConnectClerkAuthorizeUrl,
   connectLoopbackRedirectUri,
-  CONNECT_OAUTH_SCOPES,
   type ConnectAuthorizeRequest,
 } from "@t9.io/shared/connectAuth";
-import { clerkFrontendApiUrlFromPublishableKey } from "@t9.io/shared/relayAuth";
 
 import { isHostedStaticApp } from "../hostedPairing";
-import { hasCloudPublicConfig, resolveCloudPublicConfig, trimNonEmpty } from "./publicConfig";
-
-function resolveConnectCliOAuthClientId(): string | null {
-  return trimNonEmpty(import.meta.env.VITE_CLERK_CLI_OAUTH_CLIENT_ID as string | undefined);
-}
-
-function hasConnectCliAuthConfig(): boolean {
-  return Boolean(
-    resolveCloudPublicConfig().clerkPublishableKey && resolveConnectCliOAuthClientId(),
-  );
-}
+import { hasCloudPublicConfig, resolveCloudPublicConfig } from "./publicConfig";
+import { readSupabaseSession } from "./supabaseClient";
 
 export function connectCliAuthRoutesEnabled(): boolean {
-  return isHostedStaticApp() && hasCloudPublicConfig() && hasConnectCliAuthConfig();
+  return isHostedStaticApp() && hasCloudPublicConfig();
 }
 
-export function buildConnectCliClerkAuthorizeUrl(request: ConnectAuthorizeRequest): string | null {
-  const { clerkPublishableKey } = resolveCloudPublicConfig();
-  const clientId = resolveConnectCliOAuthClientId();
-  if (!clerkPublishableKey || !clientId) {
-    return null;
-  }
-  return buildConnectClerkAuthorizeUrl({
-    authorizationEndpoint: `${clerkFrontendApiUrlFromPublishableKey(clerkPublishableKey)}/oauth/authorize`,
-    clientId,
-    redirectUri: connectLoopbackRedirectUri(request.loopbackPort),
-    scopes: CONNECT_OAUTH_SCOPES,
-    state: request.state,
-    challenge: request.challenge,
-  });
-}
-
-/** Force a new document: fragment revisits do not reload, and Clerk suppresses post-sign-in session updates. */
-export function connectCliSignInRedirectUrl(
+export async function buildConnectCliClerkAuthorizeUrl(
   request: ConnectAuthorizeRequest,
+): Promise<string | null> {
+  const session = await readSupabaseSession();
+  if (!session?.access_token || !session.refresh_token) return null;
+  const url = new URL(connectLoopbackRedirectUri(request.loopbackPort));
+  url.searchParams.set("state", request.state);
+  url.searchParams.set("access_token", session.access_token);
+  url.searchParams.set("refresh_token", session.refresh_token);
+  url.searchParams.set("expires_in", String(Math.max(1, session.expires_in ?? 3600)));
+  return url.toString();
+}
+
+export function connectCliSignInRedirectUrl(
+  _request: ConnectAuthorizeRequest,
   currentHref: string,
 ): string {
-  return buildConnectCliClerkAuthorizeUrl(request) ?? currentHref;
+  return currentHref;
+}
+
+export function resolveConnectCliOAuthClientId(): string | null {
+  return resolveCloudPublicConfig().supabaseAnonKey;
 }
