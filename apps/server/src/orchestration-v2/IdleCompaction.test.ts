@@ -344,7 +344,8 @@ describe("IdleCompactionService", () => {
     { mode: "beforeCacheExpires", override: "off", reads: 0 },
     { mode: "beforeCacheExpires", projectDisabled: true, reads: 0 },
     { mode: "beforeCacheExpires", driver: "codex", instance: "codex", reads: 0 },
-    { mode: "beforeCacheExpires", unconfigured: true, reads: 1 },
+    // An instance absent from providerInstances resolves disabled (only openrouter defaults on).
+    { mode: "beforeCacheExpires", unconfigured: true, reads: 0 },
   ] as const)(
     "loads history only for eligible idle compaction: $mode/$override/$projectDisabled/$instance/$unconfigured",
     (scenario) => {
@@ -481,7 +482,13 @@ describe("IdleCompactionService", () => {
       const dispatched: Array<string> = [];
       const dispatchedSignal = yield* Deferred.make<void>();
       const runtimeLayer = makeIdleCompactionRuntime({
-        settings: { idleCompaction: "beforeCacheExpires" },
+        settings: {
+          idleCompaction: "beforeCacheExpires",
+          ...ProviderReplayHarness.enabledInstanceSettings({
+            driver: ProviderDriverKind.make("claudeAgent"),
+            modelSelection,
+          }),
+        },
         onDispatch: (commandId) => {
           dispatched.push(commandId);
           Deferred.doneUnsafe(dispatchedSignal, Effect.void);
@@ -522,7 +529,14 @@ describe("IdleCompactionService", () => {
       const data = records({ cacheExpiresInMs: 2 * MINUTE_MS });
       const dispatched: Array<string> = [];
       const runtimeLayer = makeIdleCompactionRuntime({
-        settings: { idleCompaction: "beforeCacheExpires", backgroundCompactionEnabled: true },
+        settings: {
+          idleCompaction: "beforeCacheExpires",
+          backgroundCompactionEnabled: true,
+          ...ProviderReplayHarness.enabledInstanceSettings({
+            driver: ProviderDriverKind.make("claudeAgent"),
+            modelSelection,
+          }),
+        },
         onDispatch: (commandId) => {
           dispatched.push(commandId);
         },
@@ -645,7 +659,13 @@ describe("IdleCompactionService", () => {
         runCount: 1,
       };
       const runtimeLayer = makeIdleCompactionRuntime({
-        settings: { idleCompaction: "onReturn" },
+        settings: {
+          idleCompaction: "onReturn",
+          ...ProviderReplayHarness.enabledInstanceSettings({
+            driver: ProviderDriverKind.make("claudeAgent"),
+            modelSelection,
+          }),
+        },
         tasks: new Map([[taskId, task]]),
         onDispatch: () => {
           dispatches++;
