@@ -135,7 +135,14 @@ describe("ProviderContinuationService", () => {
       assert.equal(message.creationSource, "server");
       assert.equal(message.text, "Delegated task completed.");
       assert.deepEqual(message.notification, notification);
-    }).pipe(Effect.provide(harnessLayer("continuation-message-text")), Effect.scoped),
+    }).pipe(
+      Effect.provide(
+        harnessLayer("continuation-message-text", {
+          settings: ProviderReplayHarness.enabledInstanceSettings({ driver, modelSelection }),
+        }),
+      ),
+      Effect.scoped,
+    ),
   );
 
   it.effect(
@@ -407,7 +414,14 @@ describe("ProviderContinuationService", () => {
       assert.equal(message?.delegatedCompletion?.generation, 1);
       assert.lengthOf(message?.delegatedCompletion?.taskIds ?? [], 2);
       assert.deepEqual(after.runs.at(-1)?.workStartedAt, DateTime.subtract(now, { minutes: 5 }));
-    }).pipe(Effect.provide(harnessLayer("continuation-unaccepted-steer")), Effect.scoped),
+    }).pipe(
+      Effect.provide(
+        harnessLayer("continuation-unaccepted-steer", {
+          settings: ProviderReplayHarness.enabledInstanceSettings({ driver, modelSelection }),
+        }),
+      ),
+      Effect.scoped,
+    ),
   );
 
   it.effect(
@@ -476,6 +490,7 @@ describe("ProviderContinuationService", () => {
       }).pipe(
         Effect.provide(
           harnessLayer("continuation-generation-guard", {
+            settings: ProviderReplayHarness.enabledInstanceSettings({ driver, modelSelection }),
             wrapProjectionStore: (store) => ({
               ...store,
               getThreadRecords: (tid, sections, filter) =>
@@ -540,6 +555,7 @@ describe("ProviderContinuationService", () => {
       }).pipe(
         Effect.provide(
           harnessLayer("continuation-per-thread-isolation", {
+            settings: ProviderReplayHarness.enabledInstanceSettings({ driver, modelSelection }),
             wrapProjectionStore: (store) => ({
               ...store,
               getThreadRecords: (tid, sections, filter) =>

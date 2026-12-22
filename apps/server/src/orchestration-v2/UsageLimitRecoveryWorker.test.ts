@@ -235,7 +235,10 @@ describe("limitRecoveryCommand arming", () => {
           prefix: "t9-task-cancel-usage-limit-",
           name: "task-cancel-usage-limit",
           adapterRegistry: ProviderAdapterRegistry.layerSingle(adapter),
-          settings: { autoResumeLimitedThreads: true },
+          settings: {
+            autoResumeLimitedThreads: true,
+            ...ProviderReplayHarness.enabledInstanceSettings({ driver, modelSelection }),
+          },
           environmentDescriptor: descriptorOf(
             EnvironmentId.make("environment:task-cancel-limit"),
             "Task Cancel Limit",

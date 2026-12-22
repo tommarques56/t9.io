@@ -62,6 +62,10 @@ function makeHarness(
     {
       databaseLayer: layerDatabase,
       runEffectWorker: false,
+      settings: ProviderReplayHarness.enabledInstanceSettings({
+        driver: adapter.driver,
+        modelSelection,
+      }),
       textGeneration: { generateThreadTitle },
     },
   );

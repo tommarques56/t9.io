@@ -89,7 +89,12 @@ const makeLaunchFixture = (options: LaunchFixtureOptions) => {
     name: "thread-launch",
     baseDir: options.workspaceRoot,
     adapterRegistry: ProviderAdapterRegistry.layerFromAdapters([codexAdapter]),
-    ...(options.serverSettings === undefined ? {} : { settings: options.serverSettings }),
+    settings: {
+      providerInstances: {
+        [modelSelection.instanceId]: { driver: ProviderDriverKind.make("codex"), enabled: true },
+      },
+      ...options.serverSettings,
+    },
   });
   const overrides = Layer.mergeAll(
     Layer.effect(

@@ -233,6 +233,7 @@ it.effect.each([
   const projectId = ProjectId.make(`project:worktree-gone:${running}`);
   const threadId = ThreadId.make(`thread:worktree-gone:${running}`);
   const layer = makeLayer({
+    settings: ProviderReplayHarness.enabledInstanceSettings({ driver, modelSelection }),
     worktreeRestore: Layer.succeed(ThreadWorktreeRestore, {
       markSetupPending: () => Effect.void,
       pendingSetup: () => Effect.undefined,
