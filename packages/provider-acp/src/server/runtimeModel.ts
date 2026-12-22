@@ -1074,12 +1074,12 @@ function acpMcpFallbackInput(value: string | undefined): Record<string, unknown>
 
 // Known T9 inventory gates matches, so server-name separators can stay loose. Kiro titles "@t9io/<tool>".
 const T9_MCP_TITLE_CALL =
-  /^(?:@|mcp[-_]{1,2})?t9[-_ ]?code[-_.:/ ]{1,3}(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*)(?::.*)?$/i;
+  /^(?:@|mcp[-_]{1,2})?(?:t9[-_ ]?code|t9io)[-_.:/ ]{1,3}(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*)(?::.*)?$/i;
 
 const T9_MCP_COMMAND_CALL = /^\s*(?<program>mcp__[A-Za-z0-9_.-]+)(?<args>(?:\s[\s\S]*)?)$/;
 
 const T9_MCP_TITLE_SUFFIX_CALL =
-  /^(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*?)(?: \(t9[-_ ]?code MCP Server\)(?::|$)|[-_.]t9[-_ ]?code$)/i;
+  /^(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*?)(?: \(t9[-_ ]?code MCP Server\)(?::|$)|[-_.](?:t9[-_ ]?code|t9io))$/i;
 
 /**
  * glm and Kimi use bare names. Kimi appends streamed JSON arguments. Require a
@@ -1097,7 +1097,11 @@ function unwrapT9ToolCallProxy(
   identity: AcpMcpToolCallIdentity,
   rawInput: Record<string, unknown> | undefined,
 ): AcpMcpToolCallIdentity {
-  if (!/^t9[-_ ]?code$/i.test(identity.server) || identity.tool !== T9_MCP_TOOL_CALL_PROXY) {
+  // Captures name the T9 server "t9io"; its proxies must unwrap like the t9-code aliases.
+  if (
+    (identity.server !== "t9io" && !/^t9[-_ ]?code$/i.test(identity.server)) ||
+    identity.tool !== T9_MCP_TOOL_CALL_PROXY
+  ) {
     return identity;
   }
   // Native MCP wrappers pass `{ name, arguments }` directly; `is_mcp_tool_call` nests them under `arguments`.
@@ -1161,6 +1165,18 @@ export function extractMcpToolCallIdentity(
     kiroToolId.length > kiroServer.length + 2
   ) {
     return { server: kiroServer, tool: kiroToolId.slice(kiroServer.length + 2) };
+  }
+  // fx 0.0.20 names the MCP call in `_meta.fx.toolCall.mcp` regardless of its display title.
+  const fxToolCall = isRecord(meta?.fx)
+    ? isRecord(meta.fx.toolCall)
+      ? meta.fx.toolCall
+      : undefined
+    : undefined;
+  const fxMcp = isRecord(fxToolCall?.mcp) ? fxToolCall.mcp : undefined;
+  const fxServer = typeof fxMcp?.server === "string" ? fxMcp.server.trim() : "";
+  const fxTool = typeof fxMcp?.tool === "string" ? fxMcp.tool.trim() : "";
+  if (fxServer.length > 0 && fxTool.length > 0) {
+    return unwrapT9ToolCallProxy({ server: fxServer, tool: fxTool }, rawInput);
   }
   const claudeCode = isRecord(meta?.claudeCode) ? meta.claudeCode : undefined;
   const gooseToolCall = isRecord(meta?.goose)
