@@ -14,6 +14,20 @@ export interface SettingsScopeSearch {
   checkout?: string | undefined;
 }
 
+/** Settings pages that act on this device only; they never follow an environment or project scope. */
+export const SETTINGS_DEVICE_ONLY_PATHS: ReadonlySet<string> = new Set([
+  "/settings/general",
+  "/settings/appearance",
+  "/settings/chat",
+  "/settings/diffs",
+  "/settings/snap-shot",
+  "/settings/connections",
+  // Access picks its environment on the page itself.
+  "/settings/access",
+  "/settings/about",
+  "/settings/open-source-licenses",
+]);
+
 type ScopeTargets = {
   label: string;
   members: readonly SidebarProjectGroupMember[];

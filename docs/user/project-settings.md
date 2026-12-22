@@ -4,7 +4,7 @@ T9.io separates **device preferences** (saved locally per browser/device, like A
 
 ## Scope and inheritance
 
-Use the **"Applying settings for …"** selector at the top of Settings (web/desktop) or the header filter (mobile) to choose which **environment(s)** and **project** you are editing:
+Server settings apply to every connected environment by default. Open a project in **Settings → Projects** (mobile: the settings header filter) to edit that project's overrides instead:
 
 - **All environments**: Bulk-edits every currently connected environment (offline environments keep their values). Controls show **Mixed** where environments disagree.
 - **Project scope**: Creates a project override for that setting without changing environment defaults. Settings that cannot be overridden appear read-only.

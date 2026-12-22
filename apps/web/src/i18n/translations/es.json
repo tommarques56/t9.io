@@ -16064,14 +16064,12 @@
   "568aae4a722512f5": "Ámbitos concedidos",
   "95e792b0c8b0121a": "Crea un enlace nuevo para compartir desde este cliente.",
   "c70997735272aa6c": "Copia el token y empareja desde otro cliente usando el host accesible de este backend.",
-  "13488d9b83ff07dc": "Compartir",
   "5adbfd44f824ee4e": "Acceder a esta máquina mediante",
   "a04b8b310b86dada": "Copiar solo el código",
   "ee9a4237b04b3cf5": "No hay QR para este endpoint. Otro dispositivo que escanee un enlace de loopback se conectaría a sí mismo; copia la URL para usarla en esta máquina.",
   "415be9664d98e332": "Este dispositivo",
   "ee9249732796c1e0": "Usar en otra app (MCP)",
   "5b032d911d3a0aa1": "Phones and other devices use the same account. Direct pairing links are no longer used.",
-  "fd10d26cf062a1f3": "Crear enlace",
   "1565dfce5dec4b82": "Crear enlace de emparejamiento",
   "b40e476b23c85e10": "Genera un enlace de un solo uso que otro dispositivo puede usar para emparejarse con este backend como cliente autorizado.",
   "f9688fef8cc2ff10": "Etiqueta del cliente (opcional)",
@@ -18233,6 +18231,15 @@
   "23c72c38a0fe8d81": "Loading plan…",
   "2397bb67f038befd": "owner/repo",
   "1db6f13a1e5566bb": "Could not start the cloud VM.",
+  "30ae7648a18a6ca1": [
+    ["state"],
+    " · dirty ",
+    ["dirty"],
+    " · ahead ",
+    ["ahead"],
+    " · behind ",
+    ["behind"]
+  ],
   "e140411e65c80054": "Stop refused until GitHub sync succeeds.",
   "0c66ebf7c33916b8": "Sign in to list self-hosted tunnels.",
   "e2a73df020f2d4fb": "Could not list tunnels.",
@@ -19440,175 +19447,9 @@
   "6d59e1e516e53d17": "Ver licencias",
   "717fd012104018c8": "Archivado",
   "d797fbfe831c7e34": "Abrir todos los entornos",
-  "f8b3f2e302dc515d": "Ámbito de entornos",
   "6cecf6b05caea42f": "No hay entornos",
   "51bac5d7ec223674": "Todos los entornos",
-  "6a89b55580e58502": "Buscar entornos",
-  "70443e30b2fc80c8": "Ámbito de checkouts",
-  "123cfce37039602e": "Checkout no disponible",
   "b5fcf7e670a2760b": "Todos los checkouts",
-  "acceecbca182eb36": "Buscar checkouts",
-  "5e169fb3b957638c": "Ámbito de proyectos",
-  "3a062e698b951ddc": "Proyecto no disponible",
-  "4621c679ba854397": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": [
-        {
-          "t": "span",
-          "i": 2,
-          "c": "Aplicando ajustes para"
-        },
-        {
-          "i": 3,
-          "v": "v"
-        }
-      ]
-    },
-    {
-      "t": "span",
-      "i": 4,
-      "c": [
-        {
-          "t": "span",
-          "i": 5,
-          "c": "en"
-        },
-        {
-          "i": 6,
-          "v": "v"
-        }
-      ]
-    },
-    {
-      "t": "span",
-      "i": 7,
-      "c": [
-        {
-          "t": "span",
-          "i": 8,
-          "c": "en"
-        },
-        {
-          "i": 9,
-          "v": "v"
-        }
-      ]
-    }
-  ],
-  "351f6930c132a3fc": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": [
-        {
-          "t": "span",
-          "i": 2,
-          "c": "Aplicando ajustes para"
-        },
-        {
-          "i": 3,
-          "v": "v"
-        }
-      ]
-    },
-    {
-      "t": "span",
-      "i": 4,
-      "c": [
-        {
-          "t": "span",
-          "i": 5,
-          "c": "en"
-        },
-        {
-          "i": 6,
-          "v": "v"
-        }
-      ]
-    }
-  ],
-  "c67257a88f8de917": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": [
-        {
-          "t": "span",
-          "i": 2,
-          "c": "Aplicando ajustes para"
-        },
-        {
-          "i": 3,
-          "v": "v"
-        }
-      ]
-    },
-    {
-      "t": "span",
-      "i": 4,
-      "c": [
-        {
-          "t": "span",
-          "i": 5,
-          "c": "en"
-        },
-        {
-          "i": 6,
-          "v": "v"
-        }
-      ]
-    },
-    {
-      "t": "span",
-      "i": 7,
-      "c": [
-        {
-          "t": "span",
-          "i": 8,
-          "c": "en"
-        },
-        {
-          "i": 9,
-          "v": "v"
-        }
-      ]
-    }
-  ],
-  "f657b90c8abb7649": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": [
-        {
-          "t": "span",
-          "i": 2,
-          "c": "Aplicando ajustes para"
-        },
-        {
-          "i": 3,
-          "v": "v"
-        }
-      ]
-    },
-    {
-      "t": "span",
-      "i": 4,
-      "c": [
-        {
-          "t": "span",
-          "i": 5,
-          "c": "en"
-        },
-        {
-          "i": 6,
-          "v": "v"
-        }
-      ]
-    }
-  ],
-  "a8c2b705bbb43a80": "No se encontraron coincidencias.",
   "9918143fb25b59c9": "Secciones de ajustes",
   "37f93cf8a394f529": "Buscar",
   "776b57ff6b80a04d": "Buscar ajustes",

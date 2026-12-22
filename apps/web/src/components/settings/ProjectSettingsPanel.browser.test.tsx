@@ -560,30 +560,44 @@ describe("project settings scope", () => {
     );
   });
 
-  it("reaches each checkout on one environment and returns to all of them", async () => {
+  it("follows the checkout carried by the route search and returns to all of them", async () => {
     setup();
     const [first] = state.projects;
     state.projects = [
       { ...first!, id: ProjectId.make("clone-a"), workspaceRoot: "/work/clone-a" },
       { ...first!, id: ProjectId.make("clone-b"), workspaceRoot: "/work/clone-b" },
     ];
-    const key = projectKey();
+    const snapshots = buildSidebarProjectSnapshots({
+      projects: state.projects,
+      settings: DEFAULT_CLIENT_SETTINGS,
+      primaryEnvironmentId: primaryId,
+      resolveEnvironmentLabel: (id) => id,
+    });
+    const key = snapshots[0]!.projectKey;
+    const cloneB = snapshots[0]!.memberProjects.find(
+      (member) => member.workspaceRoot === "/work/clone-b",
+    )!.physicalProjectKey;
     await using screen = await mountSettings({ project: key, machine: primaryId });
 
-    await userEvent.click(page.getByRole("button", { name: "Checkout scope: All checkouts" }));
-    await userEvent.click(page.getByRole("menuitemradio", { name: /clone-b/ }));
+    await act(async () => {
+      await screen.router.navigate({
+        to: "/settings/projects",
+        search: { project: key, machine: primaryId, checkout: cloneB },
+      });
+    });
 
-    await expect
-      .element(page.getByRole("button", { name: "Checkout scope: clone-b" }))
-      .toBeVisible();
     expect(screen.router.state.location.search).toMatchObject({
       project: key,
       machine: primaryId,
-      checkout: expect.stringContaining("clone-b"),
+      checkout: cloneB,
     });
 
-    await userEvent.click(page.getByRole("button", { name: "Checkout scope: clone-b" }));
-    await userEvent.click(page.getByRole("menuitemradio", { name: "All checkouts" }));
+    await act(async () => {
+      await screen.router.navigate({
+        to: "/settings/projects",
+        search: { project: key, machine: primaryId },
+      });
+    });
 
     await vi.waitFor(() =>
       expect(screen.router.state.location.search).toEqual({ project: key, machine: primaryId }),
