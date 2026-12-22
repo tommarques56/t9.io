@@ -18,17 +18,11 @@ dependencies {
   implementation project(':expo-modules-core')
   implementation project(':expo-audio')
   implementation 'androidx.media3:media3-common:1.9.1'
-  implementation 'com.google.mlkit:genai-speech-recognition:1.0.0-alpha2'
+  implementation 'com.google.mlkit:genai-speech-recognition:1.0.0-beta1'
   testImplementation 'junit:junit:4.13.2'
   testImplementation 'com.facebook.react:react-android'
   testImplementation 'org.robolectric:robolectric:4.16.1'
   testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2'
-}
-
-configurations.configureEach {
-  // genai-speech-recognition alpha2 pulls genai-common 1.0.0-beta5, whose Kotlin 2.4 metadata
-  // the toolchain's Kotlin 2.2 compiler cannot read. beta4 has an identical API and 2.3 metadata.
-  resolutionStrategy.force 'com.google.mlkit:genai-common:1.0.0-beta4'
 }
 
 tasks.withType(Test).configureEach {
