@@ -194,6 +194,25 @@ export interface WorkspaceConnectionStatusPresentation {
   readonly syncing: boolean;
 }
 
+export type WorkspaceConnectionTone = "connected" | "busy" | "error";
+
+/**
+ * The health a header connection dot shows. Null while there is no connection
+ * to report on, so a fresh install shows no dot instead of a red one.
+ */
+export function workspaceConnectionTone(state: WorkspaceState): WorkspaceConnectionTone | null {
+  if (state.isLoadingConnections || !state.hasConnections) return null;
+  switch (state.connectionState) {
+    case "connected":
+      return "connected";
+    case "connecting":
+    case "reconnecting":
+      return "busy";
+    default:
+      return "error";
+  }
+}
+
 function shouldShowWorkspaceConnectionStatus(state: WorkspaceState): boolean {
   if (state.networkStatus === "offline") return true;
   if (state.hasReadyEnvironment) return state.hasSyncingConnectedEnvironment;

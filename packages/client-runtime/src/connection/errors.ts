@@ -343,9 +343,11 @@ export function mapRemoteEnvironmentError(
         via,
       });
     case "RemoteEnvironmentAuthFetchError":
+      // The raw fetch message dumps the URL and platform error into the UI; a
+      // transient failure reads the same everywhere while the connection retries.
       return new ConnectionTransientError({
         reason: "network",
-        ...withNetworkHint(error),
+        ...translatableDetail(msg("The environment could not be reached.")),
         hop: unreachableHop,
         via,
       });

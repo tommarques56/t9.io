@@ -1,22 +1,11 @@
-import type { EnvironmentId } from "@t9.io/contracts";
 import { buildProjectGroups } from "@t9.io/client-runtime/state/project-grouping";
 import { useLocale, useMessages } from "gt-react-native";
-import {
-  createContext,
-  useContext,
-  useMemo,
-  useRef,
-  useState,
-  type Dispatch,
-  type ReactNode,
-  type SetStateAction,
-} from "react";
+import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 
 import type { MessageResolver } from "../../i18n/messages";
 import { useEnvironments, type EnvironmentPresentation } from "../../state/environments";
 import { useProjects } from "../../state/entities";
 import { useMobileProjectGroupingSettings } from "../../state/project-grouping";
-import { toggleSettingsEnvironment } from "./settings-environment-filter.logic";
 
 export type SettingsTarget = EnvironmentPresentation & {
   readonly serverConfig: NonNullable<EnvironmentPresentation["serverConfig"]>;
@@ -72,9 +61,7 @@ function settingsProjectGroups(
 }
 
 interface SettingsEnvironmentSelection {
-  readonly selectedIds: ReadonlySet<EnvironmentId> | null;
   readonly selectedProjectKey: string | null;
-  readonly setSelectedIds: Dispatch<SetStateAction<ReadonlySet<EnvironmentId> | null>>;
   readonly selectProject: (projectKey: string | null) => void;
   /** The selection as of now, for async work that outlives the render it started in. */
   readonly getSelectedProjectKey: () => string | null;
@@ -84,24 +71,18 @@ const SettingsEnvironmentSelectionContext = createContext<SettingsEnvironmentSel
   null,
 );
 
-/**
- * Holds the Settings scope selection across Settings pages, which are separate root routes.
- * It stays mounted for the whole app, so it keeps only the selection; the environment and
- * project data is derived in the hook, by the Settings pages that are mounted. The selection
- * resets when Settings closes.
- */
+/** Holds the Settings project scope across pages. Settings always apply to every
+ * connected environment; the selection resets when Settings closes. */
 export function SettingsEnvironmentFilterProvider(props: {
   readonly open: boolean;
   readonly children: ReactNode;
 }) {
-  const [selectedIds, setSelectedIds] = useState<ReadonlySet<EnvironmentId> | null>(null);
   const [selectedProjectKey, setSelectedProjectKey] = useState<string | null>(null);
   // Written only by selectProject, so it can keep a key that the close reset below cleared.
   // Its one reader, a project removal that finishes after Settings closed, then clears an
   // already empty selection, which is harmless.
   const currentProjectKey = useRef<string | null>(null);
-  if (!props.open && (selectedIds !== null || selectedProjectKey !== null)) {
-    setSelectedIds(null);
+  if (!props.open && selectedProjectKey !== null) {
     setSelectedProjectKey(null);
   }
   const selectProject = (projectKey: string | null) => {
@@ -110,9 +91,7 @@ export function SettingsEnvironmentFilterProvider(props: {
   };
   const getSelectedProjectKey = () => currentProjectKey.current;
   const value = {
-    selectedIds,
     selectedProjectKey,
-    setSelectedIds,
     selectProject,
     getSelectedProjectKey,
   };
@@ -126,8 +105,7 @@ export function SettingsEnvironmentFilterProvider(props: {
 export function useSettingsEnvironmentFilter() {
   const selection = useContext(SettingsEnvironmentSelectionContext);
   if (selection === null) throw new Error("Settings environment filter provider is missing.");
-  const { selectedIds, selectedProjectKey, setSelectedIds, selectProject, getSelectedProjectKey } =
-    selection;
+  const { selectedProjectKey, selectProject, getSelectedProjectKey } = selection;
   const { environments } = useEnvironments();
   const projects = useProjects();
   const groupingSettings = useMobileProjectGroupingSettings();
@@ -136,13 +114,7 @@ export function useSettingsEnvironmentFilter() {
   const locale = useLocale();
   const projectGroups = settingsProjectGroups(projects, groupingMode, messages, locale);
   const availableTargets = connectedSettingsTargets(environments);
-  const selectedTargets = useMemo(
-    () =>
-      availableTargets.filter(
-        (entry) => selectedIds === null || selectedIds.has(entry.environmentId),
-      ),
-    [availableTargets, selectedIds],
-  );
+  const selectedTargets = availableTargets;
   const selectableProjectGroups = useMemo(
     () =>
       projectGroups.filter((group) =>
@@ -156,27 +128,18 @@ export function useSettingsEnvironmentFilter() {
     () => ({
       availableTargets,
       selectedTargets,
-      selectedIds,
       projectGroups,
       selectableProjectGroups,
       selectedProjectKey,
       selectProject,
       getSelectedProjectKey,
-      selectAll: () => setSelectedIds(null),
-      toggleEnvironment: (environmentId: EnvironmentId) =>
-        setSelectedIds((current) =>
-          toggleSettingsEnvironment(current, availableTargets, environmentId, environments),
-        ),
     }),
     [
-      environments,
       availableTargets,
       selectedTargets,
-      selectedIds,
       projectGroups,
       selectableProjectGroups,
       selectedProjectKey,
-      setSelectedIds,
       selectProject,
       getSelectedProjectKey,
     ],
