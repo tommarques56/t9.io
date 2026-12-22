@@ -85,6 +85,20 @@ export function resolveRelayClientTracingConfig(
     : null;
 }
 
+/** Packaged builds run without these env vars; the values baked in at build time are the fallback. */
+export function resolveSupabaseAccountConfig(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+) {
+  return {
+    supabaseUrl:
+      env.T9_SUPABASE_URL?.trim() || env.T9IO_SUPABASE_URL?.trim() || buildTimeSupabaseUrl,
+    supabaseAnonKey:
+      env.T9_SUPABASE_ANON_KEY?.trim() ||
+      env.T9IO_SUPABASE_ANON_KEY?.trim() ||
+      buildTimeSupabaseAnonKey,
+  };
+}
+
 function makeRelayUrlConfig(fallback = buildTimeRelayUrl) {
   const runtimeConfig = Config.NonEmptyString("T9IO_RELAY_URL");
   return (fallback ? runtimeConfig.pipe(Config.withDefault(fallback)) : runtimeConfig).pipe(

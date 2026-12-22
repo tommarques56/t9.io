@@ -1,10 +1,14 @@
 import { AccountError, type AccountSession as AccountSessionValue } from "@t9.io/contracts";
+import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Synchronous timing-safe HS256 verification; effect/crypto/Mac is a service layer.
 import * as NodeCrypto from "node:crypto";
+
+import { resolveSupabaseAccountConfig } from "../cloud/publicConfig.ts";
 
 export class AccountSession extends Context.Service<
   AccountSession,
@@ -55,13 +59,18 @@ const verifyHs256 = (token: string, secret: string): boolean => {
   return NodeCrypto.timingSafeEqual(Buffer.from(expected), Buffer.from(actual));
 };
 
+// The bound account id is exported for path computation (CloudWorkspacePaths) and child processes.
+const exportBoundAccountId = (accountId: string) => {
+  process.env.T9_CLOUD_ACCOUNT_ID = accountId;
+};
+
+const readExportedAccountId = () => process.env.T9_CLOUD_ACCOUNT_ID?.trim() || "local";
+
 const make = Effect.gen(function* () {
   const session = yield* Ref.make<AccountSessionValue | null>(null);
-  const supabaseUrl = () =>
-    process.env.T9_SUPABASE_URL?.trim() || process.env.T9IO_SUPABASE_URL?.trim() || "";
   const jwtSecret = () =>
     process.env.T9_SUPABASE_JWT_SECRET?.trim() || process.env.SUPABASE_JWT_SECRET?.trim() || "";
-  const requiredForCloud = () => supabaseUrl().length > 0;
+  const requiredForCloud = () => resolveSupabaseAccountConfig().supabaseUrl.length > 0;
 
   const bind: AccountSession["Service"]["bind"] = Effect.fn("AccountSession.bind")(
     function* (accessToken) {
@@ -80,7 +89,8 @@ const make = Effect.gen(function* () {
         return yield* fail("invalid_token", "The account token has no subject.");
       }
       const exp = typeof payload?.exp === "number" ? payload.exp : 0;
-      if (exp > 0 && exp * 1000 < Date.now()) {
+      const nowMillis = yield* Clock.currentTimeMillis;
+      if (exp > 0 && exp * 1000 < nowMillis) {
         return yield* fail("invalid_token", "The account token has expired.");
       }
       const email = typeof payload?.email === "string" ? payload.email : null;
@@ -90,7 +100,7 @@ const make = Effect.gen(function* () {
         boundAt: DateTime.formatIso(yield* DateTime.now),
       };
       yield* Ref.set(session, bound);
-      process.env.T9_CLOUD_ACCOUNT_ID = accountId;
+      exportBoundAccountId(accountId);
       return bound;
     },
   );
@@ -105,7 +115,7 @@ const make = Effect.gen(function* () {
         const current = yield* Ref.get(session);
         return (
           current ?? {
-            accountId: process.env.T9_CLOUD_ACCOUNT_ID?.trim() || "local",
+            accountId: readExportedAccountId(),
             email: null,
             boundAt: DateTime.formatIso(yield* DateTime.now),
           }
