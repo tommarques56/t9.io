@@ -8,6 +8,7 @@ import {
   type ProjectIconOverride,
   ProjectId,
   type ProjectScript,
+  type ProjectStorage,
   type ProjectTrackedFolder,
   SCRIPT_RUN_COMMAND_PATTERN,
   type ThreadEnvMode,
@@ -29,7 +30,7 @@ export interface ProjectCreateCommand {
   readonly defaultModelSelection?: ModelSelection | null;
   readonly scripts?: ReadonlyArray<ProjectScript>;
   readonly trackedFolders?: ReadonlyArray<ProjectTrackedFolder>;
-  readonly storage?: "local" | "cloud";
+  readonly storage?: ProjectStorage;
 }
 
 export interface ProjectMetaUpdateCommand {
