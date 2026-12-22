@@ -53,12 +53,41 @@ services:
       PGRST_JWT_SECRET: ${SUPABASE_JWT_SECRET:-t9-dev-jwt-secret-change-me-32bb}
       PGRST_DB_USE_LEGACY_GUCS: "false"
 
+  supabase-realtime:
+    image: supabase/realtime:v2.190.20
+    container_name: realtime-dev.supabase-realtime
+    hostname: realtime-dev.supabase-realtime
+    restart: unless-stopped
+    depends_on:
+      supabase-db:
+        condition: service_healthy
+    environment:
+      PORT: 4000
+      DB_HOST: supabase-db
+      DB_PORT: 5432
+      DB_USER: supabase_admin
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-t9-postgres}
+      DB_NAME: postgres
+      DB_AFTER_CONNECT_QUERY: SET search_path TO _realtime
+      DB_ENC_KEY: ${REALTIME_DB_ENC_KEY:-supabaserealtime}
+      API_JWT_SECRET: ${SUPABASE_JWT_SECRET:-t9-dev-jwt-secret-change-me-32bb}
+      METRICS_JWT_SECRET: ${SUPABASE_JWT_SECRET:-t9-dev-jwt-secret-change-me-32bb}
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-t9-realtime-secret-key-base-0123456789abcdef0123456789abcdefXXXX}
+      ERL_AFLAGS: -proto_dist inet_tcp
+      GEN_RPC_SOCKET_IP: 127.0.0.1
+      CLUSTER_STRATEGIES: ""
+      RLIMIT_NOFILE: "10000"
+      APP_NAME: realtime
+      SEED_SELF_HOST: "true"
+      RUN_JANITOR: "true"
+
   supabase-kong:
     image: kong:2.8.1
     restart: unless-stopped
     depends_on:
       - supabase-auth
       - supabase-rest
+      - supabase-realtime
     environment:
       KONG_DATABASE: "off"
       KONG_DECLARATIVE_CONFIG: /var/lib/kong/kong.yml

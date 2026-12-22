@@ -30,6 +30,7 @@ import {
   useAdaptiveWorkspaceLayout,
   useWorkspacePaneState,
 } from "../layout/AdaptiveWorkspaceLayout";
+import { useAccountEnvironments } from "../../hooks/useAccountEnvironments";
 import { HomeScreen } from "./HomeScreen";
 import { useHomeListOptions } from "./home-list-options";
 import {
@@ -62,6 +63,7 @@ export function HomeRouteScreen() {
   const { primarySidebarSearchQuery } = useWorkspacePaneState();
   const selectDetail = useSelectWorkspaceDetail();
   const projects = useProjects();
+  const accountEnvironments = useAccountEnvironments();
   // Stop rebuilding the streaming thread list while Thread covers Home.
   const visible = useHomeRouteVisible();
   const threadsTab = useWorkspaceTabsSelector((state) => state.tabs.threads);
@@ -196,7 +198,6 @@ export function HomeRouteScreen() {
     return (
       <WorkspaceListEmptyDetail
         hasConnections={catalogState.hasConnections}
-        onAddConnection={() => navigation.navigate("ConnectionsNew")}
         onStartNewTask={startNewTask}
       />
     );
@@ -206,7 +207,7 @@ export function HomeRouteScreen() {
     <>
       <WorkspaceListHeader
         accessibilityLabel={gt`T9.io, Threads`}
-        onOpenEnvironments={() => navigation.navigate("ConnectionsNew")}
+        onOpenEnvironments={() => navigation.navigate("Connections")}
         search={{
           value: searchQuery,
           onChangeText: setSearchQuery,
@@ -235,9 +236,9 @@ export function HomeRouteScreen() {
 
       <HomeScreen
         bulkActions={threadListActions}
+        accountEnvironments={accountEnvironments.environments}
         catalogState={catalogState}
         environments={environments}
-        onAddConnection={() => navigation.navigate("ConnectionsNew")}
         onArchiveThread={archiveThread}
         onDeleteThread={confirmDeleteThread}
         onSettleThread={settleThread}

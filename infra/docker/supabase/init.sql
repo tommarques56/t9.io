@@ -86,3 +86,5 @@ create policy cloud_projects_own on public.cloud_projects for all to authenticat
 create policy cloud_vm_sessions_own on public.cloud_vm_sessions for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy billing_accounts_own on public.billing_accounts for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy usage_meters_own on public.usage_meters for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Hosted projects: apply hosted.sql, which includes account tables and live sync.

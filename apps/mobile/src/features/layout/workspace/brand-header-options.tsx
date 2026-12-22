@@ -29,7 +29,7 @@ export function getConnectionAwareBrandHeaderOptions(opts: {
   readonly fallbackTitleStyle?: NativeStackNavigationOptions["headerTitleStyle"];
   readonly resolve?: MessageResolver;
 }): NativeStackNavigationOptions {
-  const maxWidth = Math.max(0, opts.headerWidth - 64 - 44 * (opts.trailingItemCount ?? 1));
+  const maxWidth = Math.max(0, opts.headerWidth - 80 - 54 * (opts.trailingItemCount ?? 1));
 
   return {
     ...getCompactBrandHeaderOptions(opts.fallbackTitleStyle, opts.resolve),

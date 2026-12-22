@@ -1,3 +1,4 @@
+import { isOpenHarness, isSubscriptionHarness } from "@t9.io/shared/localModelApis";
 import { Toolbar } from "@base-ui/react/toolbar";
 import { type ProviderInstanceId } from "@t9.io/contracts";
 import { memo, type Dispatch, type SetStateAction, useLayoutEffect, useRef, useState } from "react";
@@ -9,7 +10,7 @@ import { cn } from "~/lib/utils";
 import type { MessageResolver } from "../../i18n/messages";
 import {
   isProviderInstancePickerReady,
-  shouldShowInstanceBadge,
+  showsModelListInstanceBadge,
   type ProviderInstanceEntry,
 } from "../../providerInstances";
 
@@ -66,8 +67,13 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   const isContextDisabled = props.disabledInstanceIds?.has(props.entry.instanceId) ?? false;
   const unavailableSelectionIsReachable =
     props.selectableUnavailableInstanceIds?.has(props.entry.instanceId) ?? false;
-  const isDisabled = (isUnavailable && !unavailableSelectionIsReachable) || isContextDisabled;
-  const showInstanceBadge = shouldShowInstanceBadge(props.entry, props.instanceEntries);
+  // A harness stays clickable before it is signed in, so setup and its models can be reached.
+  const suggestedHarness =
+    isSubscriptionHarness(props.entry.driverKind) || isOpenHarness(props.entry.driverKind);
+  const isDisabled = suggestedHarness
+    ? isContextDisabled
+    : (isUnavailable && !unavailableSelectionIsReachable) || isContextDisabled;
+  const showInstanceBadge = showsModelListInstanceBadge(props.entry, props.instanceEntries);
   const tooltip = isUnavailable
     ? describeUnavailableInstance(props.entry, props.messageResolver)
     : isContextDisabled

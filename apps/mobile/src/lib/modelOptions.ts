@@ -2,7 +2,7 @@ import {
   normalizeProviderAccentColor,
   resolveProviderInstanceDisplayName,
   resolveProviderInstanceInitials,
-  shouldShowInstanceBadge,
+  showsModelListInstanceBadge,
 } from "@t9.io/client-runtime/state/provider-instance-display";
 import { msg, type M, mSource } from "gt-react-native";
 
@@ -19,6 +19,12 @@ import {
   resolveReportedProviderEnabled,
 } from "@t9.io/contracts";
 import { normalizeSelectionOptions } from "@t9.io/shared/model";
+import {
+  isModelSource,
+  isOpenHarness,
+  isSubscriptionHarness,
+  mappedHarnessModelSlug,
+} from "@t9.io/shared/localModelApis";
 import { resolveModelShortName } from "@t9.io/client-runtime/provider-clients";
 import { filterHostedProviders } from "@t9.io/client-runtime/account/hosted-models";
 import { resolveProvidersForCwd } from "@t9.io/client-runtime/providerSkills";
@@ -52,6 +58,8 @@ export type ModelOption = {
   readonly isDefault: boolean;
   readonly isLegacy: boolean;
   readonly isUnavailable?: boolean;
+  /** Shown so an unsigned provider stays in the picker and asks for a computer sign-in. */
+  readonly signInRequired?: boolean;
   readonly isRetired?: boolean;
   readonly isHidden?: boolean;
   readonly capabilities: ModelCapabilities | null;
@@ -442,25 +450,51 @@ function computeModelOptions(
     return {
       displayName: entry.displayName,
       ...(accentColor ? { accentColor } : {}),
-      showBadge: shouldShowInstanceBadge({ ...entry, accentColor }, badgeEntries),
+      showBadge: showsModelListInstanceBadge({ ...entry, accentColor }, badgeEntries),
       initials: resolveProviderInstanceInitials(entry, badgeEntries),
     };
   };
 
+  const openHarnesses: Array<T9ServerConfig["providers"][number]> = [];
   for (const provider of filterHostedProviders(config?.providers ?? [], hostedModelsSignedIn())) {
+    const subscription = isSubscriptionHarness(provider.driver);
+    const openHarness = isOpenHarness(provider.driver);
+    const modelSource =
+      isModelSource(provider.driver) && isProviderEnabledForProject(config, provider, projectId);
     if (
       !matchesLockedProvider(provider) ||
       isDriverDisallowed(config, provider.driver) ||
-      !isProviderEnabledForProject(config, provider, projectId) ||
-      !provider.installed ||
-      provider.auth.status === "unauthenticated" ||
-      (provider.driver === "antigravity" && provider.availability === "unavailable")
+      (provider.driver === "codex" && (provider.displayName ?? "").startsWith("ChatGPT")) ||
+      (provider.driver === "antigravity" && provider.availability === "unavailable") ||
+      (!subscription && !openHarness && !modelSource)
     ) {
       continue;
     }
-
     const providerLabel = resolveProviderInstanceDisplayName(provider);
     const providerBadge = providerBadgeFor(provider.instanceId);
+    const signedIn =
+      provider.installed && provider.auth.status === "authenticated" && provider.models.length > 0;
+    if (subscription && !signedIn) {
+      options.set(`${provider.instanceId}:sign-in`, {
+        key: `${provider.instanceId}:sign-in`,
+        slug: "sign-in",
+        label: mSource(msg("Not connected. Sign in on your computer to use it.")),
+        subtitle: "",
+        providerKey: provider.instanceId,
+        providerLabel,
+        providerDriver: provider.driver,
+        providerBadge,
+        ...(provider.iconUrl ? { providerIconUrl: provider.iconUrl } : {}),
+        isDefault: false,
+        isLegacy: false,
+        signInRequired: true,
+        capabilities: null,
+        selection: { instanceId: provider.instanceId, model: "sign-in" },
+      });
+      continue;
+    }
+    if (openHarness) openHarnesses.push(provider);
+
     const updateRequired = provider.updateRequiredModels?.length
       ? {
           driver: provider.driver,
@@ -502,6 +536,54 @@ function computeModelOptions(
         selection: { instanceId: provider.instanceId, model: model.slug },
       });
     }
+  }
+
+  const sourceModels = [...options.values()].filter(
+    (option) => isModelSource(option.providerDriver) && option.signInRequired !== true,
+  );
+  for (const harness of openHarnesses) {
+    const providerLabel = resolveProviderInstanceDisplayName(harness);
+    const providerBadge = providerBadgeFor(harness.instanceId);
+    for (const source of sourceModels) {
+      const slug = mappedHarnessModelSlug(source.providerDriver, source.slug);
+      const key = `${harness.instanceId}:${slug}`;
+      if (options.has(key)) continue;
+      const { providerIconUrl: _sourceIcon, signInRequired: _signIn, ...rest } = source;
+      options.set(key, {
+        ...rest,
+        key,
+        slug,
+        subtitle: source.providerLabel,
+        providerKey: harness.instanceId,
+        providerLabel,
+        providerDriver: harness.driver,
+        providerBadge,
+        ...(harness.iconUrl ? { providerIconUrl: harness.iconUrl } : {}),
+        isDefault: false,
+        selection: { instanceId: harness.instanceId, model: slug },
+      });
+    }
+    if (![...options.values()].some((option) => option.providerKey === harness.instanceId)) {
+      options.set(`${harness.instanceId}:sign-in`, {
+        key: `${harness.instanceId}:sign-in`,
+        slug: "sign-in",
+        label: mSource(msg("Not connected. Sign in on your computer to use it.")),
+        subtitle: "",
+        providerKey: harness.instanceId,
+        providerLabel,
+        providerDriver: harness.driver,
+        providerBadge,
+        ...(harness.iconUrl ? { providerIconUrl: harness.iconUrl } : {}),
+        isDefault: false,
+        isLegacy: false,
+        signInRequired: true,
+        capabilities: null,
+        selection: { instanceId: harness.instanceId, model: "sign-in" },
+      });
+    }
+  }
+  for (const [key, option] of options) {
+    if (isModelSource(option.providerDriver)) options.delete(key);
   }
 
   if (

@@ -445,7 +445,7 @@ function ConfiguredSettingsNotificationsRouteScreen() {
         Platform.OS === "android" ? gt`Ongoing activity enabled` : gt`Live Activities enabled`,
         environmentCount > 0
           ? gt`Agent activity updates are enabled for eligible environments.`
-          : gt`Agent activity updates are enabled. Add an environment to start receiving updates.`,
+          : gt`Agent activity updates are enabled. Sign in on the desktop app so this phone can load that computer through your account.`,
       );
     } else {
       Dialog.alert(

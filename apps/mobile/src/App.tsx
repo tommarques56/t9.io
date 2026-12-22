@@ -79,6 +79,7 @@ import {
   takeCachedAndroidNotificationPath,
 } from "./lib/appLinking";
 import { consumeAndroidLaunchIntent } from "./native/androidLaunchIntent";
+import { hasSupabasePublicConfig } from "./cloud/supabaseClient";
 import { hasCloudPublicConfig } from "./features/cloud/publicConfig";
 import { WelcomeAfterSignOut } from "./features/connection/WelcomeRouteScreen";
 import { takeScheduledTaskNewLink } from "./features/settings/scheduled-task-editor-state";
@@ -311,10 +312,7 @@ const WELCOME_PRELOAD_MS = 1_500;
 
 function ConnectLaunch() {
   const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
-  const empty = useAtomValue(environmentCatalog.catalogValueAtom, (catalog) =>
-    catalog.isReady ? catalog.entries.size === 0 : undefined,
-  );
-  const pending = !isSignedIn && (empty === undefined || (empty && !isLoaded));
+  const pending = !isLoaded;
   const decided = useRef(false);
   const { colorScheme } = useControlTheme();
 
@@ -322,7 +320,7 @@ function ConnectLaunch() {
   useLayoutEffect(() => {
     if (decided.current || pending) return;
     decided.current = true;
-    if (!empty || isSignedIn) return;
+    if (isSignedIn) return;
     whenRootNavigationReady(() => {
       // A notification or link already chose its own destination.
       const routes = rootNavigationRef.getRootState()?.routes;
@@ -339,7 +337,7 @@ function ConnectLaunch() {
         }
       });
     });
-  }, [colorScheme, pending, empty, isSignedIn]);
+  }, [colorScheme, pending, isSignedIn]);
 
   return <SplashScreenCoordinator welcomePending={pending} />;
 }
@@ -428,7 +426,7 @@ function AppContent() {
 
   return (
     <>
-      {hasCloudPublicConfig() ? <ConnectLaunch /> : <SplashScreenCoordinator />}
+      {hasSupabasePublicConfig() ? <ConnectLaunch /> : <SplashScreenCoordinator />}
       <QuickActionsLanguage />
       <SubscriptionUsageCoordinator />
       <ConnectDeviceApprovalCoordinator />
@@ -458,7 +456,7 @@ function AppContent() {
               </NativeLayoutMetricsProvider>
             </GlobalVoiceInputControl>
             <OverlayPortalHost />
-            {hasCloudPublicConfig() ? <WelcomeAfterSignOut /> : null}
+            {hasSupabasePublicConfig() ? <WelcomeAfterSignOut /> : null}
           </SafeAreaProvider>
         </KeyboardProvider>
       </GestureHandlerRootView>

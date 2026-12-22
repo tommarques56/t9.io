@@ -19,6 +19,8 @@ import { Menu } from "../../components/ui/Menu";
 import { useFormattingLocale } from "../../i18n/formattingLocale";
 import type { MessageResolver } from "../../i18n/messages";
 import { copyTextWithHaptic } from "../../lib/copyTextWithHaptic";
+import { hasSupabasePublicConfig } from "../../cloud/supabaseClient";
+import { useAccountEnvironments } from "../../hooks/useAccountEnvironments";
 import { relayEnvironmentDiscovery } from "../../state/relay";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { HostRequestsSection } from "./HostRequestsSection";
@@ -69,6 +71,7 @@ export function T9ConnectProfilePage() {
   const m = useMessages();
   const locale = useFormattingLocale();
   const environmentsState = useManagedRelayEnvironments();
+  const accountEnvironments = useAccountEnvironments();
   const hostRequests = useManagedRelayHostRequests();
   const deregisterEnvironment = useAtomCommand(deregisterManagedRelayEnvironmentCommand, {
     reportFailure: false,
@@ -151,7 +154,6 @@ Trace ID: ${{ traceId }}`
   );
   const isInitialLoad =
     !environmentsState.accountId || (environmentsState.data === null && !environmentsState.error);
-  const errorTraceId = environmentsState.errorTraceId;
   const environmentMenuActions = [
     {
       id: "deregister",
@@ -179,21 +181,28 @@ Trace ID: ${{ traceId }}`
       <HostRequestsSection />
       <ClerkSectionHeader>{gt`Registered servers`}</ClerkSectionHeader>
 
-      {environmentsState.error ? (
-        <>
-          <ClerkRow
-            title={gt`Could not load ${{ product: "T9 Connect" }} environments`}
-            subtitle={environmentsState.error}
-          />
-          {errorTraceId ? (
-            <ClerkButtonRow
-              label={gt`Copy trace ID`}
-              onPress={() => {
-                copyTextWithHaptic(errorTraceId, { target: "connection-trace-id" });
-              }}
+      {hasSupabasePublicConfig() ? (
+        accountEnvironments.error ? null : accountEnvironments.loading ? (
+          <View className="flex-row items-center gap-3 px-6 py-4">
+            <AppActivityIndicator colorClassName={"accent-clerk-foreground-muted"} size="small" />
+            <Text className="text-base text-clerk-foreground-muted">
+              <T>Loading environments</T>
+            </Text>
+          </View>
+        ) : accountEnvironments.environments.length > 0 ? (
+          accountEnvironments.environments.map((environment) => (
+            <ClerkRow
+              key={environment.environmentId}
+              title={environment.label ?? environment.environmentId}
+              subtitle={environment.environmentId}
             />
-          ) : null}
-        </>
+          ))
+        ) : (
+          <ClerkRow
+            title={gt`No servers registered`}
+            subtitle={gt`Link a server from its local Settings to reach it through ${{ product: "T9 Connect" }}.`}
+          />
+        )
       ) : isInitialLoad ? (
         <View className="flex-row items-center gap-3 px-6 py-4">
           <AppActivityIndicator colorClassName={"accent-clerk-foreground-muted"} size="small" />
@@ -285,17 +294,5 @@ function ClerkRow(props: {
       </View>
       {props.accessory}
     </View>
-  );
-}
-
-function ClerkButtonRow(props: { readonly label: string; readonly onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={props.onPress}
-      className="border-b border-clerk-border px-6 py-4 active:opacity-60"
-    >
-      <Text className="text-base font-semibold text-clerk-foreground">{props.label}</Text>
-    </Pressable>
   );
 }

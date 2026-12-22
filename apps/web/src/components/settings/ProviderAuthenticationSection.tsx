@@ -14,12 +14,16 @@ import type {
   ServerProvider,
 } from "@t9.io/contracts";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
 import { CopyIcon } from "lucide-react";
 
 import { writeTextToClipboard } from "../../hooks/useCopyToClipboard";
 import { isWebUrl } from "../../browser/webUrl";
 import { ensureLocalApi } from "../../localApi";
+import {
+  useEnvironmentSettings,
+  usePersistEnvironmentProviderInstanceMutation,
+} from "../../hooks/useSettings";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -29,7 +33,10 @@ import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../
 import { SettingsRow } from "./settingsLayout";
 import { RedactedSensitiveText } from "./RedactedSensitiveText";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { readProviderAuthCallbackMode } from "./providerSignInRouting";
+import {
+  currentProviderAuthReturnUrl,
+  readProviderAuthCallbackMode,
+} from "./providerSignInRouting";
 
 const ProviderAuthTerminal = lazy(() => import("./ProviderAuthTerminal"));
 
@@ -39,18 +46,26 @@ export function ProviderAuthenticationSection({
   instanceId,
   provider,
   readOnly,
+  title,
+  forceSignIn = false,
 }: {
   readonly environmentId: EnvironmentId;
   readonly environmentLabel: string;
   readonly instanceId: ProviderInstanceId;
   readonly provider: ServerProvider;
   readonly readOnly: boolean;
+  /** Replaces the "Account" heading. The row then shows only the account email, plus sign-in. */
+  readonly title?: ReactNode;
+  /** A harness can start sign-in before the server advertises an in-app method. */
+  readonly forceSignIn?: boolean;
 }) {
   const m = useMessages();
   const gt = useGT();
   const target = { environmentId, input: { instanceId } };
   const query = useEnvironmentQuery(serverEnvironment.providerAuthState(target), useMessages());
   const commands = { reportFailure: false, reportDefect: false };
+  const settings = useEnvironmentSettings(environmentId);
+  const persistProviderInstance = usePersistEnvironmentProviderInstanceMutation(environmentId);
   const start = useAtomCommand(serverEnvironment.startProviderAuth, commands);
   const respond = useAtomCommand(serverEnvironment.respondProviderAuth, commands);
   const complete = useAtomCommand(serverEnvironment.completeProviderAuth, commands);
@@ -106,7 +121,8 @@ export function ProviderAuthenticationSection({
             ? gt`Connect on ${{ environment: environmentLabel }} to load models.`
             : gt`Sign in on ${{ environment: environmentLabel }}.`;
   const statusMessage = auth?.phase === "failed" ? auth.message : null;
-  const disabled = readOnly || pending || query.error !== null || isDiscovering;
+  const disabled =
+    readOnly || pending || (provider.enabled && query.error !== null) || isDiscovering;
   const draftId = `${auth?.flowId ?? ""}:${interaction?.id ?? ""}`;
   const values = draft.id === draftId ? draft.values : {};
   const url =
@@ -177,30 +193,37 @@ export function ProviderAuthenticationSection({
     setDraft({ id: draftId, values: { ...values, [name]: value } });
   }
 
+  const signedInEmail =
+    signedIn && !active && provider.auth.email?.trim() ? (
+      <span>
+        <T>
+          Signed in as{" "}
+          <RedactedSensitiveText
+            key={provider.auth.email}
+            value={provider.auth.email}
+            ariaLabel={gt`Toggle account email visibility`}
+            revealTooltip={gt`Click to reveal email`}
+            hideTooltip={gt`Click to hide email`}
+            className="max-w-full truncate"
+          />
+        </T>
+      </span>
+    ) : null;
   return (
     <SettingsRow
-      title={gt`Account`}
+      title={title ?? gt`Account`}
       description={
-        signedIn && !active && provider.auth.email?.trim() ? (
-          <span>
-            <T>
-              Signed in as{" "}
-              <RedactedSensitiveText
-                key={provider.auth.email}
-                value={provider.auth.email}
-                ariaLabel={gt`Toggle account email visibility`}
-                revealTooltip={gt`Click to reveal email`}
-                hideTooltip={gt`Click to hide email`}
-                className="max-w-full truncate"
-              />
-            </T>
-          </span>
+        title !== undefined ? (
+          (signedInEmail ??
+          (provider.enabled && provider.setup?.canAuthenticate === false ? provider.message : null))
+        ) : signedInEmail !== null ? (
+          signedInEmail
         ) : (
           <span role="status">{accountDescription}</span>
         )
       }
       status={
-        statusMessage ? (
+        statusMessage && !needsExternalSetup ? (
           <p role="status" className="[overflow-wrap:anywhere]">
             {statusMessage}
           </p>
@@ -208,7 +231,7 @@ export function ProviderAuthenticationSection({
       }
       control={
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          {!active && (auth?.methods?.length ?? 0) > 1 ? (
+          {title === undefined && !active && (auth?.methods?.length ?? 0) > 1 ? (
             <Select
               value={auth?.methods?.some((method) => method.id === methodId) ? methodId : ""}
               disabled={disabled}
@@ -304,24 +327,43 @@ export function ProviderAuthenticationSection({
               >
                 <T>Cancel</T>
               </Button>
-            ) : !active && !needsExternalSetup && provider.setup?.canAuthenticate !== false ? (
+            ) : !active &&
+              (forceSignIn
+                ? !provider.enabled || provider.setup?.canAuthenticate !== false
+                : !needsExternalSetup && provider.setup?.canAuthenticate !== false) ? (
               <Button
                 size="sm"
                 variant="outline"
-                disabled={disabled || !provider.enabled || !provider.installed || !auth}
+                disabled={
+                  disabled || (!forceSignIn && (!provider.enabled || !provider.installed || !auth))
+                }
                 onClick={() =>
-                  void run(() =>
-                    start({
+                  void run(async () => {
+                    if (!provider.enabled) {
+                      const existing = settings.providerInstances[instanceId];
+                      const enabled = await persistProviderInstance({
+                        operation: "upsert",
+                        instanceId,
+                        instance: {
+                          ...(existing ?? { driver: provider.driver }),
+                          enabled: true,
+                        },
+                      });
+                      if (enabled._tag !== "Success") return enabled;
+                      if (provider.setup?.canAuthenticate === false) return enabled;
+                    }
+                    return start({
                       environmentId,
                       input: {
                         instanceId,
                         callbackMode: readProviderAuthCallbackMode(environmentId),
+                        returnUrl: currentProviderAuthReturnUrl(environmentId, instanceId),
                         ...(methodId && auth?.methods?.some((method) => method.id === methodId)
                           ? { methodId }
                           : {}),
                       },
-                    }),
-                  )
+                    });
+                  })
                 }
               >
                 {signedIn
@@ -362,7 +404,7 @@ export function ProviderAuthenticationSection({
       interaction?.type === "deviceCode" ||
       (url && (interaction?.type === "browser" ? interaction.acceptsCallback : !interaction)) ||
       error ||
-      query.error ? (
+      (title === undefined && query.error) ? (
         <>
           {interaction?.type === "deviceCode" ? (
             <p className="py-2 text-sm text-muted-foreground">
@@ -484,7 +526,7 @@ export function ProviderAuthenticationSection({
               </Button>
             </form>
           ) : null}
-          {error || query.error ? (
+          {error || (title === undefined && query.error) ? (
             <p role="alert" className="py-2 text-xs text-destructive">
               {error ?? query.error}
             </p>

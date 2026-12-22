@@ -19,16 +19,18 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
 import { AppSignInRow } from "./components/SourceControlSignInSection";
+import { ConnectEnvironmentPrompt } from "./components/ConnectEnvironmentPrompt";
 import { useSettingsEnvironmentMenu } from "./components/SettingsEnvironmentFilterHeader";
 import { useSettingsEnvironmentFilter, type SettingsTarget } from "./settings-environment-filter";
+import { useAccountConnectors } from "../../hooks/useAccountConnectors";
 
 export function SettingsConnectorsRouteScreen() {
   const gt = useGT();
-  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const environmentMenu = useSettingsEnvironmentMenu();
   const { selectedTargets } = useSettingsEnvironmentFilter();
   const environment = selectedTargets[0];
+  const accountConnectors = useAccountConnectors();
 
   return (
     <SettingsScreen title={gt`Connectors`} menus={[environmentMenu]}>
@@ -39,41 +41,56 @@ export function SettingsConnectorsRouteScreen() {
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
       >
         <Text className="text-sm leading-normal text-foreground-muted">
-          <T>
-            Choose the GitHub, Codex, Claude, and Gemini accounts this app should use. The app asks
-            you before it uses an account.
-          </T>
+          <T>GitHub for this computer. Agent sign-in is on the Providers page.</T>
         </Text>
         {environment === undefined ? (
-          <Text className="text-foreground-muted">
-            <T>Connect an environment to choose accounts.</T>
-          </Text>
+          accountConnectors.signedIn ? (
+            <AccountGithubConnector />
+          ) : (
+            <ConnectEnvironmentPrompt detail={gt`Connect an environment to choose accounts.`} />
+          )
         ) : (
           <MobileGithubConnector environment={environment} />
         )}
-        <SettingsSection title={gt`Codex, Claude, and Gemini`}>
-          <View className="gap-3 p-4">
-            <Text className="text-sm leading-normal text-foreground-muted">
-              <T>Connect the Codex, Claude, or Gemini account you want this app to use.</T>
-            </Text>
-            <Button
-              label={gt`Connect Codex, Claude, or Gemini`}
-              onPress={() => navigation.navigate("SettingsProviderAccounts" as never)}
-            />
-          </View>
-        </SettingsSection>
-        <SettingsSection title={gt`Composio`}>
-          <View className="p-4">
-            <Text className="text-sm leading-normal text-foreground-muted">
-              <T>
-                GitHub, Codex, Claude, and Gemini connect directly in this app. Composio can be
-                added later with a Composio API key if you want that service instead.
-              </T>
-            </Text>
-          </View>
-        </SettingsSection>
       </ScrollView>
     </SettingsScreen>
+  );
+}
+
+function AccountGithubConnector() {
+  const gt = useGT();
+  const accountConnectors = useAccountConnectors();
+  const account = accountConnectors.connectors.githubAccount;
+  return (
+    <>
+      <SettingsSection title="GitHub">
+        <View className="gap-3 p-4">
+          {accountConnectors.loading ? (
+            <Text className="text-sm leading-normal text-foreground-muted">
+              <T>Loading account connectors</T>
+            </Text>
+          ) : account === null ? (
+            <Text className="text-sm leading-normal text-foreground-muted">
+              <T>
+                No GitHub account is saved on this account yet. Connect GitHub on your computer,
+                then it appears here.
+              </T>
+            </Text>
+          ) : (
+            <Text className="text-sm leading-normal text-foreground">
+              {gt`This account is using GitHub as ${{ account }}.`}
+            </Text>
+          )}
+          {accountConnectors.pending.map((request) => (
+            <Text key={request.requestId} className="text-sm leading-normal text-foreground-muted">
+              {request.error === null
+                ? gt`Waiting to clone ${{ repository: request.repository }}.`
+                : request.error}
+            </Text>
+          ))}
+        </View>
+      </SettingsSection>
+    </>
   );
 }
 

@@ -172,12 +172,12 @@ const PairingLinkListRow = memo(function PairingLinkListRow({
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   const expiresAtMs = new Date(pairingLink.expiresAt).getTime();
   const [isRevealDialogOpen, setIsRevealDialogOpen] = useState(false);
-  const [isQrPanelOpen, setIsQrPanelOpen] = useState(defaultShareOpen);
+  const [isQrPanelOpen, setIsQrPanelOpen] = useState(false);
   // The new link's row can mount before it is marked as the one just created.
   const [prevDefaultShareOpen, setPrevDefaultShareOpen] = useState(defaultShareOpen);
   if (defaultShareOpen !== prevDefaultShareOpen) {
     setPrevDefaultShareOpen(defaultShareOpen);
-    if (defaultShareOpen) setIsQrPanelOpen(true);
+    if (defaultShareOpen) setIsQrPanelOpen(false);
   }
   const [qrEndpointId, setQrEndpointId] = useState<string | null>(null);
   const qrPanelId = useId();
@@ -327,7 +327,7 @@ const PairingLinkListRow = memo(function PairingLinkListRow({
           ) : null}
         </div>
         <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto sm:justify-end">
-          {shareablePairingUrl && canCopyToClipboard ? (
+          {false && shareablePairingUrl && canCopyToClipboard ? (
             <Button
               size="xs"
               variant="outline"
@@ -728,7 +728,10 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
       >
         {isRevokingOtherClients ? gt`Revoking…` : gt`Revoke others`}
       </Button>
-      {pairingDenial !== undefined ? (
+      <p className="max-w-sm text-xs text-muted-foreground">
+        <T>Phones and other devices use the same account. Direct pairing links are no longer used.</T>
+      </p>
+      {false && pairingDenial !== undefined ? (
         <ManagedControl reason={pairingDenial}>
           <Button size="xs-multiline" className="max-w-full" variant="default" disabled>
             <PlusIcon className="size-3" />
@@ -737,10 +740,10 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
         </ManagedControl>
       ) : null}
       <Dialog
-        open={dialogOpen && pairingDenial === undefined}
+        open={false}
         onOpenChange={handlePairingDialogOpenChange}
       >
-        {pairingDenial === undefined ? (
+        {false ? (
           <DialogTrigger
             render={
               <Button size="xs-multiline" className="max-w-full" variant="default">

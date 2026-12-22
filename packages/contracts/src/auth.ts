@@ -198,6 +198,18 @@ export const AuthBrowserSessionRequest = Schema.Struct({
 });
 export type AuthBrowserSessionRequest = typeof AuthBrowserSessionRequest.Type;
 
+export const AuthAccountSessionRequest = Schema.Struct({
+  accessToken: TrimmedNonEmptyString,
+});
+export type AuthAccountSessionRequest = typeof AuthAccountSessionRequest.Type;
+
+export const AuthAccountSessionResult = Schema.Struct({
+  access_token: TrimmedNonEmptyString,
+  token_type: Schema.Literal("Bearer"),
+  expires_in: Schema.Number,
+});
+export type AuthAccountSessionResult = typeof AuthAccountSessionResult.Type;
+
 export const AuthBrowserSessionResult = Schema.Struct({
   authenticated: Schema.Literal(true),
   ...authScopeResponseFields,

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { UsageSource } from "@t9.io/contracts";
 
-import { formatTokens, makeWindow, usageSourceMessages } from "./usageFormat.ts";
+import { formatTokens, formatUsd, makeWindow, usageSourceMessages } from "./usageFormat.ts";
 
 function malformedSource(count: number, overrides: Partial<UsageSource> = {}): UsageSource {
   return {
@@ -32,6 +32,14 @@ describe("usage source messages", () => {
     expect(usageSourceMessages([codex, claude])).toEqual([
       "12 malformed or inconsistent usage record(s) were skipped; usage may be incomplete.",
     ]);
+  });
+});
+
+describe("USD formatting", () => {
+  it("keeps sub-cent costs visible instead of rounding them to $0.00", () => {
+    expect(formatUsd(0)).toBe("$0.00");
+    expect(formatUsd(1.5)).toBe("$1.50");
+    expect(formatUsd(0.000902)).toBe("$0.0009");
   });
 });
 

@@ -64,7 +64,7 @@ function WorkspaceRootTitle(props: {
   const gt = useGT();
   const m = useMessages();
   const { state, settingsOpen } = useWorkspaceTabs()!;
-  const maxWidth = Math.max(0, props.columnWidth - (use(HeaderItemsWidthContext) ?? 160));
+  const maxWidth = Math.max(0, props.columnWidth - (use(HeaderItemsWidthContext) ?? 280));
   const enabled = useEnabledNavigationTabs();
   const tabTitle = settingsOpen
     ? gt`Settings`

@@ -10,6 +10,19 @@ describe("provider auth return destinations", () => {
       providerAuthReturnUrl(`${scheme}://app/settings/providers?instanceId=work&code=secret`),
     ).toBe(`${scheme}://app/settings/providers?instanceId=work`);
   });
+  it.each(["https://app.t9.io", "https://nightly.app.t9.io", "http://192.168.1.20:5733"])(
+    "returns to the hosted or local web app at %s",
+    (origin) => {
+      expect(providerAuthReturnUrl(`${origin}/settings/providers?instanceId=work&code=secret`)).toBe(
+        `${origin}/settings/providers?instanceId=work`,
+      );
+    },
+  );
+  it("returns to the mobile provider accounts screen", () => {
+    expect(providerAuthReturnUrl("t9io-dev://settings/provider-accounts?code=secret")).toBe(
+      "t9io-dev://settings/provider-accounts",
+    );
+  });
   it.each([
     "t9io://attacker/welcome",
     "t9io://app/welcome/../evil",

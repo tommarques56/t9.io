@@ -55,7 +55,7 @@ import { FoldedSettingsSection } from "./FoldedSettingsSection";
 import { EnvironmentsMap } from "./EnvironmentsMap";
 import { LinkedEnvironmentsSettings } from "./LinkedEnvironmentsSettings";
 import { textDirection } from "~/textDirection";
-import { type AddEnvironmentPrefill, addEnvironmentPrefillAtom } from "~/state/linkedThreadView";
+import { addEnvironmentPrefillAtom } from "~/state/linkedThreadView";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { usePeerLinkHosts } from "~/state/peerLinks";
@@ -395,12 +395,6 @@ function ConnectionsSettingsContent({
     setRouteTarget(target);
     setSavedBackendError(null);
     setAddBackendDialogOpen(true);
-  };
-  // A machine the map knows only through a link is paired as that machine, at its address.
-  const openAddEnvironment = (target: AddEnvironmentPrefill) => {
-    setRouteTarget(null);
-    setSavedBackendError(null);
-    setAddPrefill(target);
   };
   // The map is the page's main view where there is room; the list is its equivalent everywhere.
   const roomForMap = useMediaQuery("md");
@@ -1896,6 +1890,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
               savedEnvironments={savedEnvironments}
               onOpenChange={handleAddBackendDialogOpenChange}
               onErrorChange={setSavedBackendError}
+              showTrigger={false}
             />
           </div>
         }
@@ -1903,7 +1898,6 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
         {environmentsView === "map" ? (
           <EnvironmentsMap
             footerId={searchableSetting("linked-environments").id}
-            onAddEnvironment={openAddEnvironment}
             renderSavedEnvironment={(environment) =>
               listedEnvironments.some(
                 (listed) => listed.environmentId === environment.environmentId,

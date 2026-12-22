@@ -17,23 +17,26 @@ import { useControlTheme } from "../../components/ui/useControlTheme";
 import { releaseLaunchSplashForWelcome } from "../../lib/launch-splash";
 import { resetRootStack } from "../../lib/root-stack-reset";
 import { rootNavigationRef, whenRootNavigationReady } from "../../lib/rootNavigation";
-import { environmentCatalog } from "../../connection/catalog";
 import { accountSheetPresentedAtom, openAccount } from "../layout/account-presentation";
 
 // Backgrounds match the native splash and the edges of the welcome artwork.
 const palettes = {
   dark: {
-    background: "#000000",
-    foreground: "#ffffff",
-    muted: "#aaa9b2",
-    underline: "#626168",
+    background: "#1a0204",
+    foreground: "#f7efe4",
+    muted: "#d7c4b4",
+    underline: "#8a6a62",
+    button: "#7a1e2c",
+    buttonText: "#f7efe4",
     statusBar: "light-content",
   },
   light: {
-    background: "#ffffff",
-    foreground: "#000000",
-    muted: "#6c6b74",
-    underline: "#b4b3ba",
+    background: "#faf1e0",
+    foreground: "#2a1a16",
+    muted: "#6c564c",
+    underline: "#b08980",
+    button: "#7a1e2c",
+    buttonText: "#f7efe4",
     statusBar: "dark-content",
   },
 } as const;
@@ -42,16 +45,11 @@ export function WelcomeRouteScreen() {
   const gt = useGT();
   const navigation = useNavigation<NativeStackNavigationProp<ReactNavigation.RootParamList>>();
   const insets = useSafeAreaInsets();
-  const signIn = gt`Sign in to ${{ product: "T9 Connect" }}`;
-  const pair = gt`Connect locally instead`;
+  const signIn = gt`Sign in`;
   const focused = useIsFocused();
   const accountPresented = useAtomValue(accountSheetPresentedAtom);
   const colors = palettes[useControlTheme().colorScheme];
   const { isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
-  const paired = useAtomValue(
-    environmentCatalog.catalogValueAtom,
-    (catalog) => catalog.entries.size > 0,
-  );
 
   // oxlint-disable-next-line t9io/no-unreasoned-state-sync -- React mounts Welcome before iOS presents it; hiding the launch splash before then shows what is under it.
   useEffect(
@@ -64,26 +62,18 @@ export function WelcomeRouteScreen() {
     [navigation],
   );
 
-  // oxlint-disable-next-line t9io/no-unreasoned-state-sync -- Clerk and pairing finish outside this screen. Leave any link or subsequent setup sheet in control.
+  // oxlint-disable-next-line t9io/no-unreasoned-state-sync -- sign-in finishes in the account sheet; leave Welcome as soon as the session exists
   useEffect(() => {
-    if (accountPresented) return;
-    if (focused) {
-      if (isSignedIn || paired) navigation.goBack();
-      return;
-    }
-    const routes = navigation.getState()?.routes;
-    if (
-      isSignedIn &&
-      routes?.at(-2)?.name === "Welcome" &&
-      routes.at(-1)?.name === "SettingsAuth"
-    ) {
-      resetRootStack(navigation, (state) => ({
-        ...state,
-        index: state.index - 2,
-        routes: state.routes.slice(0, -2),
+    if (!isSignedIn || accountPresented) return;
+    whenRootNavigationReady(() => {
+      const routes = rootNavigationRef.getRootState()?.routes;
+      if (!routes?.some((route) => route.name === "Welcome")) return;
+      resetRootStack(navigation, () => ({
+        index: 0,
+        routes: [{ name: "Home" }],
       }));
-    }
-  }, [accountPresented, focused, isSignedIn, navigation, paired]);
+    });
+  }, [accountPresented, isSignedIn, navigation]);
 
   if (isSignedIn) {
     return (
@@ -123,18 +113,18 @@ export function WelcomeRouteScreen() {
             className="mt-3 max-w-[246px] text-center"
             style={{ fontSize: 17, lineHeight: 24, color: colors.muted }}
           >
-            {gt`Sign in once to connect to all your computers.`}
+            {gt`Sign in to use T9.io on this phone.`}
           </Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={signIn}
             onPress={openAccount}
             className="mt-9 min-h-[54px] w-full flex-row items-center justify-center gap-2.5 rounded-[18px] px-4 py-3 active:opacity-75"
-            style={{ backgroundColor: colors.foreground }}
+            style={{ backgroundColor: colors.button }}
           >
             <Text
               className="shrink text-center font-t9-bold"
-              style={{ fontSize: 17, color: colors.background }}
+              style={{ fontSize: 17, color: colors.buttonText }}
             >
               {signIn}
             </Text>
@@ -142,23 +132,10 @@ export function WelcomeRouteScreen() {
               name="arrow.right"
               size={17}
               weight="semibold"
-              tintColor={colors.background}
+              tintColor={colors.buttonText}
             />
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={pair}
-            accessibilityHint={gt`Pair with a QR code or address`}
-            onPress={() => navigation.navigate("ConnectionsNew", { mode: "direct" })}
-            className="mt-1.5 min-h-[54px] w-full items-center justify-center px-4 py-3 active:opacity-70"
-          >
-            <Text
-              className="text-center underline"
-              style={{ fontSize: 15, color: colors.muted, textDecorationColor: colors.underline }}
-            >
-              {pair}
-            </Text>
-          </Pressable>
+          {null}
         </WelcomeIntro>
       </ScreenScrollView>
     </View>
@@ -180,9 +157,6 @@ let uncoverSignOut: (() => void) | null = null;
  */
 export function WelcomeAfterSignOut() {
   const { isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
-  const empty = useAtomValue(environmentCatalog.catalogValueAtom, (catalog) =>
-    catalog.isReady ? catalog.entries.size === 0 : undefined,
-  );
   const { colorScheme } = useControlTheme();
   const colors = palettes[colorScheme];
   const accountPresented = useAtomValue(accountSheetPresentedAtom);
@@ -193,10 +167,10 @@ export function WelcomeAfterSignOut() {
   // oxlint-disable-next-line t9io/no-unreasoned-state-sync -- Clerk and the catalog change outside React; a sign-out that empties the catalog starts the cover.
   useEffect(() => {
     if (isSignedIn) wasSignedIn.current = true;
-    if (isSignedIn !== false || !empty || !wasSignedIn.current) return;
+    if (isSignedIn !== false || !wasSignedIn.current) return;
     wasSignedIn.current = false;
     setCover("fading");
-  }, [empty, isSignedIn]);
+  }, [isSignedIn]);
 
   // oxlint-disable-next-line t9io/no-unreasoned-state-sync -- keep the cover until Welcome reports its native presentation has finished.
   useEffect(() => {

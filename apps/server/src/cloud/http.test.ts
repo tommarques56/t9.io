@@ -26,6 +26,7 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as NetAddress from "effect/net/NetAddress";
 import { decodeRelayJwt, RELAY_LINK_PROOF_TYP, verifyRelayJwt } from "@t9.io/shared/relayJwt";
 
+import * as AccountSession from "../account/AccountSession.ts";
 import * as EnvironmentKeys from "./environmentKeys.ts";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as AuthHttp from "../auth/http.ts";
@@ -79,6 +80,7 @@ const layerConfig = Layer.effect(
 // Real credential issuance, verification, origin checks and signing; no relay or tunnel is started.
 const layerLinkProofRoutes = HttpApiBuilder.layer(LinkProofTestApi).pipe(
   Layer.provide([AuthHttp.layer, ConnectHttp.layer]),
+  Layer.provide(AccountSession.layer),
   Layer.provide(AuthHttp.layerAuthenticatedAuth),
   Layer.provide(ServerHttp.layerApiBodyLimit),
   Layer.provide(CloudLink.layerWithAwarenessCatchUp()),

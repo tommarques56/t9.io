@@ -192,7 +192,7 @@ it.layer(layerTest)("CursorDriver", (it) => {
       let closed = 0;
       const instance = yield* CursorDriver.create({
         instanceId,
-        displayName: "Grok Build",
+        displayName: "Cursor",
         enabled: true,
         environment: [{ name: "CURSOR_API_KEY", value: "turn-start-scope-key", sensitive: true }],
         config: CursorDriver.defaultConfig(),
@@ -258,7 +258,7 @@ it.layer(layerTest)("CursorDriver", (it) => {
       const sentModels: Array<AgentOptions["model"]> = [];
       const instance = yield* CursorDriver.create({
         instanceId,
-        displayName: "Grok Build",
+        displayName: "Cursor",
         enabled: true,
         environment: [{ name: "CURSOR_API_KEY", value: "catalog-window-key", sensitive: true }],
         config: CursorDriver.defaultConfig(),

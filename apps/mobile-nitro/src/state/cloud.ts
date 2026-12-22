@@ -1,4 +1,12 @@
 import {
+  endpointOrigin,
+  redeemAccountEnvironmentSession,
+} from "@t9.io/client-runtime/account/environment-session";
+import {
+  BearerConnectionCredential,
+  BearerConnectionProfile,
+  BearerConnectionRegistration,
+  BearerConnectionTarget,
   hasRelayRoute,
   RelayConnectionRegistration,
   RelayConnectionTarget,
@@ -23,11 +31,17 @@ import { useAtomValue } from "@effect/atom-react";
 import type { Session } from "@supabase/supabase-js";
 import { T9UIKit } from "app-t9uikit";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { msg } from "gt-i18n";
 import type { ViewController } from "nitro-ui-renderer";
 
-import { getNitroSupabaseClient, signOutAccount } from "../cloud/supabaseClient.ts";
+import {
+  getNitroSupabaseClient,
+  listAccountEnvironments,
+  readSupabaseSession,
+  signOutAccount,
+} from "../cloud/supabaseClient.ts";
 import { presentAccountSignIn } from "../features/settings/AccountSignInSheet.tsx";
 import {
   setPushRegistrationSession,
@@ -122,6 +136,18 @@ const uikit = () => (accountSheet ??= new T9UIKit());
 
 let started: Promise<void> | undefined;
 let retryOnActiveInstalled = false;
+let authListening = false;
+
+function bindAuthListener(): void {
+  const client = getNitroSupabaseClient();
+  if (client === null || authListening) return;
+  authListening = true;
+  client.auth.onAuthStateChange((_event, next) => {
+    session = next;
+    activate();
+    appAtomRegistry.set(cloudAccountLoadedAtom, true);
+  });
+}
 
 function ensureRetryOnActive(): void {
   if (retryOnActiveInstalled) return;
@@ -146,6 +172,8 @@ const readRelayClerkToken = async () => {
   }
 };
 
+let accountAttachTimer: ReturnType<typeof setInterval> | null = null;
+
 function activate(): void {
   const user = session?.user;
   if (user === undefined) {
@@ -166,9 +194,102 @@ function activate(): void {
     },
   );
   appAtomRegistry.set(cloudAccountAtom, { userId: user.id, email: user.email ?? null });
+  void attachAccountEnvironments();
+  if (accountAttachTimer === null) {
+    accountAttachTimer = setInterval(() => {
+      void attachAccountEnvironments();
+    }, 4_000);
+  }
+}
+
+async function attachAccountEnvironments(): Promise<void> {
+  const current = await readSupabaseSession();
+  if (current === null) return;
+  const linked = await listAccountEnvironments(current).catch(() => []);
+  const catalog = appAtomRegistry.get(environmentCatalog.catalogValueAtom);
+  for (const environment of linked) {
+    const existing = catalog.entries.get(environment.environmentId as EnvironmentId);
+    const publishedOrigin = endpointOrigin(environment.endpoint);
+    const savedOrigin =
+      existing?.target._tag === "BearerConnectionTarget" &&
+      Option.isSome(existing.profile) &&
+      existing.profile.value._tag === "BearerConnectionProfile"
+        ? endpointOrigin(existing.profile.value.httpBaseUrl)
+        : null;
+    if (
+      existing?.target._tag === "BearerConnectionTarget" &&
+      (publishedOrigin === null || savedOrigin === publishedOrigin)
+    ) {
+      continue;
+    }
+    if (environment.endpoint === null) {
+      if (existing?.target._tag === "RelayConnectionTarget") {
+        await runAtomCommand(
+          appAtomRegistry,
+          environmentCatalog.remove,
+          environment.environmentId as EnvironmentId,
+        ).catch(() => undefined);
+      }
+      continue;
+    }
+    if (existing?.target._tag === "RelayConnectionTarget") {
+      await runAtomCommand(
+        appAtomRegistry,
+        environmentCatalog.remove,
+        environment.environmentId as EnvironmentId,
+      ).catch(() => undefined);
+    }
+    await connectAccountEnvironment(environment).catch(() => undefined);
+  }
+}
+
+export async function connectAccountEnvironment(environment: {
+  readonly environmentId: string;
+  readonly label: string | null;
+  readonly endpoint: string | null;
+}): Promise<void> {
+  const current = await readSupabaseSession();
+  if (current === null || environment.endpoint === null) return;
+  const session = await redeemAccountEnvironmentSession({
+    endpoint: environment.endpoint,
+    environmentId: environment.environmentId,
+    accessToken: current.access_token,
+  });
+  if (session === null) return;
+  const environmentId = environment.environmentId as EnvironmentId;
+  const existing = appAtomRegistry
+    .get(environmentCatalog.catalogValueAtom)
+    .entries.get(environmentId);
+  if (existing?.target._tag === "BearerConnectionTarget") {
+    await runAtomCommand(appAtomRegistry, environmentCatalog.remove, environmentId).catch(
+      () => undefined,
+    );
+  }
+  const label = environment.label ?? environment.environmentId;
+  const connectionId = `bearer:${environment.environmentId}`;
+  const result = await runAtomCommand(
+    appAtomRegistry,
+    environmentCatalog.register,
+    new BearerConnectionRegistration({
+      target: new BearerConnectionTarget({ environmentId, label, connectionId }),
+      profile: new BearerConnectionProfile({
+        connectionId,
+        environmentId,
+        label,
+        httpBaseUrl: session.httpBaseUrl,
+        wsBaseUrl: session.wsBaseUrl,
+      }),
+      credential: new BearerConnectionCredential({ token: session.token }),
+    }),
+  );
+  if (result._tag !== "Success") throw squashAtomCommandFailure(result);
 }
 
 function deactivate(): void {
+  if (accountAttachTimer !== null) {
+    clearInterval(accountAttachTimer);
+    accountAttachTimer = null;
+  }
   forgetRelayAccount();
   setPushRegistrationSession(null);
   setManagedRelaySession(appAtomRegistry, null);
@@ -183,6 +304,7 @@ function restoreSupabaseSession(): Promise<void> {
     markStartupPhase("Supabase restore finished");
     return Promise.resolve();
   }
+  bindAuthListener();
   return client.auth
     .getSession()
     .then(({ data }) => {

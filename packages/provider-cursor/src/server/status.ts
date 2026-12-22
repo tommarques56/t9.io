@@ -27,7 +27,7 @@ import * as CursorSdkCatalog from "./CursorSdkCatalog.ts";
 import packageJson from "../../package.json" with { type: "json" };
 
 const CURSOR_PRESENTATION = {
-  displayName: "Grok Build",
+  displayName: "Cursor",
   supportsConversationRollback: true,
   showInteractionModeToggle: true,
 } as const;
@@ -199,8 +199,8 @@ function cursorSdkAuth(user: SDKUser | undefined, type: "api-key" | "browser"): 
       type === "browser"
         ? "Grok Build account"
         : apiKeyName
-          ? `Grok Build API key (${apiKeyName})`
-          : "Grok Build API key",
+          ? `Cursor API key (${apiKeyName})`
+          : "Cursor API key",
     ...(email ? { email } : {}),
   };
 }

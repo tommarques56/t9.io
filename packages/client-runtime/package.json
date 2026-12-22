@@ -276,9 +276,25 @@
       "types": "./src/account/sync.ts",
       "default": "./src/account/sync.ts"
     },
+    "./account/environment-session": {
+      "types": "./src/account/environmentSession.ts",
+      "default": "./src/account/environmentSession.ts"
+    },
+    "./account/connectors": {
+      "types": "./src/account/connectors.ts",
+      "default": "./src/account/connectors.ts"
+    },
     "./account/supabase-sync": {
       "types": "./src/account/supabaseSync.ts",
       "default": "./src/account/supabaseSync.ts"
+    },
+    "./account/live-sync": {
+      "types": "./src/account/liveSync.ts",
+      "default": "./src/account/liveSync.ts"
+    },
+    "./account/models": {
+      "types": "./src/account/models.ts",
+      "default": "./src/account/models.ts"
     },
     "./account/hosted-models": {
       "types": "./src/account/hostedModels.ts",

@@ -29,7 +29,6 @@ import { useWorkspaceTabControls } from "../layout/workspace/WorkspaceTabsContex
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText as Text } from "../../components/ui/AppText";
-import { Button } from "../../components/ui/Button";
 import { useBarInset } from "../../components/ui/useBarInset";
 import { scopedProjectKey, scopedThreadKey } from "../../lib/scopedEntities";
 import { useProjects } from "../../state/entities";
@@ -789,10 +788,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
       }}
     />
   );
-  const showAddEnvironment =
-    !catalogState.isLoadingConnections &&
-    !catalogState.hasReadyEnvironment &&
-    !catalogState.hasConnectingEnvironment;
   const listEmpty = (
     <View>
       <Text
@@ -804,7 +799,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
       >
         {catalogState.isLoadingConnections
           ? gt`Loading threads…`
-          : showAddEnvironment
+          : !catalogState.hasReadyEnvironment && !catalogState.hasConnectingEnvironment
             ? gt`No environments connected`
             : props.searchQuery.trim().length > 0
               ? threadSearch.isPending
@@ -816,17 +811,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
                 ? gt`No threads in ${{ project: selectedProjectScope.title }}`
                 : gt`No threads yet`}
       </Text>
-      {showAddEnvironment ? (
-        <View className={Platform.OS === "android" ? "self-center" : "px-2"}>
-          <Button
-            tone="primary"
-            size="compact"
-            icon="plus"
-            label={gt`Add environment`}
-            onPress={props.onOpenEnvironmentSettings}
-          />
-        </View>
-      ) : null}
     </View>
   );
 

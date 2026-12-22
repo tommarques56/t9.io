@@ -1,6 +1,6 @@
 import { createClient, type Session, type SupabaseClient, type User } from "@supabase/supabase-js";
 import * as SecureStore from "expo-secure-store";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 import { resolveCloudPublicConfig } from "./publicConfig";
 
@@ -34,48 +34,92 @@ const storage = {
   },
 };
 
+type AuthSnapshot = {
+  readonly loaded: boolean;
+  readonly session: Session | null;
+};
+
 let client: SupabaseClient | null = null;
 let session: Session | null = null;
 let loaded = false;
+let snapshot: AuthSnapshot = { loaded: false, session: null };
+let listening = false;
+let restorePromise: Promise<Session | null> | null = null;
+let authGeneration = 0;
 const listeners = new Set<() => void>();
 
 function notify() {
   for (const listener of listeners) listener();
 }
 
+function applySession(next: Session | null) {
+  session = next;
+  loaded = true;
+  snapshot = { loaded, session };
+  notify();
+}
+
+function ensureAuthListener(supabase: SupabaseClient) {
+  if (listening) return;
+  listening = true;
+  supabase.auth.onAuthStateChange((_event, next) => {
+    authGeneration += 1;
+    applySession(next);
+  });
+}
+
 export function getMobileSupabaseClient(): SupabaseClient | null {
   const config = resolveCloudPublicConfig();
   if (!config.supabase.url || !config.supabase.anonKey) return null;
-  client ??= createClient(config.supabase.url, config.supabase.anonKey, {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: false,
-      storage,
-      storageKey: SESSION_KEY,
-    },
-  });
+  if (client === null) {
+    client = createClient(config.supabase.url, config.supabase.anonKey, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: false,
+        storage,
+        storageKey: SESSION_KEY,
+      },
+    });
+    ensureAuthListener(client);
+  }
   return client;
+}
+
+export function getMobileAuthSnapshot(): AuthSnapshot {
+  return snapshot;
+}
+
+export function subscribeMobileAuth(listener: () => void) {
+  listeners.add(listener);
+  if (!loaded) void restoreMobileSupabaseSession();
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 export async function restoreMobileSupabaseSession(): Promise<Session | null> {
   const supabase = getMobileSupabaseClient();
   if (supabase === null) {
-    loaded = true;
-    session = null;
-    notify();
+    applySession(null);
     return null;
   }
-  const { data } = await supabase.auth.getSession();
-  session = data.session;
-  loaded = true;
-  notify();
-  supabase.auth.onAuthStateChange((_event, next) => {
-    session = next;
-    loaded = true;
-    notify();
-  });
-  return session;
+  ensureAuthListener(supabase);
+  restorePromise ??= supabase.auth
+    .getSession()
+    .then(({ data }) => {
+      const generation = authGeneration;
+      if (!loaded || (session === null && data.session !== null && authGeneration === generation)) {
+        applySession(data.session);
+      }
+      return session;
+    })
+    .catch(() => {
+      restorePromise = null;
+      if (!loaded) applySession(null);
+      return session;
+    });
+  return restorePromise;
 }
 
 export function getMobileSupabaseAccountSource() {
@@ -109,58 +153,55 @@ export function getMobileSupabaseAccountSource() {
 export async function readMobileAccessToken(): Promise<string | null> {
   const supabase = getMobileSupabaseClient();
   if (supabase === null) return null;
+  const generation = authGeneration;
   const { data } = await supabase.auth.getSession();
-  session = data.session;
+  if (authGeneration === generation) applySession(data.session);
   return session?.access_token ?? null;
 }
 
 export async function signInMobile(email: string, password: string) {
   const supabase = getMobileSupabaseClient();
   if (supabase === null) throw new Error("Supabase is not configured.");
-  return supabase.auth.signInWithPassword({ email, password });
+  const result = await supabase.auth.signInWithPassword({ email, password });
+  if (result.error === null) applySession(result.data.session);
+  return result;
 }
 
 export async function signUpMobile(email: string, password: string) {
   const supabase = getMobileSupabaseClient();
   if (supabase === null) throw new Error("Supabase is not configured.");
-  return supabase.auth.signUp({ email, password });
+  const result = await supabase.auth.signUp({ email, password });
+  if (result.error === null && result.data.session !== null) applySession(result.data.session);
+  return result;
 }
 
 export async function signOutMobile() {
   const supabase = getMobileSupabaseClient();
   if (supabase === null) return;
   await supabase.auth.signOut();
+  applySession(null);
 }
 
 function useAuthSnapshot() {
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    const listener = () => setTick((value) => value + 1);
-    listeners.add(listener);
-    if (!loaded) void restoreMobileSupabaseSession();
-    return () => {
-      listeners.delete(listener);
-    };
-  }, []);
-  return { loaded, session };
+  return useSyncExternalStore(subscribeMobileAuth, getMobileAuthSnapshot, getMobileAuthSnapshot);
 }
 
 export function useAuth(_options?: { readonly treatPendingAsSignedOut?: boolean }) {
-  const snapshot = useAuthSnapshot();
+  const current = useAuthSnapshot();
   return {
-    isLoaded: snapshot.loaded,
-    isSignedIn: snapshot.session !== null,
-    userId: snapshot.session?.user.id ?? null,
+    isLoaded: current.loaded,
+    isSignedIn: current.session !== null,
+    userId: current.session?.user.id ?? null,
     getToken: async (_options?: unknown) => readMobileAccessToken(),
   };
 }
 
 export function useUser() {
-  const snapshot = useAuthSnapshot();
-  const user: User | null = snapshot.session?.user ?? null;
+  const current = useAuthSnapshot();
+  const user: User | null = current.session?.user ?? null;
   const email = user?.email ?? null;
   return {
-    isLoaded: snapshot.loaded,
+    isLoaded: current.loaded,
     isSignedIn: user !== null,
     user: user
       ? {
@@ -173,11 +214,11 @@ export function useUser() {
 }
 
 export function useClerk() {
-  const snapshot = useAuthSnapshot();
+  const current = useAuthSnapshot();
   return {
-    status: snapshot.loaded ? ("ready" as const) : ("loading" as const),
-    session: snapshot.session
-      ? { getToken: async () => snapshot.session?.access_token ?? null }
+    status: current.loaded ? ("ready" as const) : ("loading" as const),
+    session: current.session
+      ? { getToken: async () => current.session?.access_token ?? null }
       : null,
     signOut: signOutMobile,
     openSignIn: () => undefined,

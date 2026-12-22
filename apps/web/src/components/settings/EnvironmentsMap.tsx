@@ -49,6 +49,7 @@ import {
 } from "react";
 
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
+import { hasSupabasePublicConfig } from "~/cloud/supabaseClient";
 import { isElectron } from "~/env";
 import { useLiveRefresh } from "~/hooks/useLiveRefresh";
 import { useNowMinute } from "~/hooks/useNowMinute";
@@ -249,6 +250,7 @@ function useConnectMachines() {
   const discovery = useRelayEnvironmentDiscovery();
   const refresh = useAtomCommand(relayEnvironmentDiscovery.refresh, { reportFailure: false });
   const discoverIfUnasked = useEffectEvent(() => {
+    if (hasSupabasePublicConfig()) return;
     if (hasCloudPublicConfig() && !discovery.listed && !discovery.refreshing) void refresh();
   });
   // oxlint-disable-next-line t9io/no-unreasoned-state-sync -- one T9 Connect listing when the map mounts, the request the list makes on mount
@@ -257,11 +259,13 @@ function useConnectMachines() {
   }, []);
   const machines = useRetainedRelayEnvironments();
   // A failed listing is not an account with no machines: say so, with a way to ask again.
-  const message = discovery.refreshing
+  const message = hasSupabasePublicConfig()
     ? null
-    : discovery.offline && !discovery.listed
-      ? gt`You appear to be offline.`
-      : thrownErrorMessage(Option.getOrNull(discovery.error), m);
+    : discovery.refreshing
+      ? null
+      : discovery.offline && !discovery.listed
+        ? gt`You appear to be offline.`
+        : thrownErrorMessage(Option.getOrNull(discovery.error), m);
   return {
     machines,
     problem: message === null ? null : { message, retry: () => void refresh() },
@@ -397,10 +401,9 @@ type CodeOnlyDrop = Extract<FleetLinkAction, { kind: "code-only" }>;
  * Selecting a machine shows the controls the list has for it.
  */
 export function EnvironmentsMap(
-  props: Pick<
-    FleetDetailsProps,
-    "renderSavedEnvironment" | "renderConnectMachine" | "onAddEnvironment"
-  > & { readonly footerId?: string },
+  props: Pick<FleetDetailsProps, "renderSavedEnvironment" | "renderConnectMachine"> & {
+    readonly footerId?: string;
+  },
 ) {
   const { graph, environments, connectProblem } = useFleetGraph();
   const [expanded, setExpanded] = useState(NO_STACKS);

@@ -996,8 +996,8 @@ function EmptyRemoteEnvironments({ cloudEnabled = true }: { readonly cloudEnable
         </EmptyTitle>
         <EmptyDescription>
           {cloudEnabled
-            ? gt`Click “Add environment” to pair another environment, or connect one from T9 Connect.`
-            : gt`Click “Add environment” to pair another environment.`}
+            ? gt`Sign in on the desktop app so this client can load that computer through your account.`
+            : gt`No remote environments are saved on this client.`}
         </EmptyDescription>
       </EmptyHeader>
     </Empty>

@@ -1,8 +1,11 @@
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 import {
+  listLinkedEnvironments,
+  publishLinkedEnvironment,
   pullAccountSnapshotFromSupabase,
   syncAccountSnapshotWithSupabase,
 } from "@t9.io/client-runtime/account/supabase-sync";
+import type { LinkedEnvironmentRecord } from "@t9.io/client-runtime/account/sync";
 import { mSource, msg } from "gt-react";
 
 import { readLocalAccountSnapshot, writeLocalAccountSnapshot } from "./accountSnapshotStore";
@@ -66,6 +69,21 @@ export async function signOutAccount() {
   const supabase = getSupabaseClient();
   if (supabase === null) return;
   await supabase.auth.signOut();
+}
+
+export async function listAccountEnvironments(session: Session) {
+  const { url, anonKey } = resolveSupabasePublicConfig();
+  if (url === null || anonKey === null) return [];
+  return listLinkedEnvironments({ url, anonKey }, session);
+}
+
+export async function publishAccountEnvironment(
+  session: Session,
+  environment: LinkedEnvironmentRecord,
+) {
+  const { url, anonKey } = resolveSupabasePublicConfig();
+  if (url === null || anonKey === null) return;
+  await publishLinkedEnvironment({ url, anonKey }, session, environment);
 }
 
 export async function pullAccountSnapshot(session: Session) {

@@ -2,20 +2,21 @@ import { UserButton, useAuth } from "../../cloud/supabaseAuth";
 import { T, useMessages } from "gt-react";
 import { LogInIcon, RotateCwIcon } from "lucide-react";
 
-import { hasCloudPublicConfig } from "../../cloud/publicConfig";
+import { hasSupabasePublicConfig } from "../../cloud/supabaseClient";
+import { Button } from "../ui/button";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "../ui/sidebar";
 import { retryClerkLoad, useClerkLoadFailed } from "./clerkLoadFailure";
 import { T9_CONNECT_ACCOUNT_PAGES } from "./T9ConnectAccountPages";
 import { useT9ConnectAuthPrompt } from "./useT9ConnectAuthPrompt";
 
 export function T9ConnectSidebarSignIn() {
-  if (!hasCloudPublicConfig()) return null;
+  if (!hasSupabasePublicConfig()) return null;
 
   return <ConfiguredT9ConnectSidebarSignIn />;
 }
 
 export function T9ConnectSidebarAvatar() {
-  if (!hasCloudPublicConfig()) return null;
+  if (!hasSupabasePublicConfig()) return null;
 
   return <ConfiguredT9ConnectSidebarAvatar />;
 }
@@ -72,15 +73,11 @@ function ConfiguredT9ConnectSidebarSignIn() {
   if (!isLoaded || isSignedIn) return null;
 
   return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <SidebarMenuButton onClick={openAuthPrompt}>
-          <LogInIcon />
-          <span>
-            <T>Sign in to T9 Connect</T>
-          </span>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    </SidebarMenu>
+    <div className="w-full">
+      <Button className="w-full" onClick={openAuthPrompt}>
+        <LogInIcon />
+        <T>Sign in</T>
+      </Button>
+    </div>
   );
 }

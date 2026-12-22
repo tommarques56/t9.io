@@ -28,6 +28,7 @@ import { copyText, openUrl } from "../../platform/native.ts";
 import {
   availableRelayEnvironmentsAtom,
   cloudAccountAtom,
+  connectAccountEnvironment,
   connectRelayEnvironment,
   relayEnvironmentDiscovery,
 } from "../../state/cloud.ts";
@@ -36,6 +37,8 @@ import {
   environmentPresentations,
   updateBearerConnection,
 } from "../../state/environments.ts";
+import { hasSupabasePublicConfig } from "../../cloud/supabaseClient.ts";
+import { useAccountEnvironments } from "../../cloud/useAccountEnvironments.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
@@ -771,10 +774,18 @@ export function CloudEnvironmentRows(props: {
   const available = useAtomValue(availableRelayEnvironmentsAtom);
   const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
   const signedIn = account !== null;
+  const accountEnvironments = useAccountEnvironments(signedIn && hasSupabasePublicConfig());
   if (!signedIn && props.connected.length === 0) return null;
-  const shown = signedIn ? available : [];
-  const discoveryError = signedIn ? Option.getOrNull(discovery.error) : null;
-  const hasRows = props.connected.length > 0 || shown.length > 0;
+  const shown = signedIn && !hasSupabasePublicConfig() ? available : [];
+  const discoveryError =
+    signedIn && !hasSupabasePublicConfig() ? Option.getOrNull(discovery.error) : null;
+  const connectedIds = new Set(props.connected.map((entry) => entry.entry.target.environmentId));
+  const accountShown = signedIn
+    ? accountEnvironments.environments.filter(
+        (environment) => !connectedIds.has(environment.environmentId as EnvironmentId),
+      )
+    : [];
+  const hasRows = props.connected.length > 0 || shown.length > 0 || accountShown.length > 0;
   const showHeader = props.showHeader ?? true;
   return (
     <View layout={{ gap: 12, paddingTop: showHeader ? 20 : 0 }}>
@@ -798,8 +809,35 @@ export function CloudEnvironmentRows(props: {
           {shown.map((entry) => (
             <AvailableCloudRow key={entry.environment.environmentId} entry={entry} />
           ))}
+          {accountShown.map((environment) => (
+            <View
+              key={environment.environmentId}
+              layout={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 12,
+                paddingLeft: 16,
+                paddingRight: 16,
+                paddingTop: 12,
+                paddingBottom: 12,
+              }}
+            >
+              <Text fontSize={16} color={theme.foreground} layout={{ flex: 1 }}>
+                {environment.label ?? environment.environmentId}
+              </Text>
+              <Pressable
+                onPress={() => {
+                  void connectAccountEnvironment(environment);
+                }}
+              >
+                <Text fontSize={14} color={theme.primary}>
+                  {m(msg("Connect"))}
+                </Text>
+              </Pressable>
+            </View>
+          ))}
         </Card>
-      ) : discovery.refreshing ? (
+      ) : discovery.refreshing || accountEnvironments.loading ? (
         <Card padding={24}>
           <Text fontSize={14} color={theme.secondary} layout={{ alignSelf: "center" }}>
             {m(msg("Loading linked cloud environments."))}
@@ -812,31 +850,6 @@ export function CloudEnvironmentRows(props: {
           </Text>
         </Card>
       )}
-      {discoveryError !== null && !discovery.refreshing ? (
-        <Card padding={20}>
-          <Text fontSize={16} fontWeight="bold" color={theme.foreground}>
-            {m(msg`Could not load ${{ product: "T9 Connect" }} environments`)}
-          </Text>
-          <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
-            {errorDisplayMessage(discoveryError, m) ?? discoveryError.message}
-          </Text>
-          {discoveryError.traceId ? (
-            <PillButton
-              icon="doc.on.doc"
-              title={m(msg("Copy trace ID"))}
-              tone="secondary"
-              onPress={() => copyText(discoveryError.traceId!)}
-            />
-          ) : null}
-          <PillButton
-            title={m(msg("Try again"))}
-            tone="secondary"
-            onPress={() =>
-              void runAtomCommand(appAtomRegistry, relayEnvironmentDiscovery.refresh, undefined)
-            }
-          />
-        </Card>
-      ) : null}
     </View>
   );
 }

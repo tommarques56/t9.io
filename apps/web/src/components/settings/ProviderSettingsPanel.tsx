@@ -37,6 +37,7 @@ import {
   getBackgroundActivityPresetSettings,
   resolveServerBackgroundActivitySettings,
 } from "@t9.io/shared/backgroundActivitySettings";
+import { isOpenHarness, isSubscriptionHarness } from "@t9.io/shared/localModelApis";
 import * as Arr from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Result from "effect/Result";
@@ -653,14 +654,7 @@ export function EnvironmentProviderSettings({
     },
   );
 
-  const visibleProviderSettings = PROVIDER_SETTINGS.filter(
-    (providerSettings) =>
-      providerSettings.provider !== "cursor" ||
-      serverProviders.some(
-        (provider) =>
-          provider.instanceId === defaultInstanceIdForDriver(ProviderDriverKind.make("cursor")),
-      ),
-  );
+  const visibleProviderSettings = PROVIDER_SETTINGS;
   const resolvedBackgroundActivity = resolveServerBackgroundActivitySettings(settings);
   const providerHealthPreset = getBackgroundActivityPresetSettings(
     resolvedBackgroundActivity.profile,
@@ -785,8 +779,8 @@ export function EnvironmentProviderSettings({
     if (
       hasDefaultSlot &&
       !slotTakenByOtherDriver &&
-      (driver === "codex" ||
-        driver === "claudeAgent" ||
+      (isSubscriptionHarness(driver) ||
+        isOpenHarness(driver) ||
         isDirty ||
         resolveProviderInstanceEnabled(explicitInstance ?? { driver }) ||
         defaultInstanceId === targetInstanceId)
@@ -800,7 +794,7 @@ export function EnvironmentProviderSettings({
       });
     }
     for (const [id, instance] of instancesByDriver.get(providerSettings.provider) ?? []) {
-      if (id === defaultInstanceId) continue;
+      if (id === defaultInstanceId || instance.displayName?.startsWith("ChatGPT")) continue;
       rows.push({
         instanceId: id,
         explicitInstance: instance,
@@ -812,6 +806,7 @@ export function EnvironmentProviderSettings({
   for (const [driver, list] of instancesByDriver) {
     if (visibleDriverKinds.has(driver)) continue;
     for (const [id, instance] of list) {
+      if (instance.displayName?.startsWith("ChatGPT")) continue;
       rows.push({
         instanceId: id,
         explicitInstance: instance,

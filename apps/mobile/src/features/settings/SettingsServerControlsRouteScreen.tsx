@@ -28,6 +28,7 @@ import {
   withManagedRuntimeModeLimits,
 } from "../threads/thread-settings-options";
 import { SettingsScreen } from "./components/SettingsScreen";
+import { ConnectEnvironmentPrompt } from "./components/ConnectEnvironmentPrompt";
 import { useSettingsEnvironmentMenu } from "./components/SettingsEnvironmentFilterHeader";
 import { BranchNamingSettings } from "./components/BranchNamingSettings";
 import { DatabaseStorageNotice } from "./components/DatabaseStorageNotice";
@@ -318,11 +319,15 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
       >
         {!hasConnectedSelection || reference === null ? (
-          <Text className="px-2 text-base text-foreground-muted">
-            {projectSelected
-              ? gt`Select a project with a checkout on a connected environment.`
-              : gt`Use the filter above to select a connected environment.`}
-          </Text>
+          projectSelected ? (
+            <Text className="px-2 text-base text-foreground-muted">
+              {gt`Select a project with a checkout on a connected environment.`}
+            </Text>
+          ) : (
+            <ConnectEnvironmentPrompt
+              detail={gt`Connect an environment to change its settings.`}
+            />
+          )
         ) : (
           <>
             <ManagedPolicyNotice targets={targets} />

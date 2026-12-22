@@ -45,7 +45,10 @@ import { waitForQuerySettled } from "../../state/waitForQuerySettled";
 import { CommandBlock } from "../CommandBlock";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { ProviderAuthCredentialsForm } from "../settings/ProviderAuthenticationSection";
-import { readProviderAuthCallbackMode } from "../settings/providerSignInRouting";
+import {
+  currentProviderAuthReturnUrl,
+  readProviderAuthCallbackMode,
+} from "../settings/providerSignInRouting";
 import { Button, InlineButton } from "../ui/button";
 import { Input } from "../ui/input";
 
@@ -381,6 +384,7 @@ export function useWelcomeSetup({
       input: {
         instanceId,
         callbackMode: readProviderAuthCallbackMode(environmentId),
+        returnUrl: currentProviderAuthReturnUrl(environmentId, instanceId),
         ...(methodId ? { methodId } : {}),
       },
     });

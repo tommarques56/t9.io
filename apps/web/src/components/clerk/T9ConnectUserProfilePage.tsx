@@ -16,6 +16,8 @@ import {
   useManagedTunnelUsage,
 } from "../../cloud/managedRelayState";
 import { relayFailureReason } from "../../cloud/relayFailureReason";
+import { hasSupabasePublicConfig } from "../../cloud/supabaseClient";
+import { useAccountEnvironments } from "../../cloud/useAccountEnvironments";
 import { relayEnvironmentDiscovery } from "../../state/relay";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { T9ConnectHostRequests } from "../cloud/HostRequests";
@@ -187,6 +189,7 @@ function T9ConnectTunnelUsage() {
 export function T9ConnectUserProfilePage() {
   const m = useMessages();
   const environmentsState = useManagedRelayEnvironments();
+  const accountEnvironments = useAccountEnvironments();
   const gt = useGT();
   const deregisterEnvironment = useAtomCommand(deregisterManagedRelayEnvironmentCommand, {
     reportFailure: false,
@@ -298,16 +301,42 @@ export function T9ConnectUserProfilePage() {
       <div>
         <T9ConnectHostRequests />
         <T9ConnectTunnelUsage />
-        {environmentsState.error ? (
-          <div className="mb-4 border-t border-destructive/35 py-3 text-xs" role="alert">
-            <p className="font-medium text-destructive-foreground">
-              <T>Could not load T9 Connect environments</T>
+        {hasSupabasePublicConfig() ? (
+          accountEnvironments.error ? null : accountEnvironments.loading ? (
+            <p className="border-t py-4 text-xs text-muted-foreground" role="status">
+              <T>Loading environments…</T>
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">{environmentsState.error}</p>
-          </div>
+          ) : accountEnvironments.environments.length > 0 ? (
+            <ul className="border-t">
+              {accountEnvironments.environments.map((environment) => (
+                <li key={environment.environmentId} className="border-b py-3 text-sm">
+                  {environment.label ?? environment.environmentId}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="border-t">
+              <Empty size="compact">
+                <EmptyMedia variant="icon">
+                  <ServerIcon />
+                </EmptyMedia>
+                <EmptyHeader>
+                  <EmptyTitle>
+                    <T>No T9 Connect environments</T>
+                  </EmptyTitle>
+                  <EmptyDescription>
+                    <T>
+                      Link an environment from its local Settings to make it available through T9
+                      Connect.
+                    </T>
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            </div>
+          )
         ) : null}
 
-        {isInitialLoad ? (
+        {hasSupabasePublicConfig() ? null : isInitialLoad ? (
           <p className="border-t py-4 text-xs text-muted-foreground" role="status">
             <T>Loading environments…</T>
           </p>
@@ -326,7 +355,7 @@ export function T9ConnectUserProfilePage() {
               />
             ))}
           </ul>
-        ) : environmentsState.error ? null : (
+        ) : hasSupabasePublicConfig() || environmentsState.error ? null : (
           <div className="border-t">
             <Empty size="compact">
               <EmptyMedia variant="icon">

@@ -16,20 +16,18 @@ import { Modal, Pressable, ScrollView, View } from "react-native";
 import { Button } from "../../components/ui/Button";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/ui/AppText";
 import { confirm, prompt } from "../../components/ui/Dialog";
-import {
-  hasSupabasePublicConfig,
-  signInWithPassword,
-  signOutAccount,
-  signUpWithPassword,
-} from "../../cloud/supabaseClient";
+import { ListSection } from "../../components/ui/ListSection";
+import { ListRowLayout } from "../../components/ui/ListRowLayout";
+import { Menu } from "../../components/ui/Menu";
+import { SymbolView } from "../../components/ui/AppSymbol";
+import { HomeDropdown } from "./HomeDropdown";
 import { useAccountSession } from "../../hooks/useAccountSession";
 import { projectEnvironment } from "../../state/projects";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { browseHomeFolders } from "./browseHomeFolders";
 import { createHomeProject } from "./createHomeProject";
 import { importCloudProjectFile } from "./importCloudProjectFile";
-import { AccountServicesPanel } from "./AccountServicesPanel";
-import { OfflineProjectPanel } from "./OfflineProjectPanel";
+import { openAccount } from "../layout/account-presentation";
 
 const WHERE_VALUES: ReadonlyArray<NewProjectWhere> = [
   "local",
@@ -44,22 +42,21 @@ export function ProjectHomeManager(props: {
   readonly projects: ReadonlyArray<EnvironmentProject>;
   readonly machines: ReadonlyArray<{ id: string; label: string }>;
   readonly onOpenProject: (project: EnvironmentProject) => void;
+  readonly compact?: boolean;
 }) {
   const gt = useGT();
   const account = useAccountSession();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [authOpen, setAuthOpen] = useState(false);
   const [wizard, setWizard] = useState<NewProjectWizardState>(DEFAULT_NEW_PROJECT_WIZARD);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [authMode, setAuthMode] = useState<"sign-in" | "sign-up">("sign-in");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [browsePath, setBrowsePath] = useState("~/");
   const [entries, setEntries] = useState<ReadonlyArray<{ name: string; fullPath: string }>>([]);
-  const visible = homeProjects(props.projects, account.signedIn, { includeArchived: true });
+  const visible = homeProjects(props.projects, account.signedIn, { includeArchived: false });
   const fields = useMemo(() => nextNewProjectFields(wizard.where), [wizard.where]);
   const cloudEnvironmentId = (props.machines[0]?.id as EnvironmentId | undefined) ?? null;
 
+  // oxlint-disable-next-line t9io/no-unreasoned-state-sync -- folder listings come from the selected machine while the new-project wizard is open
   useEffect(() => {
     if (!dialogOpen || wizard.createNewFolder || fields.needsGithub) return;
     let cancelled = false;
@@ -126,185 +123,223 @@ export function ProjectHomeManager(props: {
     );
   };
 
+  const openWizard = () => {
+    setWizard({
+      ...DEFAULT_NEW_PROJECT_WIZARD,
+      environmentId: props.machines[0]?.id ?? null,
+    });
+    setBrowsePath("~/");
+    setEntries([]);
+    setError(null);
+    setDialogOpen(true);
+  };
+
   return (
-    <View className="mx-4 mb-3 rounded-xl bg-card px-4 py-3">
-      <View className="mb-2 flex-row items-center justify-between">
-        <Text className="text-base font-t9-medium text-foreground">{gt`Projects`}</Text>
+    <View className="mx-4 mb-3">
+      {notice === null || !props.compact ? null : (
+        <Text className="mb-2 text-sm text-foreground">{notice}</Text>
+      )}
+      {props.compact ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={gt`New project`}
-          onPress={() => {
-            setWizard({
-              ...DEFAULT_NEW_PROJECT_WIZARD,
-              environmentId: props.machines[0]?.id ?? null,
-            });
-            setBrowsePath("~/");
-            setEntries([]);
-            setError(null);
-            setDialogOpen(true);
-          }}
+          onPress={openWizard}
+          className="rounded-xl bg-grouped-card px-4 py-3"
         >
-          <Text className="text-sm font-t9-medium text-foreground">{gt`New project`}</Text>
-        </Pressable>
-      </View>
-      {account.signedIn ? (
-        <Pressable onPress={() => void signOutAccount().then(account.refresh)}>
-          <Text className="mb-2 text-sm text-foreground-muted">
-            {account.email ?? gt`Signed in`} · {gt`Sign out`}
-          </Text>
+          <Text className="text-base font-t9-medium text-foreground">{gt`New project`}</Text>
         </Pressable>
       ) : (
-        <Pressable onPress={() => setAuthOpen(true)}>
-          <Text className="mb-2 text-sm text-foreground-muted">
-            {gt`Open a folder on a joined machine. Sign in for cloud projects.`}
-          </Text>
-        </Pressable>
-      )}
-      <AccountServicesPanel environmentId={cloudEnvironmentId} />
-      {visible[0] ? <OfflineProjectPanel projectId={visible[0].id} /> : null}
-      {visible.map((project) => (
-        <View
-          key={`${project.environmentId}:${project.id}`}
-          className="border-t border-border py-2"
+        <ListSection
+          title={gt`Projects`}
+          trailing={
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={gt`New project`}
+              onPress={openWizard}
+            >
+              <Text className="text-sm font-t9-medium text-foreground">{gt`New project`}</Text>
+            </Pressable>
+          }
         >
-          <Pressable
-            onPress={() => {
-              if (!account.signedIn && projectStorageOf(project) !== "local") {
-                setAuthOpen(true);
-                return;
-              }
-              props.onOpenProject(project);
-            }}
-          >
-            <Text className="text-sm font-t9-medium text-foreground">{project.title}</Text>
-            <Text className="text-xs text-foreground-muted">
-              {projectStorageOf(project)} · {project.workspaceRoot}
-            </Text>
-          </Pressable>
-          <View className="mt-2 flex-row flex-wrap gap-2">
-            <Button
-              label={project.pinnedAt != null ? gt`Unpin` : gt`Pin`}
-              onPress={() => void updateProject(project, { pinned: project.pinnedAt == null })}
-            />
-            <Button
-              label={gt`Rename`}
-              onPress={() =>
-                void prompt({
-                  title: gt`Rename project`,
-                  initialValue: project.title,
-                  confirmText: gt`Rename`,
-                  onConfirm: (value) => {
-                    const title = value.trim();
-                    if (title) void updateProject(project, { title });
-                  },
-                })
-              }
-            />
-            <Button
-              label={project.archivedAt != null ? gt`Unarchive` : gt`Archive`}
-              onPress={() => void updateProject(project, { archived: project.archivedAt == null })}
-            />
-            <Button
-              label={gt`Delete`}
-              onPress={() =>
-                void confirm({
-                  title: gt`Delete this project?`,
-                  confirmText: gt`Delete`,
-                  destructive: true,
-                  onConfirm: () => {
-                    void runAtomCommand(
-                      appAtomRegistry,
-                      projectEnvironment.delete,
-                      {
-                        environmentId: project.environmentId,
-                        input: { projectId: project.id, force: true },
-                      },
-                      { label: "Delete project", reportFailure: true },
-                    );
-                  },
-                })
-              }
-            />
-            {projectStorageOf(project) === "cloud" && account.signedIn ? (
-              <Button
-                label={gt`Import files`}
-                onPress={() => void importCloudProjectFile(project)}
-              />
-            ) : null}
-          </View>
-        </View>
-      ))}
+          {notice === null ? null : (
+            <View className="px-4 py-3">
+              <Text className="text-sm text-foreground">{notice}</Text>
+            </View>
+          )}
+          {visible.length === 0 ? (
+            <View className="px-4 py-4">
+              <Text className="text-sm text-foreground-muted">{gt`No projects yet`}</Text>
+            </View>
+          ) : (
+            visible.map((project) => (
+              <View
+                key={`${project.environmentId}:${project.id}`}
+                className="flex-row items-center bg-grouped-card"
+              >
+                <Pressable
+                  className="min-w-0 flex-1"
+                  onPress={() => {
+                    if (!account.signedIn && projectStorageOf(project) !== "local") {
+                      openAccount();
+                      return;
+                    }
+                    props.onOpenProject(project);
+                  }}
+                >
+                  <ListRowLayout icon="folder" label={project.title} />
+                </Pressable>
+                <Menu
+                  accessible
+                  accessibilityRole="button"
+                  accessibilityLabel={gt`Project actions`}
+                  actions={[
+                    { id: "pin", title: project.pinnedAt != null ? gt`Unpin` : gt`Pin` },
+                    { id: "rename", title: gt`Rename` },
+                    {
+                      id: "archive",
+                      title: project.archivedAt != null ? gt`Unarchive` : gt`Archive`,
+                    },
+                    ...(projectStorageOf(project) === "cloud" && account.signedIn
+                      ? [{ id: "import", title: gt`Import files` }]
+                      : []),
+                    { id: "delete", title: gt`Delete`, attributes: { destructive: true } },
+                  ]}
+                  onPressAction={({ nativeEvent }) => {
+                    const id = nativeEvent.event;
+                    if (id === "pin") {
+                      void updateProject(project, { pinned: project.pinnedAt == null });
+                      return;
+                    }
+                    if (id === "rename") {
+                      void prompt({
+                        title: gt`Rename project`,
+                        initialValue: project.title,
+                        confirmText: gt`Rename`,
+                        onConfirm: (value) => {
+                          const title = value.trim();
+                          if (title) void updateProject(project, { title });
+                        },
+                      });
+                      return;
+                    }
+                    if (id === "archive") {
+                      void updateProject(project, { archived: project.archivedAt == null });
+                      return;
+                    }
+                    if (id === "import") {
+                      void importCloudProjectFile(project);
+                      return;
+                    }
+                    if (id === "delete") {
+                      void confirm({
+                        title: gt`Delete this project?`,
+                        confirmText: gt`Delete`,
+                        destructive: true,
+                        onConfirm: () => {
+                          void runAtomCommand(
+                            appAtomRegistry,
+                            projectEnvironment.delete,
+                            {
+                              environmentId: project.environmentId,
+                              input: { projectId: project.id, force: true },
+                            },
+                            { label: "Delete project", reportFailure: true },
+                          );
+                        },
+                      });
+                    }
+                  }}
+                >
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={gt`Project actions`}
+                    className="size-11 items-center justify-center"
+                  >
+                    <SymbolView name="ellipsis" size={18} tintColorClassName="accent-icon-muted" />
+                  </Pressable>
+                </Menu>
+              </View>
+            ))
+          )}
+        </ListSection>
+      )}
 
       <Modal visible={dialogOpen} animationType="slide" onRequestClose={() => setDialogOpen(false)}>
         <ScrollView className="flex-1 bg-screen px-4 pt-12">
           <Text className="mb-3 text-lg font-t9-medium text-foreground">{gt`New project`}</Text>
           <Text className="mb-1 text-sm text-foreground">{gt`Where to work`}</Text>
-          {WHERE_VALUES.map((where) => (
-            <Pressable
-              key={where}
-              className="py-2"
-              onPress={() => {
-                setBrowsePath(where === "local" || where === "cloud" ? "~/" : "root");
-                setEntries([]);
-                setWizard((current) => ({
-                  ...current,
-                  where,
-                  folderPath:
-                    where === "google-drive" || where === "icloud" || where === "dropbox"
-                      ? "root"
-                      : "",
-                }));
-              }}
-            >
-              <Text
-                className={wizard.where === where ? "text-foreground" : "text-foreground-muted"}
-              >
-                {whereLabel(where)}
-              </Text>
-            </Pressable>
-          ))}
+          <HomeDropdown
+            label={whereLabel(wizard.where)}
+            accessibilityLabel={gt`Where to work`}
+            actions={WHERE_VALUES.map((where) => ({
+              id: where,
+              title: whereLabel(where),
+              selected: wizard.where === where,
+            }))}
+            onSelect={(id) => {
+              const where = WHERE_VALUES.find((value) => value === id);
+              if (!where) return;
+              setBrowsePath(where === "local" || where === "cloud" ? "~/" : "root");
+              setEntries([]);
+              setWizard((current) => ({
+                ...current,
+                where,
+                folderPath:
+                  where === "google-drive" || where === "icloud" || where === "dropbox"
+                    ? "root"
+                    : "",
+              }));
+            }}
+          />
           {fields.needsAccount && !account.signedIn ? (
-            <Button
-              label={gt`Sign in to use this cloud service`}
-              onPress={() => setAuthOpen(true)}
-            />
+            <Button label={gt`Sign in to use this cloud service`} onPress={() => openAccount()} />
           ) : null}
-          {fields.needsMachine
-            ? props.machines.map((machine) => (
-                <Pressable
-                  key={machine.id}
-                  className="py-2"
-                  onPress={() =>
-                    setWizard((current) => ({ ...current, environmentId: machine.id }))
-                  }
-                >
-                  <Text
-                    className={
-                      wizard.environmentId === machine.id
-                        ? "text-foreground"
-                        : "text-foreground-muted"
-                    }
-                  >
-                    {machine.label}
-                  </Text>
-                </Pressable>
-              ))
-            : null}
+          {fields.needsMachine ? (
+            <View className="mt-3">
+              <Text className="mb-1 text-sm text-foreground">{gt`Machine`}</Text>
+              <HomeDropdown
+                label={
+                  props.machines.find((machine) => machine.id === wizard.environmentId)?.label ??
+                  gt`Choose a machine`
+                }
+                accessibilityLabel={gt`Machine`}
+                actions={props.machines.map((machine) => ({
+                  id: machine.id,
+                  title: machine.label,
+                  selected: wizard.environmentId === machine.id,
+                }))}
+                onSelect={(id) => setWizard((current) => ({ ...current, environmentId: id }))}
+              />
+            </View>
+          ) : null}
           {fields.needsFolder ? (
             <>
-              <Pressable
-                className="py-2"
-                onPress={() =>
-                  setWizard((current) => ({
-                    ...current,
-                    createNewFolder: !current.createNewFolder,
-                  }))
-                }
-              >
-                <Text className="text-sm text-foreground">
-                  {wizard.createNewFolder ? gt`Create a new folder` : gt`Use an existing folder`}
-                </Text>
-              </Pressable>
+              <View className="mt-3">
+                <HomeDropdown
+                  label={
+                    wizard.createNewFolder ? gt`Create a new folder` : gt`Use an existing folder`
+                  }
+                  accessibilityLabel={gt`Folder`}
+                  actions={[
+                    {
+                      id: "existing",
+                      title: gt`Use an existing folder`,
+                      selected: !wizard.createNewFolder,
+                    },
+                    {
+                      id: "new",
+                      title: gt`Create a new folder`,
+                      selected: wizard.createNewFolder,
+                    },
+                  ]}
+                  onSelect={(id) =>
+                    setWizard((current) => ({
+                      ...current,
+                      createNewFolder: id === "new",
+                    }))
+                  }
+                />
+              </View>
               {wizard.createNewFolder ? (
                 <TextInput
                   value={wizard.newFolderName}
@@ -361,6 +396,10 @@ export function ProjectHomeManager(props: {
                   .then((ref) => {
                     setDialogOpen(false);
                     if (ref === null) return;
+                    if ("queuedGithub" in ref) {
+                      setNotice(gt`Your computer will clone this GitHub repository.`);
+                      return;
+                    }
                     const project = props.projects.find(
                       (candidate) =>
                         candidate.environmentId === ref.environmentId &&
@@ -377,45 +416,6 @@ export function ProjectHomeManager(props: {
             />
           </View>
         </ScrollView>
-      </Modal>
-
-      <Modal visible={authOpen} animationType="slide" onRequestClose={() => setAuthOpen(false)}>
-        <View className="flex-1 bg-screen px-4 pt-12">
-          <Text className="mb-3 text-lg font-t9-medium text-foreground">{gt`Sign in`}</Text>
-          {hasSupabasePublicConfig() ? (
-            <>
-              <TextInput value={email} onChangeText={setEmail} placeholder={gt`Email`} />
-              <TextInput
-                value={password}
-                onChangeText={setPassword}
-                placeholder={gt`Password`}
-                secureTextEntry
-              />
-              <Button
-                label={authMode === "sign-in" ? gt`Sign in` : gt`Create account`}
-                onPress={() => {
-                  const action = authMode === "sign-in" ? signInWithPassword : signUpWithPassword;
-                  void action(email, password).then((result) => {
-                    if (result.error) setError(result.error.message);
-                    else {
-                      account.refresh();
-                      setAuthOpen(false);
-                    }
-                  });
-                }}
-              />
-              <Button
-                label={authMode === "sign-in" ? gt`Need an account?` : gt`Have an account?`}
-                onPress={() => setAuthMode(authMode === "sign-in" ? "sign-up" : "sign-in")}
-              />
-            </>
-          ) : (
-            <Text className="text-sm text-foreground-muted">
-              {gt`Account login is not configured on this build. Local use still works as a guest.`}
-            </Text>
-          )}
-          <Button label={gt`Cancel`} onPress={() => setAuthOpen(false)} />
-        </View>
       </Modal>
     </View>
   );

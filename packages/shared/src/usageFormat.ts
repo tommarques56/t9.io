@@ -90,8 +90,22 @@ export function usageSourceMessages(
   return [...messages];
 }
 
+function usdFractionDigits(value: number): number {
+  const abs = Math.abs(value);
+  if (abs === 0 || abs >= 0.01) return 2;
+  if (abs >= 0.0001) return 4;
+  return 6;
+}
+
 export function formatUsd(value: number, locale?: string): string {
-  return numberFormatter(formatLocale(locale), true).format(value);
+  const digits = usdFractionDigits(value);
+  if (digits === 2) return numberFormatter(formatLocale(locale), true).format(value);
+  return new Intl.NumberFormat(formatLocale(locale), {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value);
 }
 
 export function formatCount(value: number, locale?: string): string {

@@ -1881,6 +1881,19 @@ const make = Effect.gen(function* () {
         message: repositoryReadError(project.repository, viewerErrorFor(project)),
       }));
     if (readable.length === 0) {
+      const projectScoped =
+        input.projectId !== undefined ||
+        (input.projectIds !== undefined && input.projectIds.length > 0);
+      if (projectScoped) {
+        return {
+          viewers: viewers as PullRequestListResult["viewers"],
+          providers,
+          entries: [],
+          errors: unreadable,
+          truncated: false,
+          nextCursors: {},
+        };
+      }
       const githubHost = projects.find(
         (project) =>
           project.host === "github.com" && project.api.listChangeRequestsAcross !== undefined,

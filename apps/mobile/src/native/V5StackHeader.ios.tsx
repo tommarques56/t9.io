@@ -3,14 +3,14 @@ import type {
   NativeStackHeaderItemMenu,
 } from "@react-navigation/native-stack";
 import { useGT } from "gt-react-native";
-import { isValidElement, useEffect, useRef } from "react";
+import { isValidElement, useEffect, useRef, type ReactNode } from "react";
 import { StyleSheet } from "react-native";
 import { KeyboardController, useKeyboardState } from "react-native-keyboard-controller";
 import { isDuoDevice } from "../lib/device-type";
 import { useMobileNavigationTheme } from "../lib/useMobileNavigationTheme";
 import { useDeviceType, useNativeLayoutMetrics } from "./native-layout-metrics";
 import type { ScreenOptions } from "./StackHeader";
-import { HeaderItemsWidthContext } from "./header-items-width";
+import { HeaderItemsWidthContext, headerReservedTitleWidth } from "./header-items-width";
 import {
   SearchBar,
   Stack,
@@ -24,9 +24,6 @@ import {
   type HeaderBarButtonSearchBarPlacementItem,
 } from "react-native-screens";
 
-// UIKit's bar margins, and the width of a glass bar button.
-const BAR_MARGINS = 32;
-const BAR_BUTTON_WIDTH = 44;
 
 type HeaderItem = NonNullable<NonNullable<StackHeaderConfigProps["ios"]>["leadingItems"]>[number];
 type ToolbarItem =
@@ -159,6 +156,15 @@ export function V5StackHeader(props: {
   /** UIKit morphs search items that share an identifier between bars as columns change. */
   readonly searchIdentifier?: string;
 }) {
+  return <V5StackHeaderBody {...props} />;
+}
+
+function V5StackHeaderBody(props: {
+  readonly options: Options;
+  readonly canGoBack: boolean;
+  readonly column?: "primary" | "detail";
+  readonly searchIdentifier?: string;
+}) {
   const { options } = props;
   const gt = useGT();
   const theme = useMobileNavigationTheme();
@@ -272,10 +278,6 @@ export function V5StackHeader(props: {
   if (!options.unstable_headerRightItems && isValidElement(right))
     trailing.push({ type: "item", id: "custom-right", render: () => right });
   const title = typeof options.headerTitle === "string" ? options.headerTitle : options.title;
-  const titleElement =
-    typeof options.headerTitle === "function"
-      ? options.headerTitle({ children: title ?? "", tintColor: options.headerTintColor })
-      : undefined;
   const searchOptions = options.headerSearchBarOptions;
   const autofocusRef = searchOptions?.ref ?? searchRef;
   // iOS ignores the native autoFocus prop, and SearchBar's imperative handle changes every
@@ -287,23 +289,25 @@ export function V5StackHeader(props: {
     return () => cancelAnimationFrame(frame);
   }, [searchOptions?.autoFocus, autofocusRef]);
   const searchButton = !bottomSearch && searchOptions?.placement === "integratedButton";
+  const leadingCount = leading.filter(
+    (item) => item.type !== "spacer" && item.id !== "dismiss-keyboard",
+  ).length;
+  const trailingCount = trailing.filter(
+    (item) => item.type !== "spacer" && item.id !== "dismiss-keyboard",
+  ).length;
+  const spacerWidth = [...leading, ...trailing].reduce(
+    (width, item) => width + (item.type === "spacer" && item.sizing === "fixed" ? item.width : 0),
+    0,
+  );
   const itemsWidth =
-    BAR_MARGINS +
-    (props.canGoBack && options.headerBackVisible !== false ? BAR_BUTTON_WIDTH : 0) +
-    (searchButton ? BAR_BUTTON_WIDTH : 0) +
-    [...leading, ...trailing].reduce(
-      (width, item) =>
-        width +
-        (item.type === "spacer"
-          ? item.sizing === "fixed"
-            ? item.width
-            : 0
-          : // The keyboard dismiss rides the vertical bar, not beside the title.
-            item.id === "dismiss-keyboard"
-            ? 0
-            : BAR_BUTTON_WIDTH),
-      0,
-    );
+    headerReservedTitleWidth({
+      canGoBack: props.canGoBack && options.headerBackVisible !== false,
+      searchButton,
+      leadingCount,
+      trailingCount,
+      // This header is iOS-only; extra width is safe on older bars and needed for glass capsules.
+      liquidGlass: true,
+    }) + spacerWidth;
   const titleStyle = StyleSheet.flatten(options.headerTitleStyle);
   const headerStyle = StyleSheet.flatten(options.headerStyle);
   const appearance = {
@@ -321,63 +325,83 @@ export function V5StackHeader(props: {
   };
   return (
     <HeaderItemsWidthContext value={itemsWidth}>
-      <Stack.HeaderConfig
-        hidden={options.headerShown === false}
-        transparent={options.headerTransparent}
-        title={title}
-        subtitle={options.unstable_headerSubtitle ?? options.headerSubtitle}
-        backButtonHidden={options.headerBackVisible === false}
-        ios={{
-          titleMenu: options.headerTitleMenu,
-          navigationItemStyle: options.unstable_navigationItemStyle,
-          // Opt-ins apply only where the Duo is short: folded, or held landscape. The Duo
-          // resolves `automatic` to minimize on scroll, so the tall unfolded display opts out.
-          minimizationBehavior: !isDuoDevice(deviceType)
-            ? undefined
-            : options.headerMinimizationDisabled ||
-                (deviceType === "duo-unfolded" &&
-                  nativeMetrics &&
-                  nativeMetrics.height > nativeMetrics.width)
-              ? "never"
-              : options.unstable_headerMinimizationBehavior,
-          tintColor: options.headerTintColor,
-          searchBar:
-            mailSearch || searchOptions ? (
-              <SearchBar
-                {...searchOptions}
-                ref={searchOptions?.ref ?? searchRef}
-                hideNavigationBar={false}
-                hideWhenScrolling={false}
-                allowToolbarIntegration={searchOptions?.allowToolbarIntegration ?? true}
-                placement={bottomSearch ? "integrated" : (searchOptions?.placement ?? "automatic")}
-                placeholder={
-                  mailSearch?.placeholder ??
-                  searchOptions?.placeholder ??
-                  gt({ context: "search field placeholder" })`Search`
-                }
-                onFocus={(event) => {
-                  searchOptions?.onFocus?.(event);
-                }}
-                onChangeText={(event) => {
-                  mailSearch?.onSearchTextChange?.(event.nativeEvent.text);
-                  searchOptions?.onChangeText?.(event);
-                }}
-              />
-            ) : undefined,
-          toolbarItems: bottom,
-          leadingItems: leading,
-          trailingItems: trailing,
-          titleItem: isValidElement(titleElement)
-            ? { id: "title", render: () => titleElement }
-            : undefined,
-          largeTitleEnabled: options.headerLargeTitle,
-          backButtonDisplayMode: options.headerBackButtonDisplayMode ?? "minimal",
-          backButtonMenuEnabled: options.headerBackButtonMenuEnabled ?? true,
-          backButtonTitle: options.headerBackTitle,
-          standardAppearance: appearance,
-          scrollEdgeAppearance: appearance,
-        }}
-      />
+      <HeaderTitleResolver options={options} title={title}>
+        {(titleElement) => (
+          <Stack.HeaderConfig
+            hidden={options.headerShown === false}
+            transparent={options.headerTransparent}
+            title={title}
+            subtitle={options.unstable_headerSubtitle ?? options.headerSubtitle}
+            backButtonHidden={options.headerBackVisible === false}
+            ios={{
+              titleMenu: options.headerTitleMenu,
+              navigationItemStyle: options.unstable_navigationItemStyle,
+              // Opt-ins apply only where the Duo is short: folded, or held landscape. The Duo
+              // resolves `automatic` to minimize on scroll, so the tall unfolded display opts out.
+              minimizationBehavior: !isDuoDevice(deviceType)
+                ? undefined
+                : options.headerMinimizationDisabled ||
+                    (deviceType === "duo-unfolded" &&
+                      nativeMetrics &&
+                      nativeMetrics.height > nativeMetrics.width)
+                  ? "never"
+                  : options.unstable_headerMinimizationBehavior,
+              tintColor: options.headerTintColor,
+              searchBar:
+                mailSearch || searchOptions ? (
+                  <SearchBar
+                    {...searchOptions}
+                    ref={searchOptions?.ref ?? searchRef}
+                    hideNavigationBar={false}
+                    hideWhenScrolling={false}
+                    allowToolbarIntegration={searchOptions?.allowToolbarIntegration ?? true}
+                    placement={bottomSearch ? "integrated" : (searchOptions?.placement ?? "automatic")}
+                    placeholder={
+                      mailSearch?.placeholder ??
+                      searchOptions?.placeholder ??
+                      gt({ context: "search field placeholder" })`Search`
+                    }
+                    onFocus={(event) => {
+                      searchOptions?.onFocus?.(event);
+                    }}
+                    onChangeText={(event) => {
+                      mailSearch?.onSearchTextChange?.(event.nativeEvent.text);
+                      searchOptions?.onChangeText?.(event);
+                    }}
+                  />
+                ) : undefined,
+              toolbarItems: bottom,
+              leadingItems: leading,
+              trailingItems: trailing,
+              titleItem: isValidElement(titleElement)
+                ? { id: "title", render: () => titleElement }
+                : undefined,
+              largeTitleEnabled: options.headerLargeTitle,
+              backButtonDisplayMode: options.headerBackButtonDisplayMode ?? "minimal",
+              backButtonMenuEnabled: options.headerBackButtonMenuEnabled ?? true,
+              backButtonTitle: options.headerBackTitle,
+              standardAppearance: appearance,
+              scrollEdgeAppearance: appearance,
+            }}
+          />
+        )}
+      </HeaderTitleResolver>
     </HeaderItemsWidthContext>
   );
+}
+
+/** Creates the custom title under HeaderItemsWidthContext so it can shrink beside the buttons. */
+function HeaderTitleResolver(props: {
+  readonly options: Options;
+  readonly title: string | undefined;
+  readonly children: (titleElement: ReactNode) => ReactNode;
+}) {
+  const titleElement =
+    typeof props.options.headerTitle === "function"
+      ? props.options.headerTitle({
+          children: props.title ?? "",
+          tintColor: props.options.headerTintColor,
+        })
+      : undefined;
+  return props.children(titleElement);
 }

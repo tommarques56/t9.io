@@ -29,6 +29,18 @@ export function readProviderAuthCallbackMode(environmentId: EnvironmentId): "ser
   return isLocalEnvironment(environmentId) ? "server" : "client";
 }
 
+/** The page that should reopen after a provider finishes signing in on the web. */
+export function currentProviderAuthReturnUrl(
+  environmentId?: EnvironmentId,
+  instanceId?: string,
+): string {
+  const returnUrl = new URL(window.location.href);
+  if (returnUrl.pathname === "/welcome" && environmentId) returnUrl.hash = `agents:${environmentId}`;
+  if (returnUrl.pathname === "/settings/providers" && instanceId)
+    returnUrl.searchParams.set("instanceId", instanceId);
+  return returnUrl.toString();
+}
+
 // A loopback server can receive the provider's callback itself, unless the
 // desktop shell offers to catch it on the client.
 export const prefersClientCallback = (local: boolean) =>

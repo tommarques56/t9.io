@@ -12,6 +12,13 @@ import { useNavigation } from "@react-navigation/native";
 import { useGT } from "gt-react-native";
 import { use, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAtomValue } from "@effect/atom-react";
+import { AsyncResult } from "effect/reactivity";
+import {
+  buildHomeProjectScopes,
+  currentProjectPullRequestRepositories,
+  resolveCurrentProjectRefs,
+} from "@t9.io/client-runtime/state/home-project-scopes";
+import { ProjectId } from "@t9.io/contracts";
 import { Keyboard, Platform, Pressable, View } from "react-native";
 import { RefreshControl } from "../../components/ui/RefreshControl";
 import { NativeScrollView } from "../../native/NativeScrollViewMarker";
@@ -25,6 +32,8 @@ import { NativePrimaryColumnContext } from "../../native/v5-workspace-context";
 import { useNativeColumnLayoutMetrics } from "../../native/native-layout-metrics";
 import { useWorkspaceState } from "../../state/workspace";
 import { useProjects } from "../../state/entities";
+import { mobilePreferencesAtom } from "../../state/preferences";
+import { useHomeListOptions } from "../home/home-list-options";
 import { environmentPresentations } from "../../state/presentation";
 import { PullRequestListRow } from "./PullRequestListRow";
 import {
@@ -151,6 +160,47 @@ export function PullRequestsScreen(
     selectDetail({ name: "PullRequest", params });
   };
   const allProjects = useProjects();
+  const preferences = useAtomValue(mobilePreferencesAtom);
+  const savedPreferences = AsyncResult.isSuccess(preferences) ? preferences.value : undefined;
+  const availableEnvironmentIds = useMemo(
+    () => new Set(environments.map((environment) => environment.environmentId)),
+    [environments],
+  );
+  const { options: homeListOptions } = useHomeListOptions(availableEnvironmentIds);
+  const projectScopes = useMemo(
+    () =>
+      buildHomeProjectScopes({
+        projects: allProjects,
+        environmentId: null,
+        projectGroupingMode: savedPreferences?.projectGroupingMode ?? "repository",
+      }),
+    [allProjects, savedPreferences?.projectGroupingMode],
+  );
+  const currentProjectRefs = useMemo(
+    () =>
+      resolveCurrentProjectRefs({
+        selectedProjectKey: homeListOptions.selectedProjectKey,
+        lastThreadProject: savedPreferences?.lastThreadProject,
+        scopes: projectScopes,
+      }),
+    [homeListOptions.selectedProjectKey, projectScopes, savedPreferences?.lastThreadProject],
+  );
+  const currentProjectKeys = useMemo(
+    () =>
+      currentProjectRefs === null
+        ? null
+        : new Set(
+            currentProjectRefs.map((project) => `${project.environmentId}:${project.projectId}`),
+          ),
+    [currentProjectRefs],
+  );
+  const currentRepositories = useMemo(
+    () =>
+      currentProjectRefs === null
+        ? null
+        : currentProjectPullRequestRepositories(allProjects, currentProjectRefs),
+    [allProjects, currentProjectRefs],
+  );
   const savedControls = listControls.controlsFor(environmentId);
   const controls = useMemo(
     () => withoutScratchProjectScope(savedControls, allProjects),
@@ -158,20 +208,28 @@ export function PullRequestsScreen(
   );
   const targets = useMemo(
     () =>
-      environments
-        .filter(
-          (environment) =>
-            configs.get(environment.environmentId) !== undefined &&
-            (environmentId === null || environment.environmentId === environmentId) &&
-            (!controls.projectEnvironmentId ||
-              environment.environmentId === controls.projectEnvironmentId),
-        )
-        .sort((left, right) => left.environmentId.localeCompare(right.environmentId))
-        .map((environment) => ({
-          environmentId: environment.environmentId,
-          input: pullRequestListInput(controls, query),
-        })),
-    [environments, environmentId, configs, controls, query],
+      currentProjectRefs === null
+        ? []
+        : environments
+            .filter(
+              (environment) =>
+                configs.get(environment.environmentId) !== undefined &&
+                (environmentId === null || environment.environmentId === environmentId) &&
+                currentProjectRefs.some(
+                  (project) => project.environmentId === environment.environmentId,
+                ),
+            )
+            .sort((left, right) => left.environmentId.localeCompare(right.environmentId))
+            .map((environment) => ({
+              environmentId: environment.environmentId,
+              input: {
+                ...pullRequestListInput(controls, query),
+                projectIds: currentProjectRefs
+                  .filter((project) => project.environmentId === environment.environmentId)
+                  .map((project) => ProjectId.make(project.projectId)),
+              },
+            })),
+    [configs, controls, currentProjectRefs, environmentId, environments, query],
   );
   const result = usePullRequestList(targets);
   const connectedTargets = targets.filter((target) =>
@@ -204,16 +262,31 @@ export function PullRequestsScreen(
   );
   const entries = useMemo(
     () =>
-      filterPullRequestList(
-        result.entries,
-        controls,
-        result.data?.viewers ?? {},
-        query,
-        result.data.localSearchHosts,
-        connectedEnvironmentIds,
-        coveredRepositories,
-      ),
-    [result.entries, controls, query, result.data, connectedEnvironmentIds, coveredRepositories],
+      currentProjectKeys === null
+        ? []
+        : filterPullRequestList(
+            result.entries,
+            controls,
+            result.data?.viewers ?? {},
+            query,
+            result.data.localSearchHosts,
+            connectedEnvironmentIds,
+            coveredRepositories,
+          ).filter(
+            (entry) =>
+              currentProjectKeys.has(`${entry.environmentId}:${entry.projectId}`) &&
+              currentRepositories?.has(entry.repository.toLowerCase()) === true,
+          ),
+    [
+      result.entries,
+      controls,
+      query,
+      result.data,
+      connectedEnvironmentIds,
+      coveredRepositories,
+      currentProjectKeys,
+      currentRepositories,
+    ],
   );
   const facets = pullRequestListFacets(result.entries);
   const [knownFacets, setKnownFacets] = useState({ environmentId, source: facets, ...facets });
@@ -435,21 +508,25 @@ export function PullRequestsScreen(
                 title={
                   result.error
                     ? gt`Couldn't load pull requests`
-                    : targets.length && connectedTargets.length === 0
-                      ? gt`Environment offline`
-                      : targets.length
-                        ? query
-                          ? gt`No results`
-                          : gt`No matching pull requests`
-                        : gt`Connect an environment`
+                    : environments.length > 0 && currentProjectRefs === null
+                      ? gt`Choose a project`
+                      : targets.length && connectedTargets.length === 0
+                        ? gt`Environment offline`
+                        : targets.length
+                          ? query
+                            ? gt`No results`
+                            : gt`No matching pull requests`
+                          : gt`Connect an environment`
                 }
                 detail={
                   result.error ??
-                  (targets.length && connectedTargets.length === 0
-                    ? gt`Reconnect to load pull requests that aren't saved on this device.`
-                    : targets.length
-                      ? gt`Pull requests from the selected environments' projects appear here.`
-                      : gt`Add an environment in Settings to browse its pull requests.`)
+                  (environments.length > 0 && currentProjectRefs === null
+                    ? gt`Open a project from Threads to see its pull requests.`
+                    : targets.length && connectedTargets.length === 0
+                      ? gt`Reconnect to load pull requests that aren't saved on this device.`
+                      : targets.length
+                        ? gt`Pull requests from the current project appear here.`
+                        : gt`Sign in on the desktop app so this phone can load that computer through your account.`)
                 }
                 variant="plain"
               />

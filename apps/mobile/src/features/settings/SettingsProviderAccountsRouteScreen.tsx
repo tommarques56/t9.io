@@ -16,6 +16,7 @@ import {
 import { useAtomValue } from "@effect/atom-react";
 import { useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
+import Constants from "expo-constants";
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -37,6 +38,7 @@ import { useSettingsEnvironmentMenu } from "./components/SettingsEnvironmentFilt
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
 import { ClaudeAccount } from "./ClaudeAccounts";
+import { ModelConnectionsPanel } from "./ModelConnectionsPanel";
 import { CLAUDE_DRIVER } from "./claude-accounts";
 import { useSettingsEnvironmentFilter, type SettingsTarget } from "./settings-environment-filter";
 
@@ -56,31 +58,26 @@ export function SettingsProviderAccountsRouteScreen() {
         contentContainerClassName="gap-6 px-5 pt-4"
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
       >
-        {selectedTargets.length === 0 ? (
-          <Text className="text-foreground-muted">
-            <T>Select a connected environment.</T>
-          </Text>
-        ) : (
-          selectedTargets.map((environment) => (
-            <SettingsSection key={environment.environmentId} title={environment.label}>
-              {!permittedEnvironments.has(environment.environmentId) ? (
-                <View className="gap-1 p-4">
-                  <Text className="text-base text-foreground">
-                    <T>Limited permissions</T>
-                  </Text>
-                  <Text className="text-sm text-foreground-muted">
-                    {gt`This session can view ${{ environment: environment.label }}'s providers but can't change their settings.`}
-                  </Text>
-                </View>
-              ) : (
-                <EnvironmentProviders
-                  environment={environment}
-                  providers={managedProviders(environment, providersByEnvironment)}
-                />
-              )}
-            </SettingsSection>
-          ))
-        )}
+        <ModelConnectionsPanel />
+        {selectedTargets.map((environment) => (
+          <SettingsSection key={environment.environmentId} title={environment.label}>
+            {!permittedEnvironments.has(environment.environmentId) ? (
+              <View className="gap-1 p-4">
+                <Text className="text-base text-foreground">
+                  <T>Limited permissions</T>
+                </Text>
+                <Text className="text-sm text-foreground-muted">
+                  {gt`This session can view ${{ environment: environment.label }}'s providers but can't change their settings.`}
+                </Text>
+              </View>
+            ) : (
+              <EnvironmentProviders
+                environment={environment}
+                providers={managedProviders(environment, providersByEnvironment)}
+              />
+            )}
+          </SettingsSection>
+        ))}
       </ScreenScrollView>
     </SettingsScreen>
   );
@@ -269,21 +266,7 @@ function ProviderAccount({
     provider.driver === "antigravity" &&
     (provider.auth.type === "gemini-api-key" || provider.auth.type === "agent-platform");
   const status =
-    active || state?.phase === "failed" || state?.phase === "cancelled"
-      ? state.message
-      : !provider.enabled
-        ? gt`Turned off`
-        : signedIn
-          ? gt`Signed in`
-          : isDiscovering
-            ? gt`Discovering sign-in methods…`
-            : needsExternalSetup
-              ? gt`No in-app sign-in advertised. Follow the provider's docs to finish setup.`
-              : !provider.installed
-                ? gt`Not installed`
-                : usesCredentials
-                  ? gt`Connect to load models`
-                  : gt`Not signed in`;
+    active || state?.phase === "failed" || state?.phase === "cancelled" ? state.message : undefined;
   // A provider with several sign-in methods picks one from a menu on the same control.
   const methodActions: MenuAction[] = methods.map((method) => ({
     id: `method:${method.id}`,
@@ -305,7 +288,21 @@ function ProviderAccount({
       ]
     : [];
   function startSignIn(methodId?: string) {
-    void run(() => start(methodId ? { environmentId, input: { instanceId, methodId } } : target));
+    void run(() =>
+      start({
+        environmentId,
+        input: {
+          instanceId,
+          callbackMode: "client",
+          returnUrl: `${
+            (Array.isArray(Constants.expoConfig?.scheme)
+              ? Constants.expoConfig.scheme[0]
+              : Constants.expoConfig?.scheme) ?? "t9io"
+          }://settings/provider-accounts`,
+          ...(methodId ? { methodId } : {}),
+        },
+      }),
+    );
   }
   function signOut() {
     Dialog.alert(
@@ -461,16 +458,7 @@ function ProviderAccount({
       >
         <View className="min-w-0 shrink grow flex-row items-center gap-3">
           <ProviderIcon provider={provider.driver} iconUrl={provider.iconUrl} size={22} />
-          <ProviderAccountSummary
-            key={email}
-            name={name}
-            status={
-              name === providerName || provider.driver === "acpRegistry"
-                ? status
-                : [providerName, status].filter(Boolean).join(" · ")
-            }
-            email={email}
-          />
+          <ProviderAccountSummary key={email} name={name} status={status} email={email} />
         </View>
         {trailing}
       </View>
@@ -594,9 +582,22 @@ function ProviderAccountSummary({
       <Text textRole="body" className="text-foreground" numberOfLines={1}>
         {name}
       </Text>
-      <Text accessibilityLiveRegion="polite" textRole="footnote" className="text-foreground-muted">
-        {email ? `${status} · ${revealed ? email : "••••••@••••••"}` : status}
-      </Text>
+      {status || email ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          textRole="footnote"
+          className="text-foreground-muted"
+          numberOfLines={1}
+        >
+          {email
+            ? status
+              ? `${status} · ${revealed ? email : "••••••@••••••"}`
+              : revealed
+                ? email
+                : "••••••@••••••"
+            : status}
+        </Text>
+      ) : null}
     </>
   );
   if (!email) {

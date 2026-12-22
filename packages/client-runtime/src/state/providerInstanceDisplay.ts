@@ -177,6 +177,15 @@ function isBadgeSibling(entry: ProviderInstanceBadgeEntry, candidate: ProviderIn
   );
 }
 
+/** Codex keeps the GPT mark on its own. The initials tab only splits extra accounts. */
+export function showsModelListInstanceBadge(
+  entry: ProviderInstanceBadgeEntry & { readonly accentColor?: string | undefined },
+  entries: Iterable<ProviderInstanceBadgeEntry>,
+): boolean {
+  if (entry.driverKind === "codex") return false;
+  return shouldShowInstanceBadge(entry, entries);
+}
+
 export function shouldShowInstanceBadge(
   entry: ProviderInstanceBadgeEntry & { readonly accentColor?: string | undefined },
   entries: Iterable<ProviderInstanceBadgeEntry>,

@@ -1,3 +1,6 @@
+import { hasSupabasePublicConfig } from "../../cloud/supabaseClient.ts";
+import { useAccountEnvironments } from "../../cloud/useAccountEnvironments.ts";
+import { cloudAccountAtom } from "../../state/cloud.ts";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentProject, EnvironmentThreadShell } from "@t9.io/client-runtime/state/shell";
 import {
@@ -148,7 +151,6 @@ import {
 import { useTheme } from "../../ui/theme.ts";
 import { impactHaptic, isListScrolling, waitForScrollIdle } from "../../ui/uikit.ts";
 import { HostPressurePill } from "./HostPressurePill.tsx";
-import { ProjectHomeManager } from "./ProjectHomeManager.tsx";
 import * as Actions from "./threadListActions.ts";
 import { ThreadListSelectionBar } from "./ThreadListSelectionBar.tsx";
 import { ThreadSearchRecents } from "./ThreadSearchRecents.tsx";
@@ -1585,9 +1587,19 @@ function ChatsContent() {
   const showSearchRecents = searchOpen && query === "" && searchHistory.length > 0;
   const openEnvironments = () =>
     openAppLink({ kind: "settings", screen: { name: "Environments" } });
-  const openAddEnvironment = () =>
-    openAppLink({ kind: "settings", screen: { name: "AddEnvironment" } });
-  const emptyState = deriveHomeEmptyState(workspaceState, projects.length, m);
+  const derivedEmptyState = deriveHomeEmptyState(workspaceState, projects.length, m);
+  const accountEnvironments = useAccountEnvironments(
+    useAtomValue(cloudAccountAtom) !== null && hasSupabasePublicConfig(),
+  );
+  const emptyState =
+    !workspaceState.hasConnections && accountEnvironments.environments.length > 0
+      ? {
+          title: m(msg("Loading threads...")),
+          detail: m(msg("Chats from your account appear here.")),
+          loading: true,
+          showsAddEnvironment: false,
+        }
+      : derivedEmptyState;
 
   useHardwareKeyboardCommand(THREAD_JUMP_KEYBINDING_COMMANDS, (command) => {
     if (deletingSelection) return false;
@@ -1737,6 +1749,18 @@ function ChatsContent() {
           field: searchField,
         }}
         {...(headerFilterGroups.length > 0 ? { filters: filterMenu(headerFilterGroups) } : {})}
+        actions={{
+          items: [
+            {
+              id: "new-thread",
+              title: m(msg("New thread")),
+              systemImage: "square.and.pencil",
+            },
+          ],
+          onSelect: (id) => {
+            if (id === "new-thread") openNewChatWithDraft();
+          },
+        }}
         {...(Platform.OS === "android" && hasVisibleThreads && !selectionMode
           ? {
               menu: {
@@ -1754,16 +1778,6 @@ function ChatsContent() {
           : {})}
         railCompose
       />
-      <View layout={{ paddingLeft: 16, paddingRight: 16, paddingTop: 8 }}>
-        <ProjectHomeManager
-          projects={projects}
-          machines={connectedEnvironments.map((environment) => ({
-            id: environment.environmentId,
-            label: environment.environmentLabel,
-          }))}
-          onOpenProject={(project) => startNewThreadInProject(project)}
-        />
-      </View>
       {hasAnyThreads ? (
         chatsList
       ) : (
@@ -1772,9 +1786,6 @@ function ChatsContent() {
           detail={emptyState.detail}
           loading={emptyState.loading}
           sidebarPane={inSidebar}
-          {...(emptyState.showsAddEnvironment
-            ? { action: { label: m(msg("Add environment")), onPress: openAddEnvironment } }
-            : {})}
         />
       )}
       {showSearchRecents ? (

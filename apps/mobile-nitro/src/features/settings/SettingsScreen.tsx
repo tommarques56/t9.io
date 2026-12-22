@@ -156,12 +156,10 @@ function settingsSections(input: {
   readonly environmentCount: number;
   readonly accountLabel: string;
   readonly accountLoaded: boolean;
-  readonly noServerTargets: boolean;
   readonly hasAgentFeedback: boolean;
   readonly m: MessageResolver;
 }): ReadonlyArray<SettingsListSection> {
   const m = input.m;
-  const noServer = input.noServerTargets;
   const overflowSection: ReadonlyArray<SettingsListSection> =
     input.overflowTabs.length === 0
       ? []
@@ -371,7 +369,6 @@ function settingsSections(input: {
           id: "providers",
           icon: "person.crop.circle",
           title: m(msg("Providers")),
-          disabled: noServer,
           terms: [
             msg({ context: "settings search keyword" })`provider accounts`,
             "codex",
@@ -387,7 +384,6 @@ function settingsSections(input: {
           id: "threads",
           icon: "text.bubble",
           title: m(msg("Threads")),
-          disabled: noServer,
           terms: [
             msg({ context: "settings search keyword" })`new threads`,
             msg({ context: "settings search keyword" })`default workspace`,
@@ -441,7 +437,6 @@ function settingsSections(input: {
           id: "source-control",
           icon: "arrow.triangle.branch",
           title: m(msg("Source control & issues")),
-          disabled: noServer,
           terms: [
             "git",
             msg({ context: "settings search keyword" })`pull requests`,
@@ -455,7 +450,6 @@ function settingsSections(input: {
           id: "worktrees",
           icon: "square.on.square",
           title: m(msg("Worktrees")),
-          disabled: noServer,
           terms: [
             msg({ context: "settings search keyword" })`worktree`,
             msg({ context: "settings search keyword" })`branch naming`,
@@ -473,7 +467,6 @@ function settingsSections(input: {
           id: "maintenance",
           icon: "arrow.clockwise",
           title: m(msg("Maintenance")),
-          disabled: noServer,
           terms: [
             msg({ context: "settings search keyword" })`updates`,
             msg({ context: "settings search keyword" })`provider updates`,
@@ -563,7 +556,7 @@ export function SettingsScreen() {
       ? m(msg("Sign in"))
       : (account.email ?? m(msg("Signed in")));
   const environmentCount = catalog.entries.size;
-  const { noServerTargets, hasAgentFeedback } = environmentMenu;
+  const { hasAgentFeedback } = environmentMenu;
   const allSections = useMemo(
     () =>
       settingsSections({
@@ -571,19 +564,10 @@ export function SettingsScreen() {
         environmentCount,
         accountLabel,
         accountLoaded,
-        noServerTargets,
         hasAgentFeedback,
         m,
       }),
-    [
-      overflowTabs,
-      environmentCount,
-      accountLabel,
-      accountLoaded,
-      noServerTargets,
-      hasAgentFeedback,
-      m,
-    ],
+    [overflowTabs, environmentCount, accountLabel, accountLoaded, hasAgentFeedback, m],
   );
   const sections = useMemo(
     () => (query.trim() === "" ? allSections : filterSettingsSections(allSections, query, m)),

@@ -1,17 +1,21 @@
-import { homeProjects, projectStorageOf } from "@t9.io/client-runtime/projects/home-projects";
+import { homeProjects } from "@t9.io/client-runtime/projects/home-projects";
 import type { EnvironmentProject } from "@t9.io/client-runtime/state/shell";
 import { T } from "gt-react";
-import { useState } from "react";
+import { MoreHorizontalIcon } from "lucide-react";
 
 import { Button } from "./ui/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
+import { Empty, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { SidebarInset } from "./ui/sidebar";
 import { WorkspacePageHeader } from "./WorkspacePageHeader";
-import { AccountAuthPanel } from "./AccountAuthPanel";
-import { AccountServicesPanel } from "./AccountServicesPanel";
 import { isElectron } from "../env";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { useGT } from "gt-react";
+import {
+  Menu,
+  MenuItem,
+  MenuPopup,
+  MenuTrigger,
+} from "./ui/menu";
 
 export function ProjectHomeHub(props: {
   readonly projects: ReadonlyArray<EnvironmentProject>;
@@ -27,8 +31,7 @@ export function ProjectHomeHub(props: {
 }) {
   const gt = useGT();
   const contentArea = workspaceAreaProps("home", 1, gt({ context: "the home screen" })`Home`);
-  const [showArchived, setShowArchived] = useState(false);
-  const visible = homeProjects(props.projects, props.signedIn, { includeArchived: showArchived });
+  const visible = homeProjects(props.projects, props.signedIn, { includeArchived: false });
 
   return (
     <SidebarInset {...contentArea} role="main" className="h-dvh min-h-0 overflow-hidden">
@@ -40,79 +43,52 @@ export function ProjectHomeHub(props: {
               <EmptyTitle>
                 <T>Projects</T>
               </EmptyTitle>
-              <EmptyDescription>
-                {props.signedIn ? (
-                  <T>Open a local or cloud folder, or start a new project.</T>
-                ) : (
-                  <T>Open a folder on a joined machine. Sign in for cloud projects.</T>
-                )}
-              </EmptyDescription>
               <div className="mt-4 flex justify-center">
                 <Button size="sm" onClick={props.onNewProject}>
                   <T>New project</T>
                 </Button>
               </div>
             </EmptyHeader>
-            {props.signedIn ? null : (
-              <div className="mt-6 flex justify-center">
-                <AccountAuthPanel
-                  signedIn={false}
-                  email={null}
-                  onChanged={props.onAccountChanged}
-                />
-              </div>
-            )}
-            {props.signedIn ? (
-              <div className="mt-4 flex justify-center">
-                <AccountAuthPanel signedIn email={props.email} onChanged={props.onAccountChanged} />
-              </div>
-            ) : null}
-            <div className="mt-6 flex justify-end">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setShowArchived((value) => !value)}
-              >
-                {showArchived ? <T>Hide archived</T> : <T>Show archived</T>}
-              </Button>
-            </div>
-            <AccountServicesPanel />
-            <ul className="mt-4 flex flex-col gap-2">
+            <ul className="mt-8 flex flex-col gap-2">
               {visible.map((project) => (
                 <li
                   key={`${project.environmentId}:${project.id}`}
-                  className="flex items-center justify-between rounded-md border border-border px-3 py-2"
+                  className="flex items-center justify-between rounded-xl bg-card px-3 py-2"
                 >
                   <button
                     type="button"
-                    className="text-left text-sm"
+                    className="min-w-0 flex-1 truncate text-left text-sm font-medium"
                     onClick={() => props.onOpenProject(project)}
                   >
-                    <div className="font-medium">{project.title}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {projectStorageOf(project)} · {project.workspaceRoot}
-                      {project.archivedAt != null ? (
-                        <>
-                          {" · "}
-                          <T>Archived</T>
-                        </>
-                      ) : null}
-                    </div>
+                    {project.title}
                   </button>
-                  <div className="flex flex-wrap gap-1">
-                    <Button size="sm" variant="outline" onClick={() => props.onPin(project)}>
-                      {project.pinnedAt != null ? <T>Unpin</T> : <T>Pin</T>}
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => props.onRename(project)}>
-                      <T>Rename</T>
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => props.onArchive(project)}>
-                      {project.archivedAt != null ? <T>Unarchive</T> : <T>Archive</T>}
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => props.onDelete(project)}>
-                      <T>Delete</T>
-                    </Button>
-                  </div>
+                  <Menu>
+                    <MenuTrigger
+                      render={
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label={gt`Project actions`}
+                        />
+                      }
+                    >
+                      <MoreHorizontalIcon className="size-4" />
+                    </MenuTrigger>
+                    <MenuPopup align="end">
+                      <MenuItem onClick={() => props.onPin(project)}>
+                        {project.pinnedAt != null ? <T>Unpin</T> : <T>Pin</T>}
+                      </MenuItem>
+                      <MenuItem onClick={() => props.onRename(project)}>
+                        <T>Rename</T>
+                      </MenuItem>
+                      <MenuItem onClick={() => props.onArchive(project)}>
+                        {project.archivedAt != null ? <T>Unarchive</T> : <T>Archive</T>}
+                      </MenuItem>
+                      <MenuItem variant="destructive" onClick={() => props.onDelete(project)}>
+                        <T>Delete</T>
+                      </MenuItem>
+                    </MenuPopup>
+                  </Menu>
                 </li>
               ))}
             </ul>

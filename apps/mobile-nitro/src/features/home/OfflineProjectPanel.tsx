@@ -12,8 +12,8 @@ import { Text, TextInput, View } from "nitro-ui-renderer";
 
 import { useMessages } from "../../i18n/messages.ts";
 import { loadOfflineProjectCache, saveOfflineProjectCache } from "../../offline/projectCacheStore.ts";
-import { Pressable } from "../../ui/Pressable.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { HomeDropdown } from "./HomeDropdown.tsx";
 
 export function OfflineProjectPanel(props: { readonly projectId: string }) {
   const m = useMessages();
@@ -58,43 +58,11 @@ export function OfflineProjectPanel(props: { readonly projectId: string }) {
         placeholder={m(msg("File contents"))}
         onTextChanged={(change) => setContents(change.text)}
       />
-      <Pressable
-        onPress={() => {
-          void persist(
-            upsertOfflineFile(cache, {
-              relativePath: path,
-              contents,
-              updatedAt: new Date().toISOString(),
-              dirty: true,
-            }),
-          );
-        }}
-      >
-        <Text fontSize={13} color={theme.foreground}>
-          {m(msg("Save file"))}
-        </Text>
-      </Pressable>
-      <Pressable onPress={() => void persist(removeOfflineFile(cache, path))}>
-        <Text fontSize={13} color={theme.foreground}>
-          {m(msg("Delete file"))}
-        </Text>
-      </Pressable>
       <TextInput
         defaultValue={renameTo}
         placeholder={m(msg("Rename to"))}
         onTextChanged={(change) => setRenameTo(change.text)}
       />
-      <Pressable
-        onPress={() => {
-          if (!renameTo.trim()) return;
-          void persist(renameOfflineFile(cache, path, renameTo.trim()));
-          setPath(renameTo.trim());
-        }}
-      >
-        <Text fontSize={13} color={theme.foreground}>
-          {m(msg("Rename file"))}
-        </Text>
-      </Pressable>
       <TextInput
         defaultValue={draft}
         placeholder={m(msg("Chat draft"))}
@@ -103,41 +71,62 @@ export function OfflineProjectPanel(props: { readonly projectId: string }) {
           void persist({ ...cache, chatDrafts: { ...cache.chatDrafts, main: change.text } });
         }}
       />
-      <Pressable
-        onPress={() => {
-          void persist(
-            queueOfflineMessage(cache, {
-              threadId: "main",
-              text: draft,
-              queuedAt: new Date().toISOString(),
-            }),
-          );
-        }}
-      >
-        <Text fontSize={13} color={theme.foreground}>
-          {m(msg("Queue message"))}
-        </Text>
-      </Pressable>
-      {(["local", "server", "merge"] as const).map((choice) => (
-        <Pressable
-          key={choice}
-          onPress={() => {
+      <HomeDropdown
+        label={m(msg("File actions"))}
+        items={[
+          { id: "save", title: m(msg("Save file")), group: "", on: false },
+          { id: "delete", title: m(msg("Delete file")), group: "", on: false, destructive: true },
+          { id: "rename", title: m(msg("Rename file")), group: "", on: false },
+          { id: "queue", title: m(msg("Queue message")), group: "", on: false },
+          { id: "local", title: m(msg("Keep local")), group: "resolve", on: false },
+          { id: "server", title: m(msg("Keep server")), group: "resolve", on: false },
+          { id: "merge", title: m(msg("Merge")), group: "resolve", on: false },
+        ]}
+        onSelect={(id) => {
+          if (id === "save") {
+            void persist(
+              upsertOfflineFile(cache, {
+                relativePath: path,
+                contents,
+                updatedAt: new Date().toISOString(),
+                dirty: true,
+              }),
+            );
+            return;
+          }
+          if (id === "delete") {
+            void persist(removeOfflineFile(cache, path));
+            return;
+          }
+          if (id === "rename") {
+            if (!renameTo.trim()) return;
+            void persist(renameOfflineFile(cache, path, renameTo.trim()));
+            setPath(renameTo.trim());
+            return;
+          }
+          if (id === "queue") {
+            void persist(
+              queueOfflineMessage(cache, {
+                threadId: "main",
+                text: draft,
+                queuedAt: new Date().toISOString(),
+              }),
+            );
+            return;
+          }
+          if (id === "local" || id === "server" || id === "merge") {
             const local = cache.files.find((file) => file.relativePath === path);
             if (!local) return;
             const resolved = resolveOfflineConflict(
               local,
               { ...local, contents: `${local.contents}\n`, dirty: false },
-              choice,
+              id,
             );
             void persist(upsertOfflineFile(cache, resolved));
             setContents(resolved.contents);
-          }}
-        >
-          <Text fontSize={13} color={theme.foreground}>
-            {choice}
-          </Text>
-        </Pressable>
-      ))}
+          }
+        }}
+      />
     </View>
   );
 }

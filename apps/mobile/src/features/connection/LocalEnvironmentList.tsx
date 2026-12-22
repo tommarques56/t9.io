@@ -48,7 +48,7 @@ export function LocalEnvironmentList({
           <T>No environments connected yet.</T>
           {"\n"}
           <T>
-            Tap <Text className="font-t9-bold text-foreground">+</Text> to add one.
+            Sign in on the desktop app so this phone can load that computer through your account.
           </T>
         </Text>
       </View>

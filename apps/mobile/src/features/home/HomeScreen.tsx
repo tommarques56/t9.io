@@ -1,3 +1,4 @@
+import type { LinkedEnvironmentRecord } from "@t9.io/client-runtime/account/sync";
 import { createListedThreadGroupsCache } from "@t9.io/client-runtime/state/thread-groups";
 import { useGT, useMessages } from "gt-react-native";
 
@@ -31,7 +32,6 @@ import {
 } from "react";
 import {
   Platform,
-  Pressable,
   ScrollView,
   useWindowDimensions,
   View,
@@ -51,8 +51,6 @@ import {
   deriveCenteredContentHorizontalPadding,
 } from "../../lib/layout";
 import { EmptyState } from "../../components/ui/EmptyState";
-import { FloatingActionButton } from "../../components/ui/FloatingActionButton";
-import { AppText as Text } from "../../components/ui/AppText";
 import type { WorkspaceEnvironment, WorkspaceState } from "../../state/workspaceModel";
 import { useSavedEnvironmentLabels } from "../../state/use-remote-environment-registry";
 import { scopedProjectKey, scopedThreadKey } from "../../lib/scopedEntities";
@@ -132,7 +130,6 @@ import {
   useWorkspaceTabsSelector,
 } from "../layout/workspace/WorkspaceTabsContext";
 import { ThreadListFilters } from "./ThreadListFilters";
-import { ProjectHomeManager } from "./ProjectHomeManager";
 import { deriveHomeEmptyState } from "./home-empty-state";
 import type { OpenThread } from "./HostPressurePill";
 import { ThreadUndoNotice } from "./ThreadUndoNotice";
@@ -154,6 +151,7 @@ interface HomeScreenProps {
   readonly projects: ReadonlyArray<EnvironmentProject>;
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
   readonly pendingTasks: ReadonlyArray<PendingNewTask>;
+  readonly accountEnvironments?: ReadonlyArray<LinkedEnvironmentRecord>;
   readonly catalogState: WorkspaceState;
   readonly environments: ReadonlyArray<
     HomeListFilterMenuEnvironment & Pick<WorkspaceEnvironment, "connectionState">
@@ -167,7 +165,6 @@ interface HomeScreenProps {
   readonly onSearchQueryChange: (query: string) => void;
   readonly onEnvironmentChange: (environmentId: EnvironmentId | null) => void;
   readonly onProjectChange: (projectKey: string | null) => void;
-  readonly onAddConnection: () => void;
   readonly onOpenSettings: () => void;
   readonly onStartNewTask: () => void;
   readonly onSelectThread: (thread: EnvironmentThreadShell) => void;
@@ -916,11 +913,21 @@ export function HomeScreen(props: HomeScreenProps) {
     relayEnvironmentDiscovery.stateValueAtom,
     (state) => !props.catalogState.hasConnections && state.refreshing,
   );
-  const emptyState = deriveHomeEmptyState(
+  const derivedEmptyState = deriveHomeEmptyState(
     discovering ? { ...props.catalogState, isLoadingConnections: true } : props.catalogState,
     props.projects.length,
     m,
   );
+  const accountMachines = props.accountEnvironments ?? [];
+  const emptyState =
+    !props.catalogState.hasConnections && accountMachines.length > 0
+      ? {
+          title: gt`Loading threads...`,
+          detail: gt`Chats from your account appear here.`,
+          loading: true,
+          showsAddEnvironment: false,
+        }
+      : derivedEmptyState;
   const bottomNotice = (
     <ThreadUndoNotice
       visible={props.visible}
@@ -965,30 +972,10 @@ export function HomeScreen(props: HomeScreenProps) {
               }}
             >
               <View className="w-full max-w-[430px]">
-                <ProjectHomeManager
-                  projects={props.projects}
-                  machines={props.environments.map((environment) => ({
-                    id: environment.environmentId,
-                    label: environment.label,
-                  }))}
-                  onOpenProject={props.onNewThreadInProject}
-                />
                 <EmptyState
                   title={emptyState.title}
                   detail={emptyState.detail}
-                  actionLabel={emptyState.showsAddEnvironment ? gt`New environment` : undefined}
-                  onAction={emptyState.showsAddEnvironment ? props.onAddConnection : undefined}
-                  action={
-                    Platform.OS === "android" && emptyState.showsAddEnvironment ? (
-                      <FloatingActionButton
-                        label={gt`New environment`}
-                        icon="plus"
-                        variant="extended"
-                        tone="primary"
-                        onPress={props.onAddConnection}
-                      />
-                    ) : undefined
-                  }
+                  action={undefined}
                   variant="plain"
                 />
                 {emptyState.loading ? (
@@ -1011,23 +998,6 @@ export function HomeScreen(props: HomeScreenProps) {
   const listHeader = (
     <>
       {topSpacer}
-      <ProjectHomeManager
-        projects={props.projects}
-        machines={props.environments.map((environment) => ({
-          id: environment.environmentId,
-          label: environment.label,
-        }))}
-        onOpenProject={props.onNewThreadInProject}
-      />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={gt`New environment`}
-        onPress={props.onAddConnection}
-        className="mx-4 mb-2 rounded-xl bg-card px-4 py-3"
-      >
-        <Text className="text-base font-t9-medium text-foreground">{gt`New environment`}</Text>
-        <Text className="text-sm text-foreground-muted">{gt`Local or a distant connected device`}</Text>
-      </Pressable>
       {Platform.OS === "ios" && workspace ? (
         <ThreadListFilters
           gutter={sidebarSurface ? 8 : 0}

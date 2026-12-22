@@ -154,7 +154,30 @@ vi.mock("../../state/use-atom-query-runner", () => ({
               : undefined,
           ),
 }));
-vi.mock("../../state/query", () => ({ useEnvironmentQuery: () => ({ data: null }) }));
+vi.mock("../../state/query", () => ({
+  useEnvironmentQuery: () => ({
+    data: {
+      versionControlSystems: [],
+      sourceControlProviders: [
+        {
+          kind: "github",
+          label: "GitHub",
+          status: "available",
+          version: { _tag: "None" },
+          installHint: "Install GitHub CLI",
+          detail: { _tag: "None" },
+          auth: {
+            status: "authenticated",
+            account: { _tag: "None" },
+            host: { _tag: "None" },
+            detail: { _tag: "None" },
+          },
+        },
+      ],
+    },
+    isPending: false,
+  }),
+}));
 vi.mock("../../state/presentation", () => ({
   useEnvironmentConnection: () => ({ isReady: true, connection: null }),
 }));
@@ -347,8 +370,8 @@ function mountProjectFlow(
 }
 
 describe("add project source environment", () => {
-  it("blocks local add on a requested unavailable host until reconnect or manual choice", async () => {
-    state.scopes = new Set([AuthOrchestrationOperateScope]);
+  it("blocks GitHub add on a requested unavailable host until reconnect or manual choice", async () => {
+    state.scopes = new Set([AuthOrchestrationOperateScope, AuthSourceControlWriteScope]);
     state.dispatch.mockReset();
     state.environments = [
       { environmentId: "environment", environmentLabel: "Environment" },
@@ -366,29 +389,37 @@ describe("add project source environment", () => {
         state.connectionStates = { environment: phase };
         await act(() => root.render(createElement(SourceObserver)));
         expect(findAction(screen, "Local folder")).toBeNull();
+        expect(findAction(screen, "GitHub repository")).toBeNull();
         expect(state.dispatch).not.toHaveBeenCalled();
       }
       state.connectionStates = {};
       await act(() => root.render(createElement(SourceObserver)));
-      const reconnectedLocal = findAction(screen, "Local folder");
-      if (!reconnectedLocal) throw new Error("Reconnected local folder action missing");
-      reconnectedLocal();
+      expect(findAction(screen, "Local folder")).toBeNull();
+      const reconnectedGithub = findAction(screen, "GitHub repository");
+      if (!reconnectedGithub) throw new Error("Reconnected GitHub action missing");
+      reconnectedGithub();
       expect(state.dispatch).toHaveBeenLastCalledWith({
         type: "PUSH",
-        payload: { name: "AddProjectLocal", params: { environmentId: "environment" } },
+        payload: {
+          name: "AddProjectRepository",
+          params: { environmentId: "environment", source: "github" },
+        },
       });
       state.connectionStates = { environment: "offline" };
       await act(() => root.render(createElement(SourceObserver)));
-      expect(findAction(screen, "Local folder")).toBeNull();
+      expect(findAction(screen, "GitHub repository")).toBeNull();
       const select = findAction(screen, "Another environment");
       if (!select) throw new Error("Connected environment selection missing");
       await act(() => select());
-      const local = findAction(screen, "Local folder");
-      if (!local) throw new Error("Manually selected local folder action missing");
-      local();
+      const github = findAction(screen, "GitHub repository");
+      if (!github) throw new Error("Manually selected GitHub action missing");
+      github();
       expect(state.dispatch).toHaveBeenLastCalledWith({
         type: "PUSH",
-        payload: { name: "AddProjectLocal", params: { environmentId: "another-environment" } },
+        payload: {
+          name: "AddProjectRepository",
+          params: { environmentId: "another-environment", source: "github" },
+        },
       });
     } finally {
       await act(() => root.unmount());
@@ -398,7 +429,7 @@ describe("add project source environment", () => {
   });
 
   it("keeps a manual host selection when the requested host finishes connecting", async () => {
-    state.scopes = new Set([AuthOrchestrationOperateScope]);
+    state.scopes = new Set([AuthOrchestrationOperateScope, AuthSourceControlWriteScope]);
     state.dispatch.mockReset();
     const navigation = mountProjectFlow(false, true, false, "AddProject");
     state.environments = [
@@ -416,18 +447,19 @@ describe("add project source environment", () => {
     try {
       await act(() => root.render(createElement(SourceObserver)));
       expect(findAction(screen, "Local folder")).toBeNull();
+      expect(findAction(screen, "GitHub repository")).toBeNull();
       expect(navigation.getState().routes.at(-1)?.name).toBe("AddProject");
       const select = findAction(screen, "Another environment");
       if (!select) throw new Error("Connected environment selection missing");
       await act(() => select());
       state.connectionStates = {};
       await act(() => root.render(createElement(SourceObserver)));
-      const local = findAction(screen, "Local folder");
-      if (!local) throw new Error("Local folder action missing");
-      local();
+      const github = findAction(screen, "GitHub repository");
+      if (!github) throw new Error("GitHub action missing");
+      github();
       expect(navigation.getState().routes.at(-1)).toMatchObject({
-        name: "AddProjectLocal",
-        params: { environmentId: "another-environment" },
+        name: "AddProjectRepository",
+        params: { environmentId: "another-environment", source: "github" },
       });
     } finally {
       await act(() => root.unmount());

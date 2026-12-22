@@ -374,6 +374,7 @@ it("signs in to Claude Code with a pasted code, opening claude.ai only when aske
   expect(state.startProviderAuth.mock.calls[0]![0].input).toEqual({
     instanceId: "claudeAgent",
     callbackMode: "client",
+    returnUrl: expect.stringContaining("/"),
   });
   await vi.waitFor(() => expect(pageText()).toContain("Step 2 of 3"));
   expect(pageText()).toContain("Installed · 1.0.0");

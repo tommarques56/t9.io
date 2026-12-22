@@ -63,6 +63,9 @@ import {
   uniformMobileSetting,
 } from "./scopedServerSettings.ts";
 import { SourceControlSections } from "./SourceControlScreens.tsx";
+import { useAtomValue } from "@effect/atom-react";
+import { cloudAccountAtom } from "../../state/cloud.ts";
+import { useAccountConnectors } from "../../cloud/useAccountConnectors.ts";
 
 export const SERVER_SETTINGS_TITLES: Record<ServerSettingsPage, string | Msg> = {
   threads: msg({ context: "settings page title" })`Threads`,
@@ -446,6 +449,9 @@ export function ServerSettingsScreen() {
   const m = useMessages();
   const environmentMenu = useSettingsEnvironmentMenu();
   const { selectedTargets, projectGroups, selectedProjectKey } = useSettingsScopeFilter();
+  const account = useAtomValue(cloudAccountAtom);
+  const accountConnectors = useAccountConnectors(account !== null);
+  const githubAccount = accountConnectors.connectors.githubAccount;
   const selectedProject = projectGroups.find((group) => group.key === selectedProjectKey);
   const projectSelected = selectedProjectKey !== null;
   const projectMembers = projectSelected
@@ -560,11 +566,34 @@ export function ServerSettingsScreen() {
       <View layout={{ flex: 1 }}>
         {navBar}
         <SettingsPage lazy>
-          <Note>
-            {projectSelected
-              ? m(msg("Select a project with a checkout on a connected environment."))
-              : m(msg("Connect an environment to change its settings."))}
-          </Note>
+          {page === "source-control" && account !== null && !projectSelected ? (
+            <>
+              {githubAccount === null ? (
+                <Note>
+                  {m(
+                    msg(
+                      "No GitHub account is saved on this account yet. Connect GitHub on your computer, then it appears here.",
+                    ),
+                  )}
+                </Note>
+              ) : (
+                <Note>
+                  {m(msg`This account is using GitHub as ${{ account: githubAccount }}.`)}
+                </Note>
+              )}
+              {accountConnectors.pending.map((request) => (
+                <Note key={request.requestId}>
+                  {request.error ?? m(msg`Waiting to clone ${{ repository: request.repository }}.`)}
+                </Note>
+              ))}
+            </>
+          ) : (
+            <Note>
+              {projectSelected
+                ? m(msg("Select a project with a checkout on a connected environment."))
+                : m(msg("Connect an environment to change its settings."))}
+            </Note>
+          )}
         </SettingsPage>
       </View>
     );

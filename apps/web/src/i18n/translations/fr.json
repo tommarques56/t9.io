@@ -8059,39 +8059,11 @@
   "710b4429b8e77959": "Vous êtes hors ligne",
   "73ae933280f91012": "Synchronisation des fils...",
   "4b1d10bc052bf149": "Chargement des fils...",
-  "b657e8b493467eb8": [
-    "Reconnexion à ",
-    [
-      "environment"
-    ]
-  ],
-  "d4efac8239be04b7": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          "Reconnexion de ",
-          [
-            "count"
-          ],
-          " environnement"
-        ],
-        "other": [
-          "Reconnexion de ",
-          [
-            "count"
-          ],
-          " environnements"
-        ]
-      }
-    ]
-  ],
   "db330a304b3c7a17": "Non connecté",
   "5bd53cc3c8ecec50": "Chargement des environnements",
   "06a6837ef2355d03": "Vérification des environnements enregistrés sur cet appareil.",
   "476fd625ccf17b09": "Aucun environnement connecté",
-  "e5739bec88e46560": "Ajoutez un environnement pour charger des projets et démarrer des sessions de code.",
+  "138f7f5eeb61adab": "Connectez-vous dans l’app desktop pour que ce client charge cet ordinateur via votre compte.",
   "b0a2aea74890dbd9": "Environnement indisponible",
   "a1b1ad7638c27b05": "L’environnement enregistré est hors ligne. Vérifiez l’URL ou démarrez l’environnement, puis réessayez.",
   "4232ec1946495fe2": "Chargement des fils",
@@ -11516,6 +11488,7 @@
     ],
     " tourne sur une autre machine, et la redirection de ports n’est pas disponible pour elle pour le moment."
   ],
+  "3a5faec30741c018": "Impossible de cloner le dépôt GitHub.",
   "63652a3a5afe0ab1": "Could not read T9 Connect link state.",
   "1bd3d2043eeca3bf": "Impossible d’ouvrir le stockage des clés DPoP.",
   "2921b05cd53a6a10": "Impossible de lire la clé DPoP.",
@@ -13159,6 +13132,7 @@
   "6b4bbecf3df324fa": "Réessayer la connexion",
   "83be7aade7ff6360": "Connecté",
   "ec21b232e0eacd4a": "Se connecter",
+  "4b705d335ac0a5ea": "Utilisez votre compte T9.io pour synchroniser les chats et les modèles.",
   "665d27df5960e6b2": "En attente de votre ordinateur…",
   "c65de112b48a66ed": "Ajouter un lien d’appairage",
   "bc8ab792af1d656f": "Exécutez sur votre ordinateur :",
@@ -16295,13 +16269,10 @@
   "32f0bf2767460473": "Recharger l’app",
   "636ff2633ab8e813": "Utiliser le frontend intégré",
   "e1ee7933d7e81c9e": "Rapport d’erreur",
+  "a1c2e064ead9e88d": "Impossible de démarrer un nouveau fil",
+  "c9f0735ef91f895b": "Le projet est toujours disponible. Réessayez d’ouvrir le brouillon.",
   "dc51ec5b41e61ba0": "Accueil",
   "3a16e63273d7d383": "Projets",
-  "0eb2e53d773ae180": "Ouvrez un dossier local ou cloud, ou démarrez un nouveau projet.",
-  "c0a57a7d52cd8805": "Ouvrez un dossier sur une machine jointe. Connectez-vous pour les projets cloud.",
-  "a3ad24b4ea2a9f28": "Masquer les archivés",
-  "53d78ca767f50670": "Afficher les archivés",
-  "9e0e71048f2e77ca": "Archivé",
   "b3036052b23a9f21": "Impossible d’ouvrir le lien",
   "967eb96bfc72256f": [
     "Reconnectez ",
@@ -16310,7 +16281,7 @@
     ],
     " pour configurer ses fournisseurs."
   ],
-  "e005ab50ede7a5e6": "Connectez un environnement pour configurer ses fournisseurs.",
+  "8960cb21b71bd5b8": "Connectez un ordinateur pour vous connecter à ses fournisseurs.",
   "a960069362011d15": [
     [
       "title"
@@ -21008,7 +20979,6 @@
   ],
   "8c5d8fa0756a0be6": "T9 Connect access will be revoked, any managed tunnel will be removed, and a host space will become available. Local connections on your devices are not changed.",
   "10e8c4440f47227b": "Upgrade on T9 Chat",
-  "c9e5acaa28a4b91a": "Could not load T9 Connect environments",
   "6e9c36110fff2893": "Chargement des environnements…",
   "a18c1e6b351a659f": "No T9 Connect environments",
   "e7ddaf4036b1a2ea": "Link an environment from its local Settings to make it available through T9 Connect.",
@@ -23142,6 +23112,7 @@
     ]
   ],
   "d2c60c72dce56502": "Se connecter",
+  "da21fd1f858b4a10": "Créer un compte",
   "c3d8d2c3bec5635f": "Configurer",
   "5efc72c86adec3f5": "Cette connexion ne peut pas contrôler les terminaux.",
   "441292fac46ad155": "Cette connexion ne peut pas gérer les agents.",
@@ -23386,7 +23357,7 @@
   "2b2724edcb095c07": "Could not check T9 Connect.",
   "7b10d40dd15938e5": "Votre téléphone peut joindre cet ordinateur. Connectez-vous à l’app avec le même compte.",
   "f94a68affb3158d0": "T9 Connect is on for this computer. Sign in to the app with the same account.",
-  "0ac965f51df7b190": "Sign in to T9 Connect here, then in the app with the same account.",
+  "942ca7bab65f6b71": "Connectez-vous ici, puis dans l’app téléphone avec le même compte.",
   "fc05a3512bf05489": "Vérification…",
   "8ea6b18a95b11d41": [
     "Exécutez",
@@ -26891,6 +26862,7 @@
   "ee9a4237b04b3cf5": "Pas de QR code pour ce point de terminaison. Un autre appareil qui scannerait un lien de loopback s’appellerait lui-même ; copiez plutôt l’URL pour l’utiliser sur cette machine.",
   "415be9664d98e332": "Cet appareil",
   "ee9249732796c1e0": "Utiliser dans une autre app (MCP)",
+  "5b032d911d3a0aa1": "Les téléphones et les autres appareils utilisent le même compte. Les liens d’appairage direct ne sont plus utilisés.",
   "fd10d26cf062a1f3": "Créer un lien",
   "1565dfce5dec4b82": "Créer un lien d’appairage",
   "b40e476b23c85e10": "Générez un lien à usage unique qu’un autre appareil peut utiliser pour s’appairer avec ce backend en tant que client autorisé.",
@@ -30209,9 +30181,6 @@
   "cae1a7e34f4bb4f7": "Masqué dans les sélecteurs de projet. Les fils et les fichiers sont conservés.",
   "ae211d5b43d0bd29": "Masque le projet dans les sélecteurs de projet. Les fils et les fichiers sont conservés.",
   "40149cfc72f02040": "Échec de l’archivage du projet",
-  "ca3979f3d2887d5e": "Échec de la suppression du projet",
-  "8e43dfa23e2c7bbe": "Renommer le projet",
-  "fcc5db7f61af78d6": "Supprimer ce projet ?",
   "1e8868890c6605c5": "Archiver",
   "49acdb7e15af8e7b": "Zone dangereuse",
   "a7e28cc09bb85621": "Supprimer le checkout",
@@ -30358,8 +30327,9 @@
   "50c877d9fa8db3ec": "Copier le lien de connexion",
   "663df6ba60de573b": "Ouvrir la documentation",
   "78a1a02732fc74e8": "Se déconnecter",
-  "5e58b76f0837b262": "Besoin d’un compte ?",
-  "a9e6b42b098301ef": "Vous avez déjà un compte ?",
+  "37d75d3e2776a117": "Créez un compte T9.io avec votre e-mail et un mot de passe.",
+  "effdcd633af15789": "E-mail",
+  "81f4dd9973774d67": "Mot de passe",
   "228a18aa602224d3": "Connectez-vous et joignez d’abord une machine.",
   "6104ec5b4ac8f5cd": "Impossible de charger l’offre et la consommation.",
   "23c72c38a0fe8d81": "Chargement de l’offre…",
@@ -30496,14 +30466,7 @@
       "provider"
     ]
   ],
-  "4d38c5c29a182c02": "Installing Gemini…",
-  "87b322f0fd069e4f": "Finishing the Gemini install…",
-  "95b7ac1dd86c2c69": "Gemini install failed.",
-  "1810eb59e57c8dda": "Gemini needs a one-time install on this computer before you can sign in.",
-  "fc52f65ed34d10ec": "Retry Gemini install",
-  "507fb99f6fc0c7fd": "Install Gemini",
   "a2d23dba17623b43": "Connect an environment to choose accounts.",
-  "b27c90e2a4519a22": "GitHub, Codex, Claude, and Gemini connect directly in this app. Composio can be added later with a Composio API key if you want that service instead.",
   "97756a38c2430139": "Looking up the GitHub accounts on this computer…",
   "b713a0cb40934aee": "No GitHub account is connected yet. Connect the account you want this app to use.",
   "b6fbf4c5fc959db9": "Choose another account",
@@ -30612,6 +30575,17 @@
   "a75d7b59cdac8aa8": "Aucun modèle signalé pour ce fournisseur pour l’instant.",
   "3771eea5f0948aef": "Tous",
   "b6fe0eff47b6e3ff": "Masqué dans le sélecteur",
+  "4868f658f15f1431": [
+    "Affichage de ",
+    [
+      "shown"
+    ],
+    " sur ",
+    [
+      "total"
+    ],
+    ". Filtrez pour trouver un autre modèle."
+  ],
   "97b6b88a5ee56086": "Ajouter",
   "8108b43f25cfe8f1": "Les modèles personnalisés sont toujours affichés dans le sélecteur",
   "aabe73827bb155fc": "Affiché dans le sélecteur",
@@ -31406,8 +31380,7 @@
   "3bcb3fc1a1c35db7": "Votre session n’est pas autorisée à gérer l’accès.",
   "f5bdd638f73fe114": "T9 Connect",
   "74e07ef595e2da40": "Pour modifier ces paramètres, appairez cette connexion avec les autorisations Voir le relais et Gérer le relais.",
-  "0f082a9649f57762": "Click “Add environment” to pair another environment, or connect one from T9 Connect.",
-  "65bd4de1da736b95": "Cliquez sur « Ajouter un environnement » pour appairer un autre environnement.",
+  "0d3c16c7a0daa7a2": "No remote environments are saved on this client.",
   "579a261154e2db62": "Copier l’URL MCP",
   "4a1e6124e121d54f": "Copier l’ID de trace",
   "ffd3cdd328e21c9d": "Copier",
@@ -33033,6 +33006,8 @@
   "322059d6f238fa35": "Connecté, mais le jeton enregistré ci-dessous est utilisé tant qu’il peut être lu.",
   "2c5ad3233c3687d6": "Connecté",
   "5f906399845f916b": "E-mail",
+  "557ead7700d4205f": "Connexion…",
+  "f08983f948e5a815": "Création du compte…",
   "86b5bf91ac63e740": "La connexion au compte n’est pas configurée sur cette version. L’usage local fonctionne toujours en invité.",
   "2cc1ee6977e4b43a": "Approuvez l’app sur GitHub pour terminer la connexion.",
   "7979a498bb621ce5": "Une limite de débit de l’API GitHub bien plus élevée qu’avec un jeton personnel ou gh login.",
@@ -34819,6 +34794,24 @@
   "111dbc8f88feacff": "Aucune langue ne correspond.",
   "003aa9115365f752": "Trier par",
   "736406a96ddadcd8": "Téléchargés uniquement",
+  "7916453b73966f02": "Liste des modèles…",
+  "7eb5f5d135dca855": "Connecté, mais aucun modèle n’a été listé.",
+  "b9a04a47162a67b6": [
+    [
+      "count"
+    ],
+    " modèles listés"
+  ],
+  "e7e366d390138cb3": "Impossible de lister les modèles.",
+  "eb4c9decef22bfb9": "IA connectées, clés et API locales",
+  "07241a6f80f66052": "Ces modèles se synchronisent avec votre compte. Le téléphone utilise la même liste après connexion.",
+  "d3a5f9946b177635": "Sans compte, vous pouvez toujours utiliser les IA connectées, vos clés et les modèles locaux sur cet ordinateur.",
+  "9587a717f59fc052": "URL de l’API",
+  "d0571a4cf8ead1ea": "Clé d’API (facultative pour les API locales)",
+  "2add348bb2570b95": "Connecté.",
+  "a82b7b9360723db3": "Pas connecté. Connectez-vous sur votre ordinateur pour l’utiliser.",
+  "9af7806c31823547": "Connecter et lister les modèles",
+  "4811262c294ce7d5": "Actualiser les modèles",
   "987b7bd29ce45ebc": [
     "We do not recommend managing multiple ",
     {
@@ -38277,7 +38270,7 @@
   "3f48a92617b7e6ce": "Épinglés",
   "f505b62311ba6476": "Autres environnements",
   "aca65c58e0097e90": "Connectors",
-  "93645230fde5c340": "Choose the GitHub, Codex, Claude, and Gemini accounts this app should use. The app asks you before it uses an account.",
+  "a4586149073aecd2": "GitHub pour cet ordinateur. La connexion des agents est sur la page Fournisseurs.",
   "151a6782d79ab878": [
     "This app is using the GitHub account ",
     [
@@ -38297,39 +38290,6 @@
     [
       "account"
     ]
-  ],
-  "8c5ac1845dd50009": [
-    "Could not update ",
-    [
-      "provider"
-    ],
-    ". Try again."
-  ],
-  "3ea0f8fe511c0365": [
-    [
-      "provider"
-    ],
-    " is not set up on this environment yet."
-  ],
-  "1b3da586510fa127": [
-    "Open Providers to add ",
-    [
-      "provider"
-    ],
-    ", then connect the account you want."
-  ],
-  "27dd6e6ab4201182": [
-    [
-      "provider"
-    ],
-    " is connected. Reconnect if you want a different account."
-  ],
-  "47e84a5c1f1eeeb5": [
-    "Connect the ",
-    [
-      "provider"
-    ],
-    " account you want this app to use."
   ],
   "36fe056f9e13d36f": [
     "Désépingler ",

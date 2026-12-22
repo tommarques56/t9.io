@@ -2,8 +2,9 @@
 
 The environment issues its own sessions and enforces their capabilities. Cloud identity and relay
 credentials belong to a separate trust boundary, described in [T9 Connect](./06_t9-connect.md). A relay
-token is never an environment login. See [SECURITY.md](../../SECURITY.md) for the overall threat
-model.
+token is never an environment login. A signed-in account token can mint an environment session only
+after the desktop has bound that same account, through `/api/auth/account-session`. See
+[SECURITY.md](../../SECURITY.md) for the overall threat model.
 
 ## Scoped sessions and delegation
 

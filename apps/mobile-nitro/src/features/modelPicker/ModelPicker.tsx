@@ -21,6 +21,7 @@ import {
   resolveModelPreferences,
 } from "@t9.io/shared/serverSettings";
 import { T9UIKit } from "app-t9uikit";
+import { alert } from "../../ui/uikit.ts";
 import { Atom } from "effect/reactivity";
 import { msg } from "gt-i18n";
 import {
@@ -39,13 +40,11 @@ import {
   type ListRenderers,
   renderRoot,
   Text,
-  useRootContext,
   View,
   ViewController,
 } from "nitro-ui-renderer";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
-import { useViewControllerSize } from "../../navigation/createSheetStackNavigator.tsx";
 import { appAtomRegistry } from "../../state/registry.ts";
 import {
   defaultNewThreadModel,
@@ -223,7 +222,6 @@ const OPTIONS_FADE = 20;
 /** How far the lists fade under the grabber or search field. */
 const SEARCH_FADE = 12;
 /** Below this much room (a phone in landscape) the options scroll at the end of the models. */
-const PINNED_OPTIONS_MIN_HEIGHT = 400;
 
 function RailItemView(props: RailRowMap["rail"]) {
   const theme = useTheme();
@@ -322,7 +320,9 @@ function ModelRowView(props: MainRowMap["model"]) {
             ellipsizeMode="tail"
             layout={{ flexShrink: 1 }}
           >
-            {props.option.label}
+            {props.option.signInRequired
+              ? m(msg("Not connected. Sign in on your computer to use it."))
+              : props.option.label}
           </Text>
           {props.option.isDefault ? (
             <View
@@ -359,16 +359,18 @@ function ModelRowView(props: MainRowMap["model"]) {
           <View layout={{ flexGrow: 1 }} />
           {props.selected ? <Icon name="checkmark" size={17} color={theme.icon} /> : null}
         </Pressable>
-        <Pressable
-          onPress={() => actions?.current.toggleFavorite(props.option)}
-          layout={{ width: 44, height: 44, justifyContent: "center", alignItems: "center" }}
-        >
-          <Icon
-            name={props.favorite ? "star.fill" : "star"}
-            size={18}
-            color={props.favorite ? theme.icon : theme.iconSubtle}
-          />
-        </Pressable>
+        {props.option.signInRequired ? null : (
+          <Pressable
+            onPress={() => actions?.current.toggleFavorite(props.option)}
+            layout={{ width: 44, height: 44, justifyContent: "center", alignItems: "center" }}
+          >
+            <Icon
+              name={props.favorite ? "star.fill" : "star"}
+              size={18}
+              color={props.favorite ? theme.icon : theme.iconSubtle}
+            />
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -621,7 +623,6 @@ function ModelPickerContent() {
   const m = useMessages();
   const insets = useSafeArea("top", "left", "right");
   const bottomInset = useBottomInset();
-  const sheetSize = useViewControllerSize(useRootContext());
   const target = useAtomValue(targetAtom);
   const query = useAtomValue(queryAtom);
   const expandedLegacy = useAtomValue(expandedLegacyAtom);
@@ -723,6 +724,10 @@ function ModelPickerContent() {
       selectModel: (key) => {
         const option = options.find((candidate) => candidate.key === key);
         if (!option || target === null) return;
+        if (option.signInRequired) {
+          alert(option.providerLabel, m(msg("Not connected. Sign in on your computer to use it.")));
+          return;
+        }
         if (key !== current?.key) applySelection(option.selection);
         uikit().dismissSheet();
       },
@@ -816,8 +821,7 @@ function ModelPickerContent() {
       .map((item) => `${item.id}=${String(getProviderOptionCurrentValue(item, selection) ?? "")}`)
       .join("|"),
   ].join("\0");
-  const pinsOptions =
-    !searching && sheetSize.height - insets.top - bottomInset >= PINNED_OPTIONS_MIN_HEIGHT;
+  const pinsOptions = !searching && descriptors.length > 0;
 
   const optionsState: OptionsState = {
     descriptors,

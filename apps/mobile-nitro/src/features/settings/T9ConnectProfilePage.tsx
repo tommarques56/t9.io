@@ -27,10 +27,13 @@ import {
   decideManagedRelayHostRequestCommand,
   deregisterRelayEnvironment,
   useManagedRelayHostRequests,
+  cloudAccountAtom,
   managedRelayQueries,
   presentCloudAccount,
   relayEnvironmentDiscovery,
 } from "../../state/cloud.ts";
+import { hasSupabasePublicConfig } from "../../cloud/supabaseClient.ts";
+import { useAccountEnvironments } from "../../cloud/useAccountEnvironments.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
@@ -231,6 +234,8 @@ function T9ConnectProfilePage() {
   const theme = useTheme();
   const m = useMessages();
   const environmentsState = useManagedRelayEnvironments();
+  const account = useAtomValue(cloudAccountAtom);
+  const accountEnvironments = useAccountEnvironments(account !== null && hasSupabasePublicConfig());
   const sheetOpen = useAtomValue(accountSheetOpenAtom);
   const [deregisteringId, setDeregisteringId] = useState<EnvironmentId | null>(null);
   const pending = useRef(false);
@@ -312,27 +317,36 @@ Trace ID: ${{ traceId }}`)
   const initialLoad =
     environmentsState.accountId === null ||
     (environmentsState.data === null && environmentsState.error === null);
-  const errorTraceId = environmentsState.errorTraceId;
-
   const rows: ReactNode[] = [];
-  if (environmentsState.error !== null) {
-    rows.push(
-      <ClerkRow
-        key="error"
-        title={m(msg`Could not load ${{ product: "T9 Connect" }} environments`)}
-        subtitle={environmentsState.error}
-      />,
-    );
-    if (errorTraceId !== null) {
+  if (hasSupabasePublicConfig()) {
+    if (accountEnvironments.loading && accountEnvironments.error === null) {
       rows.push(
-        <Pressable key="trace" onPress={() => copyText(errorTraceId)}>
-          <ClerkCell>
-            <Text fontSize={16} fontWeight="semibold" color={theme.clerkForeground}>
-              {m(msg("Copy trace ID"))}
-            </Text>
-          </ClerkCell>
-        </Pressable>,
+        <ClerkCell key="loading">
+          <Text fontSize={16} color={theme.clerkForegroundMuted}>
+            {m(msg("Loading environments"))}
+          </Text>
+        </ClerkCell>,
       );
+    } else if (accountEnvironments.environments.length === 0) {
+      rows.push(
+        <ClerkRow
+          key="empty"
+          title={m(msg("No servers registered"))}
+          subtitle={m(
+            msg`Link a server from its local Settings to reach it through ${{ product: "T9 Connect" }}.`,
+          )}
+        />,
+      );
+    } else {
+      for (const environment of accountEnvironments.environments) {
+        rows.push(
+          <ClerkRow
+            key={environment.environmentId}
+            title={environment.label ?? environment.environmentId}
+            subtitle={environment.environmentId}
+          />,
+        );
+      }
     }
   } else if (initialLoad) {
     rows.push(

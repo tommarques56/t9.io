@@ -22,9 +22,6 @@ import {
   getCloneDirectoryName,
   getDefaultCloneUrl,
   getNewProjectPathPreview,
-  getNewProjectPublishTarget,
-  getNewProjectPublishTargets,
-  getNewProjectRepository,
   githubIncompleteOwnerRepositoryMessage,
   isMissingCloneParentBrowseFailure,
   defaultHostCloneUrl,
@@ -32,7 +29,6 @@ import {
   parseAddProjectRemoteSource,
   resolveAddProjectEnvironment,
   resolveAddProjectPath,
-  sortAddProjectProviderSources,
   type OfferedSourceControlProviders,
   type AddProjectRemoteSource,
 } from "@t9.io/client-runtime/operations/projects";
@@ -100,7 +96,6 @@ import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSym
 import { ErrorBanner } from "../../components/ui/ErrorBanner";
 import { SourceControlIcon } from "./SourceControlIcon";
 import { sourceControlClients } from "@t9.io/client-runtime/source-control-clients";
-import { ThemedSwitch } from "../../components/ui/ThemedSwitch";
 import { uuidv4 } from "../../lib/uuid";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { suggestAppAccessForRemote } from "./suggestAppAccess";
@@ -544,7 +539,6 @@ function useSelectedEnvironment(requestedEnvironmentId: EnvironmentId | null): {
 }
 
 function EmptyEnvironmentState() {
-  const navigation = useNavigation();
   const gt = useGT();
 
   return (
@@ -553,72 +547,7 @@ function EmptyEnvironmentState() {
       <Text className="text-center text-sm leading-normal text-foreground-muted">
         {gt`Start or reconnect an environment before adding a project.`}
       </Text>
-      <View className="mt-1">
-        <Button
-          label={gt`Add environment`}
-          tone="primary"
-          onPress={() => navigation.dispatch(StackActions.replace("ConnectionsNew"))}
-        />
-      </View>
     </View>
-  );
-}
-
-function SourceControlRow(props: {
-  readonly source: AddProjectRemoteSource;
-  readonly selectedEnvironmentId: EnvironmentId;
-  readonly ready: boolean;
-  readonly hint: string;
-  readonly isFirst: boolean;
-}) {
-  const navigation = useNavigation();
-  const gt = useGT();
-  const messages = useMessages();
-  const title =
-    props.source === "url"
-      ? gt`Git URL`
-      : gt`${{ provider: addProjectRemoteSourceLabel(props.source, messages) }} repository`;
-  const subtitle =
-    props.source === "url"
-      ? gt`Clone from a remote URL`
-      : gt`Clone ${{ provider: addProjectRemoteSourceLabel(props.source, messages) }} ${{ hint: props.hint }}`;
-  const icon =
-    props.source === "url" ? (
-      <SymbolView
-        name="link"
-        size={Platform.OS === "android" ? 24 : 17}
-        tintColorClassName="accent-icon"
-        type="monochrome"
-      />
-    ) : (
-      <SourceControlIcon
-        icon={sourceControlClients.get(props.source).icon}
-        size={Platform.OS === "android" ? 24 : 18}
-        colorClassName="accent-icon"
-      />
-    );
-
-  if (!props.ready) {
-    return (
-      <ListRow title={title} subtitle={props.hint} icon={icon} disabled isFirst={props.isFirst} />
-    );
-  }
-
-  return (
-    <ListRow
-      title={title}
-      subtitle={subtitle}
-      icon={icon}
-      isFirst={props.isFirst}
-      onPress={() =>
-        navigation.dispatch(
-          StackActions.push("AddProjectRepository", {
-            environmentId: props.selectedEnvironmentId,
-            source: props.source,
-          }),
-        )
-      }
-    />
   );
 }
 
@@ -646,7 +575,15 @@ export function AddProjectSourceScreen(props: { readonly environmentId?: string 
   );
   const messages = useMessages();
   const readiness = buildAddProjectRemoteSourceReadiness(discoveryState.data, messages);
+  const githubSource = SourceControlProviderKind.make("github");
+  const githubReady = canCloneProject && readiness(githubSource).ready;
   const gt = useGT();
+  const githubHint = !canCloneProject
+    ? gt`This connection cannot clone projects.`
+    : githubReady
+      ? null
+      : (readiness(githubSource).hint ??
+        gt`Connect a GitHub account to clone or create a repository.`);
 
   return (
     <AddProjectShell title={gt`Add project`}>
@@ -690,12 +627,19 @@ export function AddProjectSourceScreen(props: { readonly environmentId?: string 
 
       {selectedEnvironment ? (
         <>
+          {githubHint ? (
+            <Text className="px-1 text-sm leading-snug text-foreground-muted">{githubHint}</Text>
+          ) : null}
           <ListSection>
             {selectedEnvironment.newProjectsRoot !== null ? (
               <ListRow
                 title={gt`New project`}
-                subtitle={gt`Start a new Git repository from a name`}
-                disabled={!isConnected}
+                subtitle={
+                  githubReady
+                    ? gt`Create a new repository on GitHub`
+                    : (githubHint ?? gt`Connect a GitHub account to clone or create a repository.`)
+                }
+                disabled={!githubReady}
                 icon={
                   <SymbolView
                     name="plus"
@@ -715,54 +659,44 @@ export function AddProjectSourceScreen(props: { readonly environmentId?: string 
               />
             ) : null}
             <ListRow
-              title={gt`Local folder`}
+              title={gt`${{ provider: addProjectRemoteSourceLabel(githubSource, messages) }} repository`}
               subtitle={
-                canCreateProject
-                  ? gt`Browse a folder on disk`
-                  : gt`This connection cannot add projects.`
+                githubReady
+                  ? gt`Clone ${{ provider: addProjectRemoteSourceLabel(githubSource, messages) }} ${{ hint: addProjectRemoteSourcePathHint(githubSource, messages) }}`
+                  : (githubHint ?? "")
               }
               icon={
-                <SymbolView
-                  name="folder.badge.plus"
-                  size={Platform.OS === "android" ? 24 : 17}
-                  tintColorClassName="accent-icon"
-                  type="monochrome"
+                <SourceControlIcon
+                  icon={sourceControlClients.get(githubSource).icon}
+                  size={Platform.OS === "android" ? 24 : 18}
+                  colorClassName="accent-icon"
                 />
               }
               isFirst={selectedEnvironment.newProjectsRoot === null}
-              disabled={!isConnected || !canCreateProject}
+              disabled={!githubReady}
               onPress={() =>
                 navigation.dispatch(
-                  StackActions.push("AddProjectLocal", {
+                  StackActions.push("AddProjectRepository", {
                     environmentId: selectedEnvironment.environmentId,
+                    source: "github",
                   }),
                 )
               }
             />
-            {(
-              [
-                "url",
-                ...sortAddProjectProviderSources(
-                  readiness,
-                  selectedEnvironment.offeredSourceControlProviders,
-                ),
-              ] as AddProjectRemoteSource[]
-            ).map((candidate) => (
-              <SourceControlRow
-                key={candidate}
-                source={candidate}
-                selectedEnvironmentId={selectedEnvironment.environmentId}
-                ready={canCloneProject && readiness(candidate).ready}
-                hint={
-                  !canCloneProject
-                    ? gt`This connection cannot clone projects.`
-                    : readiness(candidate).ready
-                      ? addProjectRemoteSourcePathHint(candidate, messages)
-                      : (readiness(candidate).hint ?? "")
+            {githubReady ? null : (
+              <ListRow
+                title={gt`Connect GitHub`}
+                subtitle={gt`A GitHub account is required to clone or create a repository.`}
+                icon={
+                  <SourceControlIcon
+                    icon={sourceControlClients.get(githubSource).icon}
+                    size={Platform.OS === "android" ? 24 : 18}
+                    colorClassName="accent-icon"
+                  />
                 }
-                isFirst={false}
+                onPress={() => navigation.dispatch(StackActions.push("SettingsConnectors"))}
               />
-            ))}
+            )}
           </ListSection>
           {discoveryState.isPending ? (
             <AppActivityIndicator colorClassName="accent-icon-muted" />
@@ -1241,29 +1175,7 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
   );
   const environment = resolveAddProjectEnvironment(environmentOptions, selectedEnvironmentId);
   const createNew = useAtomCommand(projectEnvironment.createNew, { reportFailure: false });
-  const checkPublishedAppAccess = useAtomCommand(sourceControlEnvironment.checkAppAccess, {
-    reportFailure: false,
-    reportDefect: false,
-  });
-  const publishRepository = useAtomCommand(sourceControlEnvironment.publishRepository, {
-    reportFailure: false,
-  });
-  const discoveryState = useEnvironmentQuery(
-    environment === null
-      ? null
-      : sourceControlEnvironment.discovery({
-          environmentId: environment.environmentId,
-          input: {},
-        }),
-  );
-  const publishTargets = getNewProjectPublishTargets(
-    discoveryState.data,
-    environment?.offeredSourceControlProviders,
-  );
   const [name, setName] = useState("");
-  const [publishes, setPublishes] = useState(false);
-  const [publishKind, setPublishKind] = useState<SourceControlProviderKind | null>(null);
-  const publishTarget = getNewProjectPublishTarget(publishTargets, publishKind);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const trimmedName = name.trim();
@@ -1329,34 +1241,7 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
       setError(errorMessage(Cause.squash(result.cause), m));
       return;
     }
-    const { projectId, workspaceRoot, commitError } = result.value;
-    if (commitError !== undefined) {
-      Dialog.alert(m(msg("Created without a first commit")), commitError);
-    }
-    if (publishes && publishTarget !== null) {
-      void publishRepository({
-        environmentId: environment.environmentId,
-        input: {
-          cwd: workspaceRoot,
-          provider: publishTarget.definition.kind,
-          repository: getNewProjectRepository(publishTarget, workspaceRoot),
-          visibility: "private",
-        },
-      }).then((publishResult) => {
-        if (AsyncResult.isFailure(publishResult)) {
-          Dialog.alert(
-            m(msg`Could not create the ${{ provider: publishTarget.definition.label }} repository`),
-            errorMessage(Cause.squash(publishResult.cause), m),
-          );
-        } else {
-          void suggestAppAccessForRemote(
-            checkPublishedAppAccess,
-            environment.environmentId,
-            publishResult.value.remoteUrl,
-          );
-        }
-      });
-    }
+    const { projectId } = result.value;
     // The draft screen resolves its project from the client store, so it
     // must not open before the create event has arrived.
     const project = await waitForProject(
@@ -1413,91 +1298,12 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
             </Text>
           ) : null}
           {machineRows}
-          {publishTarget !== null ? (
-            <ListSection>
-              <ListRow
-                title={gt`Create private repository on ${{ provider: publishTarget.definition.label }}`}
-                subtitle={
-                  trimmedName.length > 0 && pathPreview !== null
-                    ? getNewProjectRepository(publishTarget, pathPreview)
-                    : publishTarget.owner
-                }
-                icon={
-                  <SourceControlIcon
-                    icon={publishTarget.definition.icon}
-                    size={Platform.OS === "android" ? 24 : 18}
-                    colorClassName="accent-icon"
-                  />
-                }
-                isFirst
-                right={
-                  <ThemedSwitch
-                    accessibilityLabel={gt`Create private repository on ${{ provider: publishTarget.definition.label }}`}
-                    value={publishes}
-                    onValueChange={setPublishes}
-                  />
-                }
-                onPress={() => setPublishes((current) => !current)}
-              />
-              {publishes && publishTargets.length > 1
-                ? publishTargets.map((target) => {
-                    const selected = target.definition.kind === publishTarget.definition.kind;
-                    return (
-                      <ListRow
-                        key={target.definition.kind}
-                        title={target.definition.label}
-                        icon={
-                          <SourceControlIcon
-                            icon={target.definition.icon}
-                            size={Platform.OS === "android" ? 24 : 17}
-                            colorClassName="accent-icon"
-                          />
-                        }
-                        selected={selected}
-                        disabled={isSubmitting}
-                        right={
-                          selected ? (
-                            <SymbolView
-                              name="checkmark"
-                              size={Platform.OS === "android" ? 20 : 14}
-                              tintColorClassName="accent-icon"
-                              type="monochrome"
-                            />
-                          ) : null
-                        }
-                        onPress={() => setPublishKind(target.definition.kind)}
-                      />
-                    );
-                  })
-                : null}
-            </ListSection>
-          ) : null}
           <PrimaryActionButton
             label={gt`Create project`}
             disabled={isSubmitting || trimmedName.length === 0}
             onPress={() => void submit()}
             loading={isSubmitting}
           />
-          <ListSection>
-            <ListRow
-              title={gt`Add existing project`}
-              subtitle={gt`Open a folder or clone a repository`}
-              icon={
-                <SymbolView
-                  name="folder.badge.plus"
-                  size={Platform.OS === "android" ? 24 : 17}
-                  tintColorClassName="accent-icon"
-                  type="monochrome"
-                />
-              }
-              isFirst
-              onPress={() =>
-                navigation.canGoBack()
-                  ? navigation.goBack()
-                  : navigation.dispatch(StackActions.replace("AddProject"))
-              }
-            />
-          </ListSection>
         </>
       ) : environmentOptions.length > 0 ? (
         machineRows

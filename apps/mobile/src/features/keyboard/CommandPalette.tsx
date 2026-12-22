@@ -101,7 +101,6 @@ const ROW_MIN_HEIGHT = 50;
 const ACTION_ICONS: Record<string, AppSymbolName> = {
   newTask: "square.and.pencil",
   newThread: "square.and.pencil",
-  addProject: "folder.badge.plus",
   settings: "gearshape",
   appearance: "paintbrush",
   toggleBoringSidebar: "folder",
@@ -340,13 +339,6 @@ export function CommandPalette(props: {
         title: gt`New thread in…`,
         searchTerms: ["new task", "chat", "create", "project"],
         run: () => runCommand("newTask"),
-      },
-      {
-        key: "addProject",
-        kind: "action",
-        title: gt`Add project`,
-        searchTerms: ["folder", "clone", "repository", "git"],
-        run: () => navigation.navigate("AddProject"),
       },
       {
         key: "settings",

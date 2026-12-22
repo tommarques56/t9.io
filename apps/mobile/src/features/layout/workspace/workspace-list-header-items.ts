@@ -43,6 +43,8 @@ export function createWorkspaceListHeaderItems(input: {
     readonly items: ReadonlyArray<AppBarMenuItem>;
   };
   readonly onOpenSettings?: () => void;
+  readonly onNewProject?: () => void;
+  readonly onNewThread?: () => void;
   readonly resolve?: MessageResolver;
 }): NativeStackHeaderItem[] {
   const resolve = input.resolve ?? mSource;
@@ -58,6 +60,30 @@ export function createWorkspaceListHeaderItems(input: {
         items: toNativeHeaderMenuItems(input.filter.items),
       },
     }),
+    ...(input.onNewProject
+      ? [
+          withNativeGlassHeaderItem({
+            type: "button",
+            axisBehavior: "horizontalOnly",
+            label: resolve(msg("New project")),
+            accessibilityLabel: resolve(msg("New project")),
+            icon: sfSymbolIcon("plus"),
+            onPress: input.onNewProject,
+          }),
+        ]
+      : []),
+    ...(input.onNewThread
+      ? [
+          withNativeGlassHeaderItem({
+            type: "button",
+            axisBehavior: "horizontalOnly",
+            label: resolve(msg("New thread")),
+            accessibilityLabel: resolve(msg("New thread")),
+            icon: sfSymbolIcon("square.and.pencil"),
+            onPress: input.onNewThread,
+          }),
+        ]
+      : []),
     ...(input.onOpenSettings
       ? [
           withNativeGlassHeaderItem({

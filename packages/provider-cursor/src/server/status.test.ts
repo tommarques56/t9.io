@@ -144,7 +144,7 @@ describe("checkCursorProviderStatus", () => {
         auth: {
           status: "authenticated",
           type: "api-key",
-          label: "Grok Build API key (test-key)",
+          label: "Cursor API key (test-key)",
           email: "cursor@example.com",
         },
         models: [
@@ -212,7 +212,7 @@ describe("checkCursorProviderStatus", () => {
       }),
       expected: {
         status: "ready",
-        auth: { status: "authenticated", type: "api-key", label: "Grok Build API key" },
+        auth: { status: "authenticated", type: "api-key", label: "Cursor API key" },
         models: [{ slug: "claude-opus-4-8", isCustom: false }],
       },
     },

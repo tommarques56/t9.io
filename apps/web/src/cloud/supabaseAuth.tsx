@@ -12,6 +12,15 @@ import { T } from "gt-react";
 
 import { AccountAuthPanel } from "../components/AccountAuthPanel";
 import {
+  Dialog,
+  DialogDescription,
+  DialogHeader,
+  DialogPanel,
+  DialogPopup,
+  DialogTitle,
+} from "../components/ui/dialog";
+import { I18nProvider } from "../i18n/I18nProvider";
+import {
   getSupabaseClient,
   hasSupabasePublicConfig,
   readSupabaseSession,
@@ -108,28 +117,33 @@ export function SupabaseAuthProvider({ children }: { readonly children: ReactNod
     <SupabaseAuthContext.Provider value={value}>
       {children}
       {prompt === null ? null : (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-xl border border-border bg-background p-4 shadow-lg">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-medium">
-                {prompt === "sign-up" ? <T>Create account</T> : <T>Sign in</T>}
-              </h2>
-              <button type="button" className="text-sm text-muted-foreground" onClick={value.closePrompt}>
-                <T>Close</T>
-              </button>
-            </div>
-            <AccountAuthPanel
-              signedIn={session !== null}
-              email={session?.user.email ?? null}
-              onChanged={() => {
-                void readSupabaseSession().then((next) => {
-                  setSession(next);
-                  if (next) setPrompt(null);
-                });
-              }}
-            />
-          </div>
-        </div>
+        <I18nProvider>
+          <Dialog open onOpenChange={(open) => (!open ? value.closePrompt() : undefined)}>
+            <DialogPopup className="max-w-md">
+              <DialogHeader>
+                <DialogTitle>
+                  {prompt === "sign-up" ? <T>Create account</T> : <T>Sign in</T>}
+                </DialogTitle>
+                <DialogDescription>
+                  <T>Use your T9.io account to sync chats and models.</T>
+                </DialogDescription>
+              </DialogHeader>
+              <DialogPanel>
+                <AccountAuthPanel
+                  showTitle={false}
+                  signedIn={session !== null}
+                  email={session?.user.email ?? null}
+                  onChanged={() => {
+                    void readSupabaseSession().then((next) => {
+                      setSession(next);
+                      if (next) setPrompt(null);
+                    });
+                  }}
+                />
+              </DialogPanel>
+            </DialogPopup>
+          </Dialog>
+        </I18nProvider>
       )}
     </SupabaseAuthContext.Provider>
   );

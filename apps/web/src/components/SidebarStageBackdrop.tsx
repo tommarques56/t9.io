@@ -20,7 +20,8 @@ export function resolveSidebarStageBackdropVariant(
   if (mode !== "artwork") return null;
   const normalized = stageLabel.trim().toLowerCase();
   if (normalized === "nightly") return "nightly";
-  if (normalized === "dev") return "dev";
+  // Beta and Dev share the bordeaux header art.
+  if (normalized === "dev" || normalized === "beta") return "dev";
   return null;
 }
 

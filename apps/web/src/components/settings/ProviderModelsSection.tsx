@@ -189,6 +189,7 @@ export function ProviderModelsSection({
           model.slug.normalize("NFC").toLowerCase().includes(normalizedFilter),
       )
     : displayModels;
+  const shownModels = isFiltering ? visibleModels : visibleModels.slice(0, 40);
 
   // A model added or moved lands in a later commit, so each commit looks for the pending row.
   // oxlint-disable-next-line t9io/no-unreasoned-state-sync -- scrolls the pending model's DOM row into view once a later commit renders it
@@ -348,7 +349,7 @@ export function ProviderModelsSection({
   );
 
   return (
-    <div className="lg:flex lg:h-full lg:min-h-0 lg:flex-col">
+    <div className="lg:flex lg:min-h-0 lg:flex-col">
       <div className="flex flex-wrap items-center justify-between gap-2">
         {showFilter ? (
           <Input
@@ -427,18 +428,15 @@ export function ProviderModelsSection({
           </Button>
         ) : null}
       </div>
-      <div
-        ref={listRef}
-        className="mt-2 -mx-2 max-h-64 overflow-y-auto lg:max-h-none lg:min-h-0 lg:flex-1"
-      >
-        {visibleModels.length === 0 ? (
+      <div ref={listRef} className="mt-2 -mx-2">
+        {shownModels.length === 0 ? (
           <p className="px-2 py-2 text-xs text-muted-foreground">
             {isFiltering ? gt`No models match.` : gt`No models reported for this provider yet.`}
           </p>
         ) : null}
-        {visibleModels.map((model, index) => {
+        {shownModels.map((model, index) => {
           const group = groupOf(model);
-          const previous = visibleModels[index - 1];
+          const previous = shownModels[index - 1];
           const startsGroup = previous === undefined || groupOf(previous) !== group;
           const editingEntry =
             canManageCustomModels && model.isCustom && editingSlug === model.slug
@@ -476,6 +474,11 @@ export function ProviderModelsSection({
             </div>
           );
         })}
+        {shownModels.length < visibleModels.length ? (
+          <p className="px-2 py-2 text-xs text-muted-foreground">
+            {gt`Showing ${{ shown: shownModels.length }} of ${{ total: visibleModels.length }}. Filter to find another model.`}
+          </p>
+        ) : null}
       </div>
 
       {driverKind === "antigravity" || !canManageCustomModels ? null : isAdding ? (

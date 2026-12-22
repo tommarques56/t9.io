@@ -3,7 +3,6 @@ import {
   addProjectRemoteSourceLabel,
   addProjectRemoteSourcePathHint,
   addProjectRemoteSourceProvider,
-  type AddProjectRemoteSource,
   buildAddProjectRemoteSourceReadiness,
   buildProjectCreateCommand,
   canCreateProjectInEnvironment,
@@ -15,16 +14,12 @@ import {
   getCloneDirectoryPath,
   getDefaultCloneUrl,
   getNewProjectPathPreview,
-  getNewProjectPublishTarget,
-  getNewProjectPublishTargets,
-  getNewProjectRepository,
   githubIncompleteOwnerRepositoryMessage,
   isMissingCloneParentBrowseFailure,
   normalizePastedCloneUrl,
   parseAddProjectRemoteSource,
   resolveAddProjectEnvironment,
   resolveAddProjectPath,
-  sortAddProjectProviderSources,
 } from "@t9.io/client-runtime/operations/projects";
 import {
   filterFilesystemBrowseEntries,
@@ -43,7 +38,7 @@ import {
   CommandId,
   type EnvironmentId,
   ProjectId,
-  type SourceControlProviderKind,
+  SourceControlProviderKind,
 } from "@t9.io/contracts";
 import { resolvePastedPath } from "@t9.io/shared/path";
 import * as Cause from "effect/Cause";
@@ -72,7 +67,7 @@ import { GroupedRow, GroupedSection } from "../../ui/Grouped.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { alert, dismissKeyboard } from "../../ui/uikit.ts";
-import { Note, SettingsPage, Switch } from "../settings/controls.tsx";
+import { Note, SettingsPage } from "../settings/controls.tsx";
 import {
   type AddProjectEnvironment,
   addProjectEnvironmentsAtom,
@@ -124,11 +119,6 @@ function EmptyEnvironmentState() {
   return (
     <View layout={{ gap: 12, alignItems: "flex-start" }}>
       <Note>{m(msg("Start or reconnect an environment before adding a project."))}</Note>
-      <Button
-        label={m(msg("Add environment"))}
-        tone="primary"
-        onPress={() => openAppLink({ kind: "settings", screen: { name: "AddEnvironment" } })}
-      />
     </View>
   );
 }
@@ -189,13 +179,14 @@ export function AddProjectScreen() {
     AsyncResult.getOrElse(discovery, () => null),
     m,
   );
-  const sources: ReadonlyArray<AddProjectRemoteSource> =
-    selected === null
-      ? []
-      : [
-          "url",
-          ...sortAddProjectProviderSources(readiness, selected.offeredSourceControlProviders),
-        ];
+  const githubSource = SourceControlProviderKind.make("github");
+  const githubReady = canClone && readiness(githubSource).ready;
+  const githubHint = !canClone
+    ? m(msg("This connection cannot clone projects."))
+    : githubReady
+      ? null
+      : (readiness(githubSource).hint ??
+        m(msg("Connect a GitHub account to clone or create a repository.")));
 
   return (
     <SettingsPage lazy>
@@ -208,6 +199,7 @@ export function AddProjectScreen() {
           onSelect={setChosen}
         />
       ) : null}
+      {selected === null || githubHint === null ? null : <Note key="github">{githubHint}</Note>}
       {selected === null ? null : (
         <GroupedSection key="sources">
           {selected.newProjectsRoot === null ? null : (
@@ -215,60 +207,54 @@ export function AddProjectScreen() {
               key="new"
               icon="plus"
               title={m(msg("New project"))}
-              subtitle={m(msg("Start a new Git repository from a name"))}
+              subtitle={
+                githubReady
+                  ? m(msg("Create a new repository on GitHub"))
+                  : (githubHint ??
+                    m(msg("Connect a GitHub account to clone or create a repository.")))
+              }
               chevron
-              disabled={!connected}
+              disabled={!githubReady}
               onPress={() =>
                 navigation.push("AddProjectNew", { environmentId: selected.environmentId })
               }
             />
           )}
           <GroupedRow
-            key="local"
-            icon="folder.badge.plus"
-            title={m(msg("Local folder"))}
+            key="github"
+            icon="sourcecontrol.github"
+            title={m(msg`${{ provider: addProjectRemoteSourceLabel(githubSource, m) }} repository`)}
             subtitle={
-              canCreate
-                ? m(msg("Browse a folder on disk"))
-                : m(msg("This connection cannot add projects."))
+              githubReady
+                ? m(
+                    msg`Clone ${{ provider: addProjectRemoteSourceLabel(githubSource, m) }} ${{ hint: addProjectRemoteSourcePathHint(githubSource, m) }}`,
+                  )
+                : (githubHint ?? "")
             }
             chevron
-            disabled={!connected || !canCreate}
+            disabled={!githubReady}
             onPress={() =>
-              navigation.push("AddProjectLocal", { environmentId: selected.environmentId })
+              navigation.push("AddProjectRepository", {
+                environmentId: selected.environmentId,
+                source: githubSource,
+              })
             }
           />
-          {sources.map((source) => {
-            const ready = canClone && readiness(source).ready;
-            const label = addProjectRemoteSourceLabel(source, m);
-            const hint = !canClone
-              ? m(msg("This connection cannot clone projects."))
-              : readiness(source).ready
-                ? addProjectRemoteSourcePathHint(source, m)
-                : (readiness(source).hint ?? "");
-            return (
-              <GroupedRow
-                key={source}
-                icon={source === "url" ? "link" : `sourcecontrol.${source}`}
-                title={source === "url" ? label : m(msg`${{ provider: label }} repository`)}
-                subtitle={
-                  !ready
-                    ? hint
-                    : source === "url"
-                      ? m(msg("Clone from a remote URL"))
-                      : m(msg`Clone ${{ provider: label }} ${{ hint }}`)
-                }
-                chevron
-                disabled={!ready}
-                onPress={() =>
-                  navigation.push("AddProjectRepository", {
-                    environmentId: selected.environmentId,
-                    source,
-                  })
-                }
-              />
-            );
-          })}
+          {githubReady ? null : (
+            <GroupedRow
+              key="connect-github"
+              icon="sourcecontrol.github"
+              title={m(msg("Connect GitHub"))}
+              subtitle={m(msg("A GitHub account is required to clone or create a repository."))}
+              chevron
+              onPress={() =>
+                openAppLink({
+                  kind: "settings",
+                  screen: { name: "ServerSettings", page: "source-control" },
+                })
+              }
+            />
+          )}
         </GroupedSection>
       )}
       {discovery.waiting || (discovery._tag === "Initial" && connected) ? (
@@ -677,10 +663,9 @@ function LocalFolderScreen(props: {
   );
 }
 
-/** apps/mobile's AddProjectLocal: a folder on the host, typed or browsed. */
+/** Mobile adds projects from GitHub only; old Local folder links open that chooser. */
 export function AddProjectLocalScreen() {
-  const params = useRoute().params as AddProjectRoutes["AddProjectLocal"];
-  return <LocalFolderScreen environmentId={params.environmentId} />;
+  return <AddProjectScreen />;
 }
 
 /** apps/mobile's ThreadWorkspaceFolderRoute: picks a replacement folder for a missing workspace. */
@@ -892,7 +877,7 @@ export function AddProjectDestinationScreen() {
   );
 }
 
-/** apps/mobile's AddProjectNew: a new Git repository from a name, optionally published. */
+/** apps/mobile's AddProjectNew: a named folder on the desktop, without publishing it. */
 export function AddProjectNewScreen() {
   const theme = useTheme();
   const m = useMessages();
@@ -906,19 +891,7 @@ export function AddProjectNewScreen() {
     sortAddProjectEnvironmentsByLabel(environments),
     chosen,
   );
-  const discovery = useAtomValue(
-    environment === null
-      ? NO_RESULT
-      : sourceControlEnvironment.discovery({ environmentId: environment.environmentId, input: {} }),
-  );
-  const publishTargets = getNewProjectPublishTargets(
-    AsyncResult.getOrElse(discovery, () => null),
-    environment?.offeredSourceControlProviders,
-  );
   const [name, setName] = useState("");
-  const [publishes, setPublishes] = useState(false);
-  const [publishKind, setPublishKind] = useState<SourceControlProviderKind | null>(null);
-  const publishTarget = getNewProjectPublishTarget(publishTargets, publishKind);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const trimmed = name.trim();
@@ -948,37 +921,7 @@ export function AddProjectNewScreen() {
       setError(failureMessage(result));
       return;
     }
-    const { projectId, workspaceRoot, commitError } = result.value;
-    if (commitError !== undefined) {
-      alert(mNow(msg("Created without a first commit")), commitError);
-    }
-    if (publishes && publishTarget !== null) {
-      void runAtomCommand(
-        appAtomRegistry,
-        sourceControlEnvironment.publishRepository,
-        {
-          environmentId: environment.environmentId,
-          input: {
-            cwd: workspaceRoot,
-            provider: publishTarget.definition.kind,
-            repository: getNewProjectRepository(publishTarget, workspaceRoot),
-            visibility: "private",
-          },
-        },
-        { reportFailure: false },
-      ).then((published) => {
-        if (published._tag === "Failure") {
-          alert(
-            mNow(
-              msg`Could not create the ${{ provider: publishTarget.definition.label }} repository`,
-            ),
-            failureMessage(published) ?? mNow(msg("An error occurred.")),
-          );
-        } else {
-          void suggestAppAccessForRemote(environment.environmentId, published.value.remoteUrl);
-        }
-      });
-    }
+    const { projectId } = result.value;
     const project = await waitForProject({ environmentId: environment.environmentId, projectId });
     submittingRef.current = false;
     setSubmitting(false);
@@ -1034,40 +977,6 @@ export function AddProjectNewScreen() {
             )}
           </View>
           {machines}
-          {publishTarget === null ? null : (
-            <GroupedSection key="publish">
-              <GroupedRow
-                key="toggle"
-                icon={`sourcecontrol.${publishTarget.definition.kind}`}
-                title={m(
-                  msg`Create private repository on ${{ provider: publishTarget.definition.label }}`,
-                )}
-                subtitle={
-                  trimmed.length > 0 && pathPreview !== null
-                    ? getNewProjectRepository(publishTarget, pathPreview)
-                    : (publishTarget.owner ?? publishTarget.definition.label)
-                }
-                accessory={<Switch value={publishes} onChange={setPublishes} />}
-                onPress={() => setPublishes((current) => !current)}
-              />
-              {publishes && publishTargets.length > 1
-                ? publishTargets.map((target) => (
-                    <GroupedRow
-                      key={target.definition.kind}
-                      icon={`sourcecontrol.${target.definition.kind}`}
-                      title={target.definition.label}
-                      disabled={submitting}
-                      accessory={
-                        target.definition.kind === publishTarget.definition.kind ? (
-                          <Icon name="checkmark" size={17} color={theme.icon} />
-                        ) : undefined
-                      }
-                      onPress={() => setPublishKind(target.definition.kind)}
-                    />
-                  ))
-                : null}
-            </GroupedSection>
-          )}
           <Button
             key="create"
             label={submitting ? m(msg("Creating…")) : m(msg("Create project"))}
@@ -1076,19 +985,6 @@ export function AddProjectNewScreen() {
             disabled={submitting || trimmed.length === 0}
             onPress={() => void submit()}
           />
-          <GroupedSection key="existing">
-            <GroupedRow
-              icon="folder.badge.plus"
-              title={m(msg("Add existing project"))}
-              subtitle={m(msg("Open a folder or clone a repository"))}
-              chevron
-              onPress={() => {
-                const routes = navigation.getState().routes;
-                if (routes.at(-2)?.name === "AddProject") navigation.goBack();
-                else navigation.replace("AddProject", { environmentId: environment.environmentId });
-              }}
-            />
-          </GroupedSection>
         </>
       )}
     </SettingsPage>

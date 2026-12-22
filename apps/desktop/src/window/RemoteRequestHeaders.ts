@@ -69,12 +69,20 @@ function hasExactDesktopOriginHeader(
   return matched;
 }
 
+function isSupabaseHostname(hostname: string): boolean {
+  return hostname === "supabase.co" || hostname.endsWith(".supabase.co");
+}
+
 function shouldPreserveOriginHeader(policy: MainWindowRequestHeaderPolicy, url: URL): boolean {
   const hostname = normalizeHostname(url.hostname);
   if (
     policy.clerkFrontendApiHostname !== undefined &&
     hostname === normalizeHostname(policy.clerkFrontendApiHostname)
   ) {
+    return true;
+  }
+  // Hosted Auth, REST, and Realtime reject the preflight unless Origin stays on the request.
+  if (isSupabaseHostname(hostname)) {
     return true;
   }
   if (!policy.isDevelopment) return false;

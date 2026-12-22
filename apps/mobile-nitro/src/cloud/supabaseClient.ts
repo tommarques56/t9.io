@@ -1,8 +1,19 @@
 import {
+  enqueuePendingGithubCreate,
+  type PendingGithubCreate,
+} from "@t9.io/client-runtime/account/connectors";
+import {
+  listLinkedEnvironments,
   pullAccountSnapshotFromSupabase,
   syncAccountSnapshotWithSupabase,
 } from "@t9.io/client-runtime/account/supabase-sync";
-import { createClient, type Session as SupabaseSession, type SupabaseClient } from "@supabase/supabase-js";
+import {
+  createClient,
+  type Session as SupabaseSession,
+  type SupabaseClient,
+} from "@supabase/supabase-js";
+
+import { mSource, msg } from "gt-i18n";
 
 import { t9Platform } from "../platform/native.ts";
 import { readLocalAccountSnapshot, writeLocalAccountSnapshot } from "./accountSnapshotStore.ts";
@@ -94,7 +105,10 @@ export async function readSupabaseSession(): Promise<Session | null> {
 export async function signInWithPassword(email: string, password: string): Promise<AuthResult> {
   const supabase = getNitroSupabaseClient();
   if (supabase === null) {
-    return { data: { session: null }, error: { message: "Supabase is not configured." } };
+    return {
+      data: { session: null },
+      error: { message: mSource(msg("Supabase is not configured.")) },
+    };
   }
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   return {
@@ -106,7 +120,10 @@ export async function signInWithPassword(email: string, password: string): Promi
 export async function signUpWithPassword(email: string, password: string): Promise<AuthResult> {
   const supabase = getNitroSupabaseClient();
   if (supabase === null) {
-    return { data: { session: null }, error: { message: "Supabase is not configured." } };
+    return {
+      data: { session: null },
+      error: { message: mSource(msg("Supabase is not configured.")) },
+    };
   }
   const { data, error } = await supabase.auth.signUp({ email, password });
   return {
@@ -117,6 +134,12 @@ export async function signUpWithPassword(email: string, password: string): Promi
 
 export async function signOutAccount() {
   await getNitroSupabaseClient()?.auth.signOut();
+}
+
+export async function listAccountEnvironments(session: Session) {
+  const { url, anonKey } = resolveSupabasePublicConfig();
+  if (url === null || anonKey === null) return [];
+  return listLinkedEnvironments({ url, anonKey }, session);
 }
 
 export async function pullAccountSnapshot(session: Session) {
@@ -137,4 +160,14 @@ export async function syncAccountSnapshot(session: Session) {
   });
   await writeLocalAccountSnapshot(merged);
   return merged;
+}
+
+export async function queueAccountGithubCreate(session: Session, request: PendingGithubCreate) {
+  const snapshot = await pullAccountSnapshot(session);
+  const next = {
+    ...snapshot,
+    settings: enqueuePendingGithubCreate(snapshot.settings, request),
+  };
+  await writeLocalAccountSnapshot(next);
+  return syncAccountSnapshot(session);
 }

@@ -60,15 +60,6 @@ export function ProjectsScreen() {
   );
   return (
     <SettingsPage lazy>
-      <GroupedSection key="add">
-        <GroupedRow
-          icon="plus"
-          title={m(msg("Add project"))}
-          subtitle={m(msg("Clone a repository, open a folder, or start a new one"))}
-          chevron
-          onPress={() => navigation.push("AddProject", undefined)}
-        />
-      </GroupedSection>
       {groups.length === 0 ? (
         <Note>{m(msg("Connect an environment with projects to manage them."))}</Note>
       ) : null}

@@ -47,7 +47,7 @@ export function addProjectScreens(m: MessageResolver) {
       <AddProjectStack.Screen
         name="AddProjectLocal"
         component={AddProjectLocalScreen}
-        options={{ title: m(msg("Local folder")) }}
+        options={{ title: m(msg("Add project")) }}
       />
       <AddProjectStack.Screen
         name="AddProjectNew"

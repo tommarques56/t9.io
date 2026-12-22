@@ -5,6 +5,9 @@
   handle /rest/* {
     reverse_proxy supabase-kong:8000
   }
+  handle /realtime/* {
+    reverse_proxy supabase-kong:8000
+  }
   handle /relay/* {
     uri strip_prefix /relay
     reverse_proxy t9-relay:8787

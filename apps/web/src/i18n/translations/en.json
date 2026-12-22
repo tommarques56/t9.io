@@ -8159,39 +8159,11 @@
   "710b4429b8e77959": "You are offline",
   "73ae933280f91012": "Syncing threads...",
   "4b1d10bc052bf149": "Loading threads...",
-  "b657e8b493467eb8": [
-    "Reconnecting to ",
-    [
-      "environment"
-    ]
-  ],
-  "d4efac8239be04b7": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          "Reconnecting ",
-          [
-            "count"
-          ],
-          " environment"
-        ],
-        "other": [
-          "Reconnecting ",
-          [
-            "count"
-          ],
-          " environments"
-        ]
-      }
-    ]
-  ],
   "db330a304b3c7a17": "Not connected",
   "5bd53cc3c8ecec50": "Loading environments",
   "06a6837ef2355d03": "Checking saved environments on this device.",
   "476fd625ccf17b09": "No environments connected",
-  "e5739bec88e46560": "Add an environment to load projects and start coding sessions.",
+  "138f7f5eeb61adab": "Sign in on the desktop app so this client can load that computer through your account.",
   "b0a2aea74890dbd9": "Environment unavailable",
   "a1b1ad7638c27b05": "The saved environment is offline. Check the URL or start the environment, then retry.",
   "4232ec1946495fe2": "Loading threads",
@@ -11623,6 +11595,7 @@
     ],
     " runs on another machine, and port forwarding isn't available for it right now."
   ],
+  "3a5faec30741c018": "Could not clone the GitHub repository.",
   "63652a3a5afe0ab1": "Could not read T9 Connect link state.",
   "1bd3d2043eeca3bf": "Could not open DPoP key storage.",
   "2921b05cd53a6a10": "Could not read DPoP key.",
@@ -13291,6 +13264,7 @@
   "6b4bbecf3df324fa": "Retry sign-in",
   "83be7aade7ff6360": "Signed in",
   "ec21b232e0eacd4a": "Sign in",
+  "4b705d335ac0a5ea": "Use your T9.io account to sync chats and models.",
   "665d27df5960e6b2": "Waiting for your computer…",
   "c65de112b48a66ed": "Add pairing link",
   "bc8ab792af1d656f": "Run on your computer:",
@@ -16434,13 +16408,10 @@
   "32f0bf2767460473": "Reload app",
   "636ff2633ab8e813": "Use bundled frontend",
   "e1ee7933d7e81c9e": "Error report",
+  "a1c2e064ead9e88d": "Couldn’t start a new thread",
+  "c9f0735ef91f895b": "The project is still available. Try opening the draft again.",
   "dc51ec5b41e61ba0": "Home",
   "3a16e63273d7d383": "Projects",
-  "0eb2e53d773ae180": "Open a local or cloud folder, or start a new project.",
-  "c0a57a7d52cd8805": "Open a folder on a joined machine. Sign in for cloud projects.",
-  "a3ad24b4ea2a9f28": "Hide archived",
-  "53d78ca767f50670": "Show archived",
-  "9e0e71048f2e77ca": "Archived",
   "b3036052b23a9f21": "Could not open the link",
   "967eb96bfc72256f": [
     "Reconnect ",
@@ -16449,7 +16420,7 @@
     ],
     " to set up its providers."
   ],
-  "e005ab50ede7a5e6": "Connect an environment to set up its providers.",
+  "8960cb21b71bd5b8": "Connect a computer to sign in to its providers.",
   "a960069362011d15": [
     [
       "title"
@@ -21165,7 +21136,6 @@
   ],
   "8c5d8fa0756a0be6": "T9 Connect access will be revoked, any managed tunnel will be removed, and a host space will become available. Local connections on your devices are not changed.",
   "10e8c4440f47227b": "Upgrade on T9 Chat",
-  "c9e5acaa28a4b91a": "Could not load T9 Connect environments",
   "6e9c36110fff2893": "Loading environments…",
   "a18c1e6b351a659f": "No T9 Connect environments",
   "e7ddaf4036b1a2ea": "Link an environment from its local Settings to make it available through T9 Connect.",
@@ -23299,6 +23269,7 @@
     ]
   ],
   "d2c60c72dce56502": "Sign in",
+  "da21fd1f858b4a10": "Create account",
   "c3d8d2c3bec5635f": "Set up",
   "5efc72c86adec3f5": "This connection cannot control terminals.",
   "441292fac46ad155": "This connection cannot manage agents.",
@@ -23550,7 +23521,7 @@
   "2b2724edcb095c07": "Could not check T9 Connect.",
   "7b10d40dd15938e5": "Your phone can reach this computer. Sign in to the app with the same account.",
   "f94a68affb3158d0": "T9 Connect is on for this computer. Sign in to the app with the same account.",
-  "0ac965f51df7b190": "Sign in to T9 Connect here, then in the app with the same account.",
+  "942ca7bab65f6b71": "Sign in here, then in the phone app with the same account.",
   "fc05a3512bf05489": "Checking…",
   "8ea6b18a95b11d41": [
     "Run",
@@ -27083,6 +27054,7 @@
   "ee9a4237b04b3cf5": "No QR for this endpoint. Another device scanning a loopback link would dial itself; copy the URL for use on this machine instead.",
   "415be9664d98e332": "This device",
   "ee9249732796c1e0": "Use in another app (MCP)",
+  "5b032d911d3a0aa1": "Phones and other devices use the same account. Direct pairing links are no longer used.",
   "fd10d26cf062a1f3": "Create link",
   "1565dfce5dec4b82": "Create pairing link",
   "b40e476b23c85e10": "Generate a one-time link that another device can use to pair with this backend as an authorized client.",
@@ -30401,9 +30373,6 @@
   "cae1a7e34f4bb4f7": "Hidden from project pickers. Threads and files are kept.",
   "ae211d5b43d0bd29": "Hides the project from project pickers. Threads and files are kept.",
   "40149cfc72f02040": "Failed to archive project",
-  "ca3979f3d2887d5e": "Failed to delete project",
-  "8e43dfa23e2c7bbe": "Rename project",
-  "fcc5db7f61af78d6": "Delete this project?",
   "1e8868890c6605c5": "Archive",
   "49acdb7e15af8e7b": "Danger",
   "a7e28cc09bb85621": "Remove checkout",
@@ -30551,8 +30520,9 @@
   "50c877d9fa8db3ec": "Copy sign-in link",
   "663df6ba60de573b": "Open docs",
   "78a1a02732fc74e8": "Sign out",
-  "5e58b76f0837b262": "Need an account?",
-  "a9e6b42b098301ef": "Have an account?",
+  "37d75d3e2776a117": "Create a T9.io account with your email and a password.",
+  "effdcd633af15789": "Email",
+  "81f4dd9973774d67": "Password",
   "228a18aa602224d3": "Sign in and connect a machine first.",
   "6104ec5b4ac8f5cd": "Could not load plan and usage.",
   "23c72c38a0fe8d81": "Loading plan…",
@@ -30689,14 +30659,7 @@
       "provider"
     ]
   ],
-  "4d38c5c29a182c02": "Installing Gemini…",
-  "87b322f0fd069e4f": "Finishing the Gemini install…",
-  "95b7ac1dd86c2c69": "Gemini install failed.",
-  "1810eb59e57c8dda": "Gemini needs a one-time install on this computer before you can sign in.",
-  "fc52f65ed34d10ec": "Retry Gemini install",
-  "507fb99f6fc0c7fd": "Install Gemini",
   "a2d23dba17623b43": "Connect an environment to choose accounts.",
-  "b27c90e2a4519a22": "GitHub, Codex, Claude, and Gemini connect directly in this app. Composio can be added later with a Composio API key if you want that service instead.",
   "97756a38c2430139": "Looking up the GitHub accounts on this computer…",
   "b713a0cb40934aee": "No GitHub account is connected yet. Connect the account you want this app to use.",
   "b6fbf4c5fc959db9": "Choose another account",
@@ -30799,6 +30762,17 @@
   "a75d7b59cdac8aa8": "No models reported for this provider yet.",
   "3771eea5f0948aef": "All",
   "b6fe0eff47b6e3ff": "Hidden from picker",
+  "4868f658f15f1431": [
+    "Showing ",
+    [
+      "shown"
+    ],
+    " of ",
+    [
+      "total"
+    ],
+    ". Filter to find another model."
+  ],
   "97b6b88a5ee56086": "Add",
   "8108b43f25cfe8f1": "Custom models are always shown in the picker",
   "aabe73827bb155fc": "Shown in picker",
@@ -31594,8 +31568,7 @@
   "3bcb3fc1a1c35db7": "Your session does not have permission to manage access.",
   "f5bdd638f73fe114": "T9 Connect",
   "74e07ef595e2da40": "To edit these settings, pair this connection with both View relay and Manage relay permissions.",
-  "0f082a9649f57762": "Click “Add environment” to pair another environment, or connect one from T9 Connect.",
-  "65bd4de1da736b95": "Click “Add environment” to pair another environment.",
+  "0d3c16c7a0daa7a2": "No remote environments are saved on this client.",
   "579a261154e2db62": "Copy MCP URL",
   "4a1e6124e121d54f": "Copy trace ID",
   "ffd3cdd328e21c9d": "Copy",
@@ -33228,6 +33201,8 @@
   "322059d6f238fa35": "Signed in, but the token saved below is used while it can be read.",
   "2c5ad3233c3687d6": "Signed in",
   "5f906399845f916b": "Email",
+  "557ead7700d4205f": "Signing in…",
+  "f08983f948e5a815": "Creating account…",
   "86b5bf91ac63e740": "Account login is not configured on this build. Local use still works as a guest.",
   "2cc1ee6977e4b43a": "Approve the app on GitHub to finish signing in.",
   "7979a498bb621ce5": "A far higher GitHub API rate limit than a personal token or gh login.",
@@ -35023,6 +34998,24 @@
   "111dbc8f88feacff": "No languages match.",
   "003aa9115365f752": "Sort by",
   "736406a96ddadcd8": "Downloaded only",
+  "7916453b73966f02": "Listing models…",
+  "7eb5f5d135dca855": "Connected, but no models were listed.",
+  "b9a04a47162a67b6": [
+    [
+      "count"
+    ],
+    " models listed"
+  ],
+  "e7e366d390138cb3": "Could not list models.",
+  "eb4c9decef22bfb9": "Connected AIs, keys, and local APIs",
+  "07241a6f80f66052": "These models sync with your account. The phone uses the same list after sign-in.",
+  "d3a5f9946b177635": "Without an account you can still use connected AIs, your own keys, and local models on this computer.",
+  "9587a717f59fc052": "API URL",
+  "d0571a4cf8ead1ea": "API key (optional for local APIs)",
+  "2add348bb2570b95": "Connected.",
+  "a82b7b9360723db3": "Not connected. Sign in on your computer to use it.",
+  "9af7806c31823547": "Connect and list models",
+  "4811262c294ce7d5": "Refresh models",
   "987b7bd29ce45ebc": [
     "We do not recommend managing multiple ",
     {
@@ -38493,7 +38486,7 @@
   "3f48a92617b7e6ce": "Pinned",
   "f505b62311ba6476": "Other environments",
   "aca65c58e0097e90": "Connectors",
-  "93645230fde5c340": "Choose the GitHub, Codex, Claude, and Gemini accounts this app should use. The app asks you before it uses an account.",
+  "a4586149073aecd2": "GitHub for this computer. Agent sign-in is on the Providers page.",
   "151a6782d79ab878": [
     "This app is using the GitHub account ",
     [
@@ -38513,39 +38506,6 @@
     [
       "account"
     ]
-  ],
-  "8c5ac1845dd50009": [
-    "Could not update ",
-    [
-      "provider"
-    ],
-    ". Try again."
-  ],
-  "3ea0f8fe511c0365": [
-    [
-      "provider"
-    ],
-    " is not set up on this environment yet."
-  ],
-  "1b3da586510fa127": [
-    "Open Providers to add ",
-    [
-      "provider"
-    ],
-    ", then connect the account you want."
-  ],
-  "27dd6e6ab4201182": [
-    [
-      "provider"
-    ],
-    " is connected. Reconnect if you want a different account."
-  ],
-  "47e84a5c1f1eeeb5": [
-    "Connect the ",
-    [
-      "provider"
-    ],
-    " account you want this app to use."
   ],
   "36fe056f9e13d36f": [
     "Unpin ",

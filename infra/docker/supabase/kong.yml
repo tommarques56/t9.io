@@ -20,3 +20,13 @@ services:
           - /rest/v1
     plugins:
       - name: cors
+  - name: realtime
+    url: http://realtime-dev.supabase-realtime:4000/socket
+    protocol: ws
+    routes:
+      - name: realtime-route
+        strip_path: true
+        paths:
+          - /realtime/v1
+    plugins:
+      - name: cors

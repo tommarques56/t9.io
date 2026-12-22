@@ -1,9 +1,9 @@
-import type {
+import {
   EnvironmentId,
   ProjectId,
-  ScopedProjectRef,
-  SidebarProjectGroupingMode,
-  SidebarProjectSortOrder,
+  type ScopedProjectRef,
+  type SidebarProjectGroupingMode,
+  type SidebarProjectSortOrder,
 } from "@t9.io/contracts";
 import * as Arr from "effect/Array";
 import * as Order from "effect/Order";
@@ -127,6 +127,62 @@ export function findHomeProjectScope(
     ) ??
     null
   );
+}
+
+/** Projects whose pull requests the current mobile session should list. */
+export function resolveCurrentProjectRefs(input: {
+  readonly selectedProjectKey: string | null;
+  readonly lastThreadProject:
+    | { readonly environmentId: string; readonly projectId: string }
+    | null
+    | undefined;
+  readonly scopes: ReadonlyArray<HomeProjectScope>;
+}): ReadonlyArray<ScopedProjectRef> | null {
+  const selected = findHomeProjectScope(input.scopes, input.selectedProjectKey);
+  if (selected !== null) return selected.projectRefs;
+  const last = input.lastThreadProject;
+  if (last == null) return null;
+  const remembered = findHomeProjectScope(
+    input.scopes,
+    projectKey(EnvironmentId.make(last.environmentId), ProjectId.make(last.projectId)),
+  );
+  if (remembered !== null) return remembered.projectRefs;
+  return [
+    {
+      environmentId: EnvironmentId.make(last.environmentId),
+      projectId: ProjectId.make(last.projectId),
+    },
+  ];
+}
+
+/** Repository names (`owner/name`) whose pull requests belong to these projects. */
+export function currentProjectPullRequestRepositories(
+  projects: ReadonlyArray<{
+    readonly environmentId: EnvironmentId;
+    readonly id: ProjectId;
+    readonly repositoryIdentity?: {
+      readonly owner?: string;
+      readonly name?: string;
+      readonly displayName?: string;
+    } | null;
+  }>,
+  refs: ReadonlyArray<ScopedProjectRef>,
+): ReadonlySet<string> {
+  const repositories = new Set<string>();
+  for (const ref of refs) {
+    const project = projects.find(
+      (candidate) =>
+        candidate.environmentId === ref.environmentId && candidate.id === ref.projectId,
+    );
+    const identity = project?.repositoryIdentity;
+    if (identity == null) continue;
+    const owner = identity.owner?.trim();
+    const name = identity.name?.trim();
+    if (owner && name) repositories.add(`${owner}/${name}`.toLowerCase());
+    const displayName = identity.displayName?.trim().toLowerCase();
+    if (displayName) repositories.add(displayName);
+  }
+  return repositories;
 }
 
 export function sortHomeProjectScopes(input: {

@@ -7,7 +7,9 @@ docker compose -f infra/docker/compose.yml --env-file infra/docker/.env up --bui
 
 - App gateway: http://127.0.0.1:8080
 - Supabase API: http://127.0.0.1:54321
+- Supabase Realtime: ws://127.0.0.1:54321/realtime/v1
 - Self-hosted relay: http://127.0.0.1:8787
+- Apply `infra/docker/supabase/hosted.sql` on a hosted Supabase project so accounts, threads, and messages sync through Realtime.
 
 Firecracker sessions need a Linux KVM host:
 

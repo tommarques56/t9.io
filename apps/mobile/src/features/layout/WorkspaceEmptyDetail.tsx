@@ -4,7 +4,6 @@ import { Platform, Pressable, View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import { NewThreadButton } from "../../components/NewThreadButton";
-import { FloatingActionButton } from "../../components/ui/FloatingActionButton";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ScreenContent } from "../../components/ui/ScreenContent";
 import { workspaceUsesColumns, type WorkspaceTab } from "./workspace/workspace-tabs-state";
@@ -12,7 +11,7 @@ import { workspaceUsesColumns, type WorkspaceTab } from "./workspace/workspace-t
 export function WorkspaceEmptyDetail(props: {
   readonly tab?: WorkspaceTab | "settings";
   readonly onStartNewTask?: () => void;
-  readonly onAddConnection?: () => void;
+  readonly showNoEnvironments?: boolean;
 }) {
   const gt = useGT();
   const pullRequests = props.tab === "pullRequests";
@@ -29,21 +28,13 @@ export function WorkspaceEmptyDetail(props: {
             : "flex-1 items-center justify-center bg-screen px-10"
         }
       >
-        {props.onAddConnection ? (
+        {props.showNoEnvironments ? (
           <View className="w-full max-w-[430px]">
             <EmptyState
               title={gt`No environments connected`}
-              detail={gt`Add an environment to load projects and start coding sessions.`}
+              detail={gt`Sign in on the desktop app so this phone can load that computer through your account.`}
               variant="plain"
-              action={
-                <FloatingActionButton
-                  label={gt`Add environment`}
-                  icon="plus"
-                  variant="extended"
-                  tone="primary"
-                  onPress={props.onAddConnection}
-                />
-              }
+              action={undefined}
             />
           </View>
         ) : (

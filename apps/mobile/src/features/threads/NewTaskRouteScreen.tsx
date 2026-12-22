@@ -23,7 +23,7 @@ import {
   squashAtomCommandFailure,
 } from "@t9.io/client-runtime/state/runtime";
 import type { EnvironmentProject } from "@t9.io/client-runtime/state/shell";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { cn } from "../../lib/cn";
@@ -38,11 +38,6 @@ import { projectEnvironment } from "../../state/projects";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { retargetSavedNewTaskDraft } from "../../state/use-composer-drafts";
 import { useRemoteConnectionStatus } from "../../state/use-remote-environment-registry";
-import {
-  getAnswerSurface,
-  setAnswerSurface,
-  subscribeAnswerSurface,
-} from "../connection/answerSurface";
 import type { WorkspaceState } from "../../state/workspaceModel";
 import type { MessageResolver } from "../../i18n/messages";
 import { useWorkspaceState } from "../../state/workspace";
@@ -86,7 +81,11 @@ function deriveProjectEmptyState(
   if (!catalogState.hasConnections) {
     return {
       title: resolve(msg("No environments connected")),
-      detail: resolve(msg("Add an environment before creating a task.")),
+      detail: resolve(
+        msg(
+          "Sign in on the desktop app so this phone can load that computer through your account.",
+        ),
+      ),
       loading: false,
     };
   }
@@ -136,7 +135,6 @@ function deriveProjectEmptyState(
 function NewTaskHeader(props: {
   readonly title: string;
   readonly subtitle: string | null;
-  readonly canAddProject: boolean;
   readonly searchText: string;
   readonly onSearchTextChange: (text: string) => void;
 }) {
@@ -153,17 +151,6 @@ function NewTaskHeader(props: {
         subtitle={props.subtitle ?? undefined}
         hideBottomBorder
         onBack={goBack}
-        actions={
-          props.canAddProject
-            ? [
-                {
-                  accessibilityLabel: gt`Add project`,
-                  icon: "plus",
-                  onPress: () => navigation.dispatch(StackActions.push("AddProject")),
-                },
-              ]
-            : []
-        }
         search={{
           value: props.searchText,
           onChangeText: props.onSearchTextChange,
@@ -180,7 +167,7 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
   const projects = useProjects();
   const [searchText, setSearchText] = useState("");
   const { projectScopes, selectedEnvironmentId, setProject } = useNewTaskFlow();
-  const { state: catalogState } = useWorkspaceState();
+  const { environments, state: catalogState } = useWorkspaceState();
   const navigation = useNavigation();
   const selectDetail = useSelectWorkspaceDetail();
   const isFocused = useIsFocused();
@@ -233,11 +220,6 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
       ) ?? null)
     : null;
   const { connectedEnvironments } = useRemoteConnectionStatus();
-  const answerSurface = useSyncExternalStore(
-    subscribeAnswerSurface,
-    getAnswerSurface,
-    getAnswerSurface,
-  );
   const connectedEnvironmentIds = new Set(
     connectedEnvironments
       .filter((environment) => environment.connectionState === "connected")
@@ -255,6 +237,22 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
         })
       : null;
   const canStartScratch = scratchOption?.ready === true;
+  const preferredCreate = (() => {
+    const ready = [...serverConfigs.entries()].flatMap(([environmentId, config]) => {
+      const root = config.newProjectsRoot;
+      if (root === undefined || !connectedEnvironmentIds.has(environmentId)) return [];
+      return [
+        {
+          environmentId,
+          root,
+          label:
+            environments.find((environment) => environment.environmentId === environmentId)
+              ?.environmentLabel ?? environmentId,
+        },
+      ];
+    });
+    return ready.find((entry) => entry.environmentId === selectedEnvironmentId) ?? ready[0] ?? null;
+  })();
   const pendingScratchRef = useRef<AbortController | null>(null);
   const cancelPendingScratch = useCallback(() => {
     pendingScratchRef.current?.abort();
@@ -383,31 +381,11 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
       <NewTaskHeader
         title={screenTitle}
         subtitle={incomingShareSubtitle}
-        canAddProject={catalogState.hasReadyEnvironment}
         searchText={searchText}
         onSearchTextChange={setSearchText}
       />
 
       <ScreenContent avoidsKeyboard>
-        <View collapsable={false} className="gap-2 px-5 pb-2">
-          <Text className="text-sm font-t9-medium text-foreground-muted">{gt`Answer on`}</Text>
-          <View className="flex-row gap-2">
-            <Button
-              label={gt`This iPhone`}
-              tone={answerSurface === "iphone" ? "primary" : "secondary"}
-              onPress={() => setAnswerSurface("iphone")}
-            />
-            <Button
-              label={
-                connectedEnvironments.find(
-                  (environment) => environment.connectionState === "connected",
-                )?.environmentLabel ?? gt`Computer`
-              }
-              tone={answerSurface === "computer" ? "primary" : "secondary"}
-              onPress={() => setAnswerSurface("computer")}
-            />
-          </View>
-        </View>
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
           showsVerticalScrollIndicator={false}
@@ -481,6 +459,74 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
               </View>
             )
           ) : null}
+          {preferredCreate !== null ? (
+            Platform.OS === "android" ? (
+              <View collapsable={false} className="overflow-hidden rounded-[28px] bg-grouped-card">
+                <NavigationRow
+                  className="bg-grouped-card"
+                  title={gt`New project`}
+                  subtitle={gt`Goes in ${{ path: preferredCreate.root }} on ${{ environment: preferredCreate.label }}`}
+                  onPress={() =>
+                    navigation.dispatch(
+                      StackActions.push("AddProjectNew", {
+                        environmentId: preferredCreate.environmentId,
+                      }),
+                    )
+                  }
+                  leading={
+                    <SymbolView
+                      name="plus"
+                      size={22}
+                      tintColorClassName="accent-icon"
+                      type="monochrome"
+                    />
+                  }
+                />
+              </View>
+            ) : (
+              <View collapsable={false} className="overflow-hidden rounded-[24px] bg-grouped-card">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={gt`New project`}
+                  onPress={() =>
+                    navigation.dispatch(
+                      StackActions.push("AddProjectNew", {
+                        environmentId: preferredCreate.environmentId,
+                      }),
+                    )
+                  }
+                  className="flex-row items-center gap-3 bg-grouped-card px-4 py-3.5"
+                >
+                  <View className="h-7 w-7 items-center justify-center">
+                    <SymbolView
+                      name="plus"
+                      size={18}
+                      tintColorClassName="accent-icon"
+                      type="monochrome"
+                    />
+                  </View>
+                  <View className="min-w-0 flex-1">
+                    <Text className="text-base font-t9-bold leading-snug">
+                      <T>New project</T>
+                    </Text>
+                    <Text
+                      className="text-xs leading-snug text-foreground-muted"
+                      ellipsizeMode="middle"
+                      numberOfLines={1}
+                    >
+                      {gt`Goes in ${{ path: preferredCreate.root }} on ${{ environment: preferredCreate.label }}`}
+                    </Text>
+                  </View>
+                  <SymbolView
+                    name="chevron.right"
+                    size={14}
+                    tintColorClassName="accent-chevron"
+                    type="monochrome"
+                  />
+                </Pressable>
+              </View>
+            )
+          ) : null}
           {listScopes.length === 0 ? (
             <View
               collapsable={false}
@@ -498,59 +544,15 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
               <Text className="text-center text-sm leading-normal text-foreground-muted">
                 {projectEmptyState.detail}
               </Text>
-              {Platform.OS === "android" ? (
-                <>
-                  <View>
-                    <Button
-                      label={
-                        catalogState.hasReadyEnvironment ? gt`Add new project` : gt`Add environment`
-                      }
-                      tone="primary"
-                      onPress={() =>
-                        catalogState.hasReadyEnvironment
-                          ? navigation.dispatch(StackActions.push("AddProject"))
-                          : navigation.navigate("ConnectionsNew")
-                      }
-                    />
-                  </View>
-                  {canStartScratch ? (
-                    <View>
-                      <Button
-                        label={gt`Start without a project`}
-                        tone="secondary"
-                        onPress={() => void startScratch()}
-                      />
-                    </View>
-                  ) : null}
-                </>
-              ) : !catalogState.hasReadyEnvironment ? (
-                <View className="mt-1">
+              {canStartScratch ? (
+                <View>
                   <Button
-                    label={gt`Add environment`}
-                    tone="primary"
-                    onPress={() => navigation.navigate("ConnectionsNew")}
+                    label={gt`Start without a project`}
+                    tone="secondary"
+                    onPress={() => void startScratch()}
                   />
                 </View>
-              ) : (
-                <>
-                  <View className="mt-1">
-                    <Button
-                      label={gt`Add new project`}
-                      tone="primary"
-                      onPress={() => navigation.dispatch(StackActions.push("AddProject"))}
-                    />
-                  </View>
-                  {canStartScratch ? (
-                    <View>
-                      <Button
-                        label={gt`Start without a project`}
-                        tone="secondary"
-                        onPress={() => void startScratch()}
-                      />
-                    </View>
-                  ) : null}
-                </>
-              )}
+              ) : null}
             </View>
           ) : visibleScopes.length === 0 ? (
             <View className="items-center gap-2 px-6 py-8">
@@ -577,22 +579,33 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
                   selectedEnvironmentId,
                   connectedEnvironmentIds,
                 );
+                const machineLabels = [
+                  ...new Set(
+                    scope.projects.map(
+                      (project) =>
+                        environments.find(
+                          (environment) => environment.environmentId === project.environmentId,
+                        )?.environmentLabel ?? project.environmentId,
+                    ),
+                  ),
+                ].join(" · ");
+                const projectSubtitle = `${machineLabels} · ${
+                  hasMultipleProjects
+                    ? gt`${plural(
+                        { count: scope.projects.length },
+                        {
+                          other: part`${{ count: scope.projects.length }} workspaces`,
+                        },
+                      )}`
+                    : selectionTarget.workspaceRoot
+                }`;
                 if (Platform.OS === "android") {
                   return (
                     <NavigationRow
                       className="bg-grouped-card"
                       key={scope.key}
                       title={scope.title}
-                      subtitle={
-                        hasMultipleProjects
-                          ? gt`${plural(
-                              { count: scope.projects.length },
-                              {
-                                other: part`${{ count: scope.projects.length }} workspaces`,
-                              },
-                            )}`
-                          : selectionTarget.workspaceRoot
-                      }
+                      subtitle={projectSubtitle}
                       subtitleNumberOfLines={1}
                       subtitleEllipsizeMode="middle"
                       disabled={reservedDestinationProject !== null}
@@ -649,14 +662,7 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
                           ellipsizeMode="middle"
                           numberOfLines={1}
                         >
-                          {hasMultipleProjects
-                            ? gt`${plural(
-                                { count: scope.projects.length },
-                                {
-                                  other: part`${{ count: scope.projects.length }} workspaces`,
-                                },
-                              )}`
-                            : selectionTarget.workspaceRoot}
+                          {projectSubtitle}
                         </Text>
                       </View>
                       <SymbolView

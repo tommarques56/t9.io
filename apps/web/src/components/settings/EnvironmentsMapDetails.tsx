@@ -7,7 +7,7 @@ import {
   resolveEnvironmentMachineKind,
 } from "@t9.io/contracts";
 import * as DateTime from "effect/DateTime";
-import { T, useGT, useMessages, plural, part, n } from "gt-react";
+import { useGT, useMessages, plural, part, n } from "gt-react";
 import { ArrowRightIcon, ClockAlertIcon, PlusIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import { LegendList } from "@legendapp/list/react";
 import { type ReactNode, useRef, useState } from "react";
@@ -16,7 +16,6 @@ import { environmentCatalog } from "~/connection/catalog";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import type { EnvironmentPresentation } from "~/state/environments";
-import type { AddEnvironmentPrefill } from "~/state/linkedThreadView";
 import { peerLinkEnvironment } from "~/state/peerLinks";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { useClientSettings } from "../../hooks/useSettings";
@@ -137,15 +136,13 @@ export interface FleetDetailsProps {
   /** The list's own row for a saved environment, or null where the list has none. */
   readonly renderSavedEnvironment: (environment: EnvironmentPresentation) => ReactNode;
   readonly renderConnectMachine: (environmentId: EnvironmentId) => ReactNode;
-  /** Pairs with a machine seen only through a link, as that machine and at its address. */
-  readonly onAddEnvironment: (target: AddEnvironmentPrefill) => void;
 }
 
 const SECTION = "px-3 py-3 sm:px-4";
 
 /** What is selected on the map, with the controls the list keeps on each row. */
 export function FleetDetails(props: FleetDetailsProps) {
-  const { graph, stacks, selection, onSelect, connectProblem } = props;
+  const { graph, stacks, selection, onSelect } = props;
   const gt = useGT();
   const panel = useRef<HTMLDivElement>(null);
   const links = graph.edges.filter(isLinkEdge);
@@ -177,19 +174,6 @@ export function FleetDetails(props: FleetDetailsProps) {
         onSelect(null);
       }}
     >
-      {connectProblem ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border/60 px-3 py-2 sm:px-4">
-          <p className="min-w-0 flex-1 text-muted-foreground">
-            <span className="font-medium text-destructive">
-              <T>Could not load T9 Connect environments</T>
-            </span>{" "}
-            {connectProblem.message}
-          </p>
-          <Button size="xs" variant="outline" onClick={connectProblem.retry}>
-            {gt`Try again`}
-          </Button>
-        </div>
-      ) : null}
       {pair ? (
         <div className={SECTION}>
           <p className="mb-3 text-muted-foreground">{gt`Two links, one each way.`}</p>
@@ -692,7 +676,6 @@ function NodeDetails({
   onLinkFrom,
   renderSavedEnvironment,
   renderConnectMachine,
-  onAddEnvironment,
 }: Omit<FleetDetailsProps, "selection" | "found" | "stacks" | "onToggleStack" | "onSelect"> & {
   readonly node: FleetNode;
   readonly links: ReadonlyArray<FleetLinkEdge>;
@@ -753,20 +736,6 @@ function NodeDetails({
           <Heading detail={gt`Known only through a link`}>
             <span dir={textDirection(node.label)}>{node.label}</span>
           </Heading>
-          <Button
-            size="xs"
-            variant="outline"
-            onClick={() =>
-              onAddEnvironment({
-                environmentId: node.environmentId,
-                label: node.label,
-                host: node.address,
-              })
-            }
-          >
-            <PlusIcon className="size-3" />
-            {gt`Add environment`}
-          </Button>
         </div>
         {/* A machine known only through its links is its links, so each one is shown in full. */}
         <div className="space-y-4">

@@ -547,6 +547,10 @@ function ThreadSettingsSessionProvider(
   };
 
   const pressModel = (option: ModelOption) => {
+    if (option.signInRequired) {
+      Dialog.alert(option.providerLabel, gt`Not connected. Sign in on your computer to use it.`);
+      return;
+    }
     const selection = pendingModelAfterPress({
       pressed: option,
       pressedIsApplied: isApplied(option),
@@ -1086,10 +1090,8 @@ function ThreadSettingsMainContent(props: {
   const reduceMotionEnabled = useReduceMotionEnabled();
   const animationsReady = listLoaded && !reducedMotion && !reduceMotionEnabled;
   const catalogItems = buildThreadSettingsCatalogItems(session, m, locale);
-  const [height, setHeight] = useState(0);
   const searching = session.searchQuery.trim().length > 0;
-  const pinsOptions =
-    !searching && height >= Math.max(400, 200 + session.displayedDescriptors.length * 50);
+  const pinsOptions = !searching && session.displayedDescriptors.length > 0;
   const showModel = !catalogItems.some(
     (item) => item.kind === "model" && session.isApplied(item.option),
   );
@@ -1181,7 +1183,7 @@ function ThreadSettingsMainContent(props: {
     >
       <ModelRail />
       <View className="my-2 w-px bg-foreground/[0.08]" />
-      <View className="flex-1" onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
+      <View className="flex-1">
         <View className="flex-1">
           {
             // oxlint-disable-next-line t9io/require-registered-list-scroll -- Sheet content; sheets sit outside workspace columns and keep their own header handling.

@@ -1,5 +1,5 @@
 import { msg } from "gt-i18n";
-import { ScrollView, ScrollViewContent, Text, useRootContext, View } from "nitro-ui-renderer";
+import { ScrollView, ScrollViewContent, Text, useRootContext } from "nitro-ui-renderer";
 
 import { WelcomeIntro } from "./WelcomeIntro.tsx";
 import { useMessages } from "../../i18n/messages.ts";
@@ -12,8 +12,22 @@ import { useTheme } from "../../ui/theme.ts";
 
 // Backgrounds match the edges of the welcome artwork.
 const palettes = {
-  dark: { background: "#000000", foreground: "#ffffff", muted: "#aaa9b2", underline: "#626168" },
-  light: { background: "#ffffff", foreground: "#000000", muted: "#6c6b74", underline: "#b4b3ba" },
+  dark: {
+    background: "#1a0204",
+    foreground: "#f7efe4",
+    muted: "#d7c4b4",
+    underline: "#8a6a62",
+    button: "#7a1e2c",
+    buttonText: "#f7efe4",
+  },
+  light: {
+    background: "#faf1e0",
+    foreground: "#2a1a16",
+    muted: "#6c564c",
+    underline: "#b08980",
+    button: "#7a1e2c",
+    buttonText: "#f7efe4",
+  },
 } as const;
 
 const buttonLayout = {
@@ -80,7 +94,7 @@ export function WelcomeScreen(props: {
             textAlign="center"
             layout={{ marginTop: 12, maxWidth: 246 }}
           >
-            {m(msg("Sign in once to connect to all your computers."))}
+            {m(msg("Sign in to use T9.io on this phone."))}
           </Text>
           <Pressable
             onPress={props.onSignIn}
@@ -88,28 +102,21 @@ export function WelcomeScreen(props: {
               marginTop: 36,
               ...buttonLayout,
             }}
-            style={{ background: colors.foreground, cornerRadius: 18 }}
+            style={{ background: colors.button, cornerRadius: 18 }}
           >
             <Text
               fontSize={17}
               fontWeight="bold"
-              color={colors.background}
+              color={colors.buttonText}
               numberOfLines={0}
               textAlign="center"
               layout={{ flexShrink: 1 }}
             >
-              {m(msg`Sign in to ${{ product: "T9 Connect" }}`)}
+              {m(msg("Sign in"))}
             </Text>
-            <Icon name="arrow.right" size={17} color={colors.background} />
+            <Icon name="arrow.right" size={17} color={colors.buttonText} />
           </Pressable>
-          <Pressable onPress={props.onPair} layout={{ ...buttonLayout, marginTop: 6 }}>
-            <View layout={{ maxWidth: "100%" }}>
-              <Text fontSize={15} color={colors.muted} numberOfLines={0} textAlign="center">
-                {m(msg("Connect locally instead"))}
-              </Text>
-              <View layout={{ height: 1 }} style={{ background: colors.underline }} />
-            </View>
-          </Pressable>
+          {null}
         </WelcomeIntro>
       </ScrollViewContent>
     </ScrollView>

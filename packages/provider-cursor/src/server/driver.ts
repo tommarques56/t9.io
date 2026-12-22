@@ -67,7 +67,7 @@ export const CursorDriver: ProviderDriver<
 > = {
   driverKind: DRIVER_KIND,
   metadata: {
-    displayName: "Grok Build",
+    displayName: "Cursor",
     supportsMultipleInstances: true,
   },
   configSchema: CursorSettings,
@@ -109,7 +109,7 @@ export const CursorDriver: ProviderDriver<
     const stampIdentity = withInstanceIdentity({
       instanceId,
       driverKind: DRIVER_KIND,
-      displayName: displayName ?? "Grok Build",
+      displayName: displayName ?? "Cursor",
       accentColor,
       continuationGroupKey: continuationIdentity.continuationKey,
     });
@@ -135,7 +135,7 @@ export const CursorDriver: ProviderDriver<
     );
     const auth = yield* makeCursorAuth({
       instanceId,
-      displayName: displayName ?? "Grok Build",
+      displayName: displayName ?? "Cursor",
       enabled,
       ...(processEnv.CURSOR_API_KEY ? { apiKey: processEnv.CURSOR_API_KEY } : {}),
       store: credentials.store,

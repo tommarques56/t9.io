@@ -226,7 +226,6 @@ function SettingsList(props: { readonly connections: readonly SettingsListRow[] 
 function useSettingsIndexSections(): SettingsListSection[] {
   const gt = useGT();
   const { selectedTargets, projectGroups, selectedProjectKey } = useSettingsEnvironmentFilter();
-  const noServerTargets = selectedTargets.length === 0;
   const selectedProject = projectGroups.find((group) => group.key === selectedProjectKey);
   const scopedProjectMembers =
     selectedProject?.members
@@ -248,9 +247,8 @@ function useSettingsIndexSections(): SettingsListSection[] {
     label: string,
     extra?: Pick<SettingsListRow, "disabled" | "value">,
   ): SettingsListRow => ({ id: target, icon, label, target, ...extra });
-  const serverPage = (target: SettingsPageTarget, icon: SettingsListRow["icon"], label: string) =>
-    page(target, icon, label, { disabled: noServerTargets });
   // The same pages and groups as Settings on web, minus what mobile has no setting for.
+  // Server pages stay open with no environment so the phone can pair, then add connectors.
   return [
     {
       rows: [
@@ -266,9 +264,9 @@ function useSettingsIndexSections(): SettingsListSection[] {
     {
       title: gt`Agents`,
       rows: [
-        serverPage("SettingsConnectors", "link", gt`Connectors`),
-        serverPage("SettingsProviderAccounts", "person.crop.circle", gt`Providers`),
-        serverPage("SettingsThreads", "text.bubble", gt`Threads`),
+        page("SettingsConnectors", "link", gt`Connectors`),
+        page("SettingsProviderAccounts", "person.crop.circle", gt`Providers`),
+        page("SettingsThreads", "text.bubble", gt`Threads`),
         page("SettingsScheduledTasks", "clock", gt`Scheduled tasks`),
       ],
     },
@@ -281,18 +279,18 @@ function useSettingsIndexSections(): SettingsListSection[] {
           gt`Projects`,
           selectedProjectKey !== null ? { value: projectLabel } : undefined,
         ),
-        serverPage(
+        page(
           "SettingsEnvironmentSourceControl",
           "arrow.triangle.branch",
           gt`Source control & issues`,
         ),
-        serverPage("SettingsWorktrees", "square.on.square", gt`Worktrees`),
+        page("SettingsWorktrees", "square.on.square", gt`Worktrees`),
       ],
     },
     {
       rows: [
         {
-          ...serverPage("SettingsEnvironmentMaintenance", "arrow.clockwise", gt`Maintenance`),
+          ...page("SettingsEnvironmentMaintenance", "arrow.clockwise", gt`Maintenance`),
           terms:
             selectedProjectKey === null &&
             selectedTargets.some(

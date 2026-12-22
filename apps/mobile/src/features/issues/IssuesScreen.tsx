@@ -637,7 +637,7 @@ export function IssuesScreen(
                           ? gt`Reconnect to load issues.`
                           : environments.length > 0
                             ? gt`Update the environment's T9.io server to browse issues.`
-                            : gt`Add an environment in Settings to browse its issues.`)
+                            : gt`Sign in on the desktop app so this phone can load that computer through your account.`)
                 }
                 variant="plain"
               />

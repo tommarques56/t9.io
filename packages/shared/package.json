@@ -338,6 +338,18 @@
       "types": "./src/connectAuth.ts",
       "import": "./src/connectAuth.ts"
     },
+    "./supabaseLiveSync": {
+      "types": "./src/supabaseLiveSync.ts",
+      "import": "./src/supabaseLiveSync.ts"
+    },
+    "./localModelApis": {
+      "types": "./src/localModelApis.ts",
+      "import": "./src/localModelApis.ts"
+    },
+    "./accountModels": {
+      "types": "./src/accountModels.ts",
+      "import": "./src/accountModels.ts"
+    },
     "./symlink": {
       "types": "./src/symlink.ts",
       "import": "./src/symlink.ts"

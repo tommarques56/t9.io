@@ -109,7 +109,6 @@ const selectionAtom = Atom.make<string | null>(null).pipe(Atom.keepAlive);
 const ACTION_ICONS: Readonly<Record<string, string>> = {
   newTask: "square.and.pencil",
   newThread: "square.and.pencil",
-  addProject: "folder.badge.plus",
   settings: "gearshape",
   appearance: "paintbrush",
   toggleBoringSidebar: "folder",
@@ -398,13 +397,6 @@ function OpenCommandPaletteContent() {
         title: m(msg("New thread in…")),
         searchTerms: ["new task", "chat", "create", "project"],
         run: () => runCommand("newTask"),
-      },
-      {
-        key: "addProject",
-        kind: "action",
-        title: m(msg("Add project")),
-        searchTerms: ["folder", "clone", "repository", "git"],
-        run: () => openTabDetail("Chats", "AddProject"),
       },
       {
         key: "settings",

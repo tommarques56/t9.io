@@ -257,10 +257,6 @@ function NewChatContent(props: { readonly draft: NewChatDraft }) {
   };
   const threadRef = environmentId === null ? null : { environmentId, threadId: draft.threadId };
 
-  const addProject = () => {
-    dismissKeyboard();
-    navigation.push("AddProject", environmentId === null ? undefined : { environmentId });
-  };
   const selectScratch = async () => {
     if (
       environmentId === null ||
@@ -374,6 +370,36 @@ function NewChatContent(props: { readonly draft: NewChatDraft }) {
   const headingLead = headingBreak < 0 ? "" : headingBefore.slice(headingBreak + 1);
   const contextProjectLabel = isScratchDraft ? m(msg("No project")) : (projectLabel ?? "");
   const environmentLabel = target?.label ?? m(msg("Environment"));
+  const projectPickerControl = (
+    <Pressable
+      onPress={chooseProject}
+      layout={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        paddingLeft: 16,
+        paddingRight: 16,
+        paddingTop: 14,
+        paddingBottom: 14,
+        width: 320,
+      }}
+      style={{ background: theme.groupedCard, cornerRadius: 20 }}
+    >
+      <Icon name="folder" size={20} color={theme.iconMuted} />
+      <View layout={{ flex: 1, gap: 1 }}>
+        <Text fontSize={12} color={theme.muted} iosRenderer="label">
+          {m(msg("Project"))}
+        </Text>
+        <Text fontSize={16} fontWeight="bold" color={theme.foreground} numberOfLines={1}>
+          {project === null ? m(msg("Choose project")) : contextProjectLabel}
+        </Text>
+        <Text fontSize={12} color={theme.muted} numberOfLines={1}>
+          {environmentLabel}
+        </Text>
+      </View>
+      <Icon name="chevron.right" size={12} color={theme.chevron} />
+    </Pressable>
+  );
   const machineIcon = ENVIRONMENT_MACHINE_SYMBOLS[resolveEnvironmentMachineKind(context.config)];
   const offlineDot =
     target?.connected === false ? (
@@ -573,12 +599,6 @@ function NewChatContent(props: { readonly draft: NewChatDraft }) {
                 {m(msg`${{ environment: target.label }} has no projects yet.`)}
               </Text>
               <View layout={{ flexDirection: "row", gap: 10 }}>
-                <Button
-                  label={m(msg("Add project"))}
-                  icon="plus"
-                  tone="primary"
-                  onPress={addProject}
-                />
                 {scratchOffered ? (
                   <Button
                     label={openingScratch ? m(msg("Starting…")) : m(msg("No project"))}
@@ -594,15 +614,8 @@ function NewChatContent(props: { readonly draft: NewChatDraft }) {
         ) : editing ? null : isScratchDraft ? (
           <View layout={{ alignItems: "center", gap: 8 }}>
             <Text {...headingText}>{m(msg("What should we work on?"))}</Text>
-            <View layout={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-              <InlineControl
-                icon="folder"
-                label={m(msg("No project"))}
-                onPress={chooseProject}
-                chevron
-              />
-              {environmentControl}
-            </View>
+            {projectPickerControl}
+            {environmentControl}
           </View>
         ) : (
           <View layout={{ alignItems: "center", gap: 24 }}>
@@ -619,6 +632,7 @@ function NewChatContent(props: { readonly draft: NewChatDraft }) {
                 <Text {...headingText}>{headingAfter}</Text>
               </View>
             </View>
+            {projectPickerControl}
             {environmentControl}
           </View>
         )}

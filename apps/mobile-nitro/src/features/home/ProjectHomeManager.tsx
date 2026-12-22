@@ -14,13 +14,7 @@ import { msg } from "gt-i18n";
 import { useEffect, useMemo, useState } from "react";
 import { Text, TextInput, View } from "nitro-ui-renderer";
 
-import {
-  hasSupabasePublicConfig,
-  readSupabaseSession,
-  signInWithPassword,
-  signOutAccount,
-  signUpWithPassword,
-} from "../../cloud/supabaseClient.ts";
+import { getNitroSupabaseClient, readSupabaseSession } from "../../cloud/supabaseClient.ts";
 import { useMessages } from "../../i18n/messages.ts";
 import { projectEnvironment } from "../../state/projects.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
@@ -30,10 +24,11 @@ import { useTheme } from "../../ui/theme.ts";
 import { browseHomeFolders } from "./browseHomeFolders.ts";
 import { createHomeProject } from "./createHomeProject.ts";
 import { importCloudProjectFile } from "./importCloudProjectFile.ts";
-import { AccountServicesPanel } from "./AccountServicesPanel.tsx";
-import { OfflineProjectPanel } from "./OfflineProjectPanel.tsx";
+import { HomeDropdown } from "./HomeDropdown.tsx";
+import { MenuOverlay } from "../../ui/MenuButton.tsx";
 import { setHostedModelsSignedIn } from "../../cloud/hostedModelsGate.ts";
 import { syncAccountSnapshot } from "../../cloud/supabaseClient.ts";
+import { openAccount } from "../settings/T9ConnectProfilePage.tsx";
 
 const WHERE_VALUES: ReadonlyArray<NewProjectWhere> = [
   "local",
@@ -48,20 +43,19 @@ export function ProjectHomeManager(props: {
   readonly projects: ReadonlyArray<EnvironmentProject>;
   readonly machines: ReadonlyArray<{ id: string; label: string }>;
   readonly onOpenProject: (project: EnvironmentProject) => void;
+  readonly compact?: boolean;
 }) {
   const m = useMessages();
   const theme = useTheme();
   const [account, setAccount] = useState<AccountSessionSnapshot>(GUEST_ACCOUNT);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [authOpen, setAuthOpen] = useState(false);
   const [wizard, setWizard] = useState<NewProjectWizardState>(DEFAULT_NEW_PROJECT_WIZARD);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [browsePath, setBrowsePath] = useState("~/");
   const [entries, setEntries] = useState<ReadonlyArray<{ name: string; fullPath: string }>>([]);
   const fields = useMemo(() => nextNewProjectFields(wizard.where), [wizard.where]);
-  const visible = homeProjects(props.projects, account.signedIn, { includeArchived: true });
+  const visible = homeProjects(props.projects, account.signedIn, { includeArchived: false });
   const cloudEnvironmentId = (props.machines[0]?.id as EnvironmentId | undefined) ?? null;
 
   useEffect(() => {
@@ -101,26 +95,29 @@ export function ProjectHomeManager(props: {
     wizard.where,
   ]);
 
-  const refreshAccount = () => {
-    void readSupabaseSession().then((session) => {
-      if (session === null) {
-        setHostedModelsSignedIn(false);
-        setAccount(GUEST_ACCOUNT);
-        return;
-      }
-      setHostedModelsSignedIn(true);
-      setAccount({
-        signedIn: true,
-        accountId: session.user.id,
-        email: session.user.email ?? null,
-        accessToken: session.access_token,
-      });
-      void syncAccountSnapshot(session).catch(() => undefined);
-    });
-  };
-
   useEffect(() => {
+    const refreshAccount = () => {
+      void readSupabaseSession().then((session) => {
+        if (session === null) {
+          setHostedModelsSignedIn(false);
+          setAccount(GUEST_ACCOUNT);
+          return;
+        }
+        setHostedModelsSignedIn(true);
+        setAccount({
+          signedIn: true,
+          accountId: session.user.id,
+          email: session.user.email ?? null,
+          accessToken: session.access_token,
+        });
+        void syncAccountSnapshot(session).catch(() => undefined);
+      });
+    };
     refreshAccount();
+    const subscription = getNitroSupabaseClient()?.auth.onAuthStateChange(() => {
+      refreshAccount();
+    }).data.subscription;
+    return () => subscription?.unsubscribe();
   }, []);
 
   const whereLabel = (where: NewProjectWhere) => {
@@ -151,6 +148,17 @@ export function ProjectHomeManager(props: {
       { label: "Update project", reportFailure: true },
     );
 
+  const openWizard = () => {
+    setWizard({
+      ...DEFAULT_NEW_PROJECT_WIZARD,
+      environmentId: props.machines[0]?.id ?? null,
+    });
+    setBrowsePath("~/");
+    setEntries([]);
+    setError(null);
+    setDialogOpen(true);
+  };
+
   return (
     <View
       layout={{ paddingLeft: 16, paddingRight: 16, paddingTop: 8, paddingBottom: 8, gap: 8 }}
@@ -159,192 +167,202 @@ export function ProjectHomeManager(props: {
       <View
         layout={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}
       >
-        <Text fontSize={16} fontWeight="semibold" color={theme.foreground}>
-          {m(msg("Projects"))}
-        </Text>
-        <Pressable
-          onPress={() => {
-            setWizard({
-              ...DEFAULT_NEW_PROJECT_WIZARD,
-              environmentId: props.machines[0]?.id ?? null,
-            });
-            setBrowsePath("~/");
-            setEntries([]);
-            setError(null);
-            setDialogOpen(true);
-          }}
-        >
+        {props.compact ? null : (
+          <Text fontSize={16} fontWeight="semibold" color={theme.foreground}>
+            {m(msg("Projects"))}
+          </Text>
+        )}
+        <Pressable onPress={openWizard}>
           <Text fontSize={14} color={theme.foreground}>
             {m(msg("New project"))}
           </Text>
         </Pressable>
       </View>
-      <Pressable
-        onPress={() =>
-          account.signedIn ? void signOutAccount().then(refreshAccount) : setAuthOpen(true)
-        }
-      >
-        <Text fontSize={13} color={theme.secondary}>
-          {account.signedIn
-            ? `${account.email ?? m(msg("Signed in"))} · ${m(msg("Sign out"))}`
-            : m(msg("Open a folder on a joined machine. Sign in for cloud projects."))}
+      {notice === null ? null : (
+        <Text fontSize={14} color={theme.foreground}>
+          {notice}
         </Text>
-      </Pressable>
-      <AccountServicesPanel environmentId={cloudEnvironmentId} />
-      {visible[0] ? <OfflineProjectPanel projectId={visible[0].id} /> : null}
-      {visible.map((project) => (
-        <View key={`${project.environmentId}:${project.id}`} layout={{ gap: 6, paddingTop: 8 }}>
-          <Pressable
-            onPress={() => {
-              if (!account.signedIn && projectStorageOf(project) !== "local") {
-                setAuthOpen(true);
-                return;
-              }
-              props.onOpenProject(project);
-            }}
-          >
-            <Text fontSize={14} fontWeight="semibold" color={theme.foreground}>
-              {project.title}
-            </Text>
-            <Text fontSize={12} color={theme.secondary}>
-              {`${projectStorageOf(project)} · ${project.workspaceRoot}`}
-            </Text>
-          </Pressable>
-          <View layout={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            <Pressable
-              onPress={() => void updateProject(project, { pinned: project.pinnedAt == null })}
-            >
-              <Text fontSize={12} color={theme.foreground}>
-                {project.pinnedAt != null ? m(msg("Unpin")) : m(msg("Pin"))}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                void prompt({
-                  title: m(msg("Rename project")),
-                  initialValue: project.title,
-                  confirmText: m(msg("Rename")),
-                }).then((value) => {
-                  const title = value?.trim();
-                  if (title) void updateProject(project, { title });
-                });
-              }}
-            >
-              <Text fontSize={12} color={theme.foreground}>
-                {m(msg("Rename"))}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => void updateProject(project, { archived: project.archivedAt == null })}
-            >
-              <Text fontSize={12} color={theme.foreground}>
-                {project.archivedAt != null ? m(msg("Unarchive")) : m(msg("Archive"))}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                void confirm({
-                  title: m(msg("Delete this project?")),
-                  message: project.title,
-                  confirmText: m(msg("Delete")),
-                  destructive: true,
-                }).then((ok) => {
-                  if (!ok) return;
-                  void runAtomCommand(
-                    appAtomRegistry,
-                    projectEnvironment.delete,
-                    {
-                      environmentId: project.environmentId,
-                      input: { projectId: project.id, force: true },
-                    },
-                    { label: "Delete project", reportFailure: true },
-                  );
-                });
-              }}
-            >
-              <Text fontSize={12} color={theme.foreground}>
-                {m(msg("Delete"))}
-              </Text>
-            </Pressable>
-            {projectStorageOf(project) === "cloud" && account.signedIn ? (
-              <Pressable onPress={() => void importCloudProjectFile(project)}>
-                <Text fontSize={12} color={theme.foreground}>
-                  {m(msg("Import files"))}
+      )}
+      {props.compact
+        ? null
+        : visible.map((project) => (
+            <View key={`${project.environmentId}:${project.id}`} layout={{ paddingTop: 8 }}>
+              <Pressable
+                onPress={() => {
+                  if (!account.signedIn && projectStorageOf(project) !== "local") {
+                    openAccount();
+                    return;
+                  }
+                  props.onOpenProject(project);
+                }}
+              >
+                <Text fontSize={14} fontWeight="semibold" color={theme.foreground}>
+                  {project.title}
                 </Text>
+                <MenuOverlay
+                  accessibilityTitle={m(msg("Project actions"))}
+                  onPress={() => {
+                    if (!account.signedIn && projectStorageOf(project) !== "local") {
+                      openAccount();
+                      return;
+                    }
+                    props.onOpenProject(project);
+                  }}
+                  items={[
+                    {
+                      id: "pin",
+                      title: project.pinnedAt != null ? m(msg("Unpin")) : m(msg("Pin")),
+                      group: "",
+                      on: false,
+                    },
+                    { id: "rename", title: m(msg("Rename")), group: "", on: false },
+                    {
+                      id: "archive",
+                      title: project.archivedAt != null ? m(msg("Unarchive")) : m(msg("Archive")),
+                      group: "",
+                      on: false,
+                    },
+                    ...(projectStorageOf(project) === "cloud" && account.signedIn
+                      ? [{ id: "import", title: m(msg("Import files")), group: "", on: false }]
+                      : []),
+                    {
+                      id: "delete",
+                      title: m(msg("Delete")),
+                      group: "",
+                      on: false,
+                      destructive: true,
+                    },
+                  ]}
+                  onSelect={(id) => {
+                    if (id === "pin") {
+                      void updateProject(project, { pinned: project.pinnedAt == null });
+                      return;
+                    }
+                    if (id === "rename") {
+                      void prompt({
+                        title: m(msg("Rename project")),
+                        initialValue: project.title,
+                        confirmText: m(msg("Rename")),
+                      }).then((value) => {
+                        const title = value?.trim();
+                        if (title) void updateProject(project, { title });
+                      });
+                      return;
+                    }
+                    if (id === "archive") {
+                      void updateProject(project, { archived: project.archivedAt == null });
+                      return;
+                    }
+                    if (id === "import") {
+                      void importCloudProjectFile(project);
+                      return;
+                    }
+                    if (id === "delete") {
+                      void confirm({
+                        title: m(msg("Delete this project?")),
+                        message: project.title,
+                        confirmText: m(msg("Delete")),
+                        destructive: true,
+                      }).then((ok) => {
+                        if (!ok) return;
+                        void runAtomCommand(
+                          appAtomRegistry,
+                          projectEnvironment.delete,
+                          {
+                            environmentId: project.environmentId,
+                            input: { projectId: project.id, force: true },
+                          },
+                          { label: "Delete project", reportFailure: true },
+                        );
+                      });
+                    }
+                  }}
+                />
               </Pressable>
-            ) : null}
-          </View>
-        </View>
-      ))}
+            </View>
+          ))}
       {dialogOpen ? (
         <View layout={{ gap: 8, paddingTop: 8 }}>
           <Text fontSize={16} fontWeight="semibold" color={theme.foreground}>
             {m(msg("New project"))}
           </Text>
-          {WHERE_VALUES.map((where) => (
-            <Pressable
-              key={where}
-              onPress={() => {
-                setBrowsePath(where === "local" || where === "cloud" ? "~/" : "root");
-                setEntries([]);
-                setWizard((current) => ({
-                  ...current,
-                  where,
-                  folderPath:
-                    where === "google-drive" || where === "icloud" || where === "dropbox"
-                      ? "root"
-                      : "",
-                }));
-              }}
-            >
-              <Text
-                fontSize={14}
-                color={wizard.where === where ? theme.foreground : theme.secondary}
-              >
-                {whereLabel(where)}
-              </Text>
-            </Pressable>
-          ))}
+          <HomeDropdown
+            label={whereLabel(wizard.where)}
+            accessibilityTitle={m(msg("Where to work"))}
+            items={WHERE_VALUES.map((where) => ({
+              id: where,
+              title: whereLabel(where),
+              group: "",
+              on: wizard.where === where,
+            }))}
+            onSelect={(id) => {
+              const where = WHERE_VALUES.find((value) => value === id);
+              if (!where) return;
+              setBrowsePath(where === "local" || where === "cloud" ? "~/" : "root");
+              setEntries([]);
+              setWizard((current) => ({
+                ...current,
+                where,
+                folderPath:
+                  where === "google-drive" || where === "icloud" || where === "dropbox"
+                    ? "root"
+                    : "",
+              }));
+            }}
+          />
           {fields.needsAccount && !account.signedIn ? (
-            <Pressable onPress={() => setAuthOpen(true)}>
+            <Pressable onPress={() => openAccount()}>
               <Text fontSize={14} color={theme.foreground}>
                 {m(msg("Sign in to use this cloud service"))}
               </Text>
             </Pressable>
           ) : null}
-          {fields.needsMachine
-            ? props.machines.map((machine) => (
-                <Pressable
-                  key={machine.id}
-                  onPress={() =>
-                    setWizard((current) => ({ ...current, environmentId: machine.id }))
-                  }
-                >
-                  <Text
-                    fontSize={14}
-                    color={wizard.environmentId === machine.id ? theme.foreground : theme.secondary}
-                  >
-                    {machine.label}
-                  </Text>
-                </Pressable>
-              ))
-            : null}
+          {fields.needsMachine ? (
+            <HomeDropdown
+              label={
+                props.machines.find((machine) => machine.id === wizard.environmentId)?.label ??
+                m(msg("Choose a machine"))
+              }
+              accessibilityTitle={m(msg("Machine"))}
+              items={props.machines.map((machine) => ({
+                id: machine.id,
+                title: machine.label,
+                group: "",
+                on: wizard.environmentId === machine.id,
+              }))}
+              onSelect={(id) => setWizard((current) => ({ ...current, environmentId: id }))}
+            />
+          ) : null}
           {fields.needsFolder ? (
             <>
-              <Pressable
-                onPress={() =>
+              <HomeDropdown
+                label={
+                  wizard.createNewFolder
+                    ? m(msg("Create a new folder"))
+                    : m(msg("Use an existing folder"))
+                }
+                accessibilityTitle={m(msg("Folder"))}
+                items={[
+                  {
+                    id: "existing",
+                    title: m(msg("Use an existing folder")),
+                    group: "",
+                    on: !wizard.createNewFolder,
+                  },
+                  {
+                    id: "new",
+                    title: m(msg("Create a new folder")),
+                    group: "",
+                    on: wizard.createNewFolder,
+                  },
+                ]}
+                onSelect={(id) =>
                   setWizard((current) => ({
                     ...current,
-                    createNewFolder: !current.createNewFolder,
+                    createNewFolder: id === "new",
                   }))
                 }
-              >
-                <Text fontSize={14} color={theme.foreground}>
-                  {wizard.createNewFolder
-                    ? m(msg("Create a new folder"))
-                    : m(msg("Use an existing folder"))}
-                </Text>
-              </Pressable>
+              />
               {wizard.createNewFolder ? (
                 <TextInput
                   defaultValue={wizard.newFolderName}
@@ -409,6 +427,10 @@ export function ProjectHomeManager(props: {
                   .then((ref) => {
                     setDialogOpen(false);
                     if (ref === null) return;
+                    if ("queuedGithub" in ref) {
+                      setNotice(m(msg("Your computer will clone this GitHub repository.")));
+                      return;
+                    }
                     const project = props.projects.find(
                       (candidate) =>
                         candidate.environmentId === ref.environmentId &&
@@ -430,67 +452,6 @@ export function ProjectHomeManager(props: {
               </Text>
             </Pressable>
           </View>
-        </View>
-      ) : null}
-      {authOpen ? (
-        <View layout={{ gap: 8 }}>
-          {hasSupabasePublicConfig() ? (
-            <>
-              <TextInput
-                defaultValue={email}
-                placeholder={m(msg("Email"))}
-                onTextChanged={(change) => setEmail(change.text)}
-              />
-              <TextInput
-                defaultValue={password}
-                placeholder={m(msg("Password"))}
-                onTextChanged={(change) => setPassword(change.text)}
-              />
-              <Pressable
-                onPress={() => {
-                  void signInWithPassword(email, password).then((result) => {
-                    if (result.error) setError(result.error.message);
-                    else {
-                      refreshAccount();
-                      setAuthOpen(false);
-                    }
-                  });
-                }}
-              >
-                <Text fontSize={14} color={theme.foreground}>
-                  {m(msg("Sign in"))}
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  void signUpWithPassword(email, password).then((result) => {
-                    if (result.error) setError(result.error.message);
-                    else {
-                      refreshAccount();
-                      setAuthOpen(false);
-                    }
-                  });
-                }}
-              >
-                <Text fontSize={14} color={theme.foreground}>
-                  {m(msg("Create account"))}
-                </Text>
-              </Pressable>
-            </>
-          ) : (
-            <Text fontSize={13} color={theme.secondary}>
-              {m(
-                msg(
-                  "Account login is not configured on this build. Local use still works as a guest.",
-                ),
-              )}
-            </Text>
-          )}
-          <Pressable onPress={() => setAuthOpen(false)}>
-            <Text fontSize={14} color={theme.foreground}>
-              {m(msg("Cancel"))}
-            </Text>
-          </Pressable>
         </View>
       ) : null}
     </View>

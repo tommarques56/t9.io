@@ -4,7 +4,7 @@ import * as Schema from "effect/Schema";
 import { T, useGT } from "gt-react";
 import { useState, type ReactNode } from "react";
 
-import { hasCloudPublicConfig } from "../../cloud/publicConfig";
+import { hasSupabasePublicConfig } from "../../cloud/supabaseClient";
 import { isElectron } from "../../env";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useClientSettings, useClientSettingsHydrationStatus } from "../../hooks/useSettings";
@@ -32,7 +32,7 @@ export function DesktopSignInStep({
   if (
     !enabled ||
     !isElectron ||
-    !hasCloudPublicConfig() ||
+    !hasSupabasePublicConfig() ||
     !hydrated ||
     onboardingDone ||
     connectDenied ||
@@ -60,9 +60,8 @@ function SignedOutGate({
   readonly onSkip: () => void;
   readonly children: ReactNode;
 }) {
-  const clerk = useClerk();
   const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
-  if (clerk.status === "error" || (isLoaded && isSignedIn)) return children;
+  if (isLoaded && isSignedIn) return children;
   if (!isLoaded) return children;
   return <SignInPage onSkip={onSkip} />;
 }
@@ -76,10 +75,15 @@ function SignInPage({ onSkip }: { readonly onSkip: () => void }) {
       role="main"
       className="h-dvh min-h-0 overflow-hidden overscroll-y-none"
     >
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-stage">
+        <img
+          alt=""
+          src="/welcome-dark.jpg"
+          className="pointer-events-none absolute inset-0 size-full object-cover"
+        />
         <WorkspacePageHeader electron />
-        <div className="flex min-h-0 flex-1 overflow-y-auto scrollbar-gutter-both px-5 pt-3 pb-10 [@media(max-height:30rem)]:pt-1 [@media(max-height:30rem)]:pb-3">
-          <div className="m-auto w-full max-w-98">
+        <div className="relative flex min-h-0 flex-1 overflow-y-auto scrollbar-gutter-both px-5 pt-3 pb-10 [@media(max-height:30rem)]:pt-1 [@media(max-height:30rem)]:pb-3">
+          <div className="m-auto w-full max-w-98 rounded-2xl border border-white/10 bg-background/92 p-6 shadow-lg backdrop-blur-sm">
             <h1 className="text-3xl font-semibold tracking-tight text-foreground">
               <T>Welcome to T9.io</T>
             </h1>

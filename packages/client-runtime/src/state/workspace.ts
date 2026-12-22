@@ -1,6 +1,6 @@
 import type { EnvironmentId, ServerConfig } from "@t9.io/contracts";
 import { Atom } from "effect/reactivity";
-import { mSource, msg, part, plural, type M } from "gt-i18n";
+import { mSource, msg, type M } from "gt-i18n";
 
 import type { NetworkStatus } from "../connection/model.ts";
 import {
@@ -197,9 +197,10 @@ export interface WorkspaceConnectionStatusPresentation {
 function shouldShowWorkspaceConnectionStatus(state: WorkspaceState): boolean {
   if (state.networkStatus === "offline") return true;
   if (state.hasReadyEnvironment) return state.hasSyncingConnectedEnvironment;
+  // A reconnect is silent. The home title stays the brand, and the thread list stays put.
+  if (state.hasConnectingEnvironment && state.connectionError === null) return false;
   return (
     state.connectionError !== null ||
-    state.hasConnectingEnvironment ||
     state.hasPendingShellSnapshot ||
     (state.hasLoadedShellSnapshot && !state.hasReadyEnvironment)
   );
@@ -211,22 +212,6 @@ function workspaceConnectionStatusLabel(state: WorkspaceState, resolve: M): stri
     return state.hasLoadedShellSnapshot
       ? resolve(msg("Syncing threads..."))
       : resolve(msg("Loading threads..."));
-  }
-  if (state.connectingEnvironments.length === 1) {
-    return resolve(
-      msg`Reconnecting to ${{ environment: state.connectingEnvironments[0]!.environmentLabel }}`,
-    );
-  }
-  if (state.connectingEnvironments.length > 1) {
-    return resolve(
-      msg`${plural(
-        { count: state.connectingEnvironments.length },
-        {
-          one: part`Reconnecting ${{ count: state.connectingEnvironments.length }} environment`,
-          other: part`Reconnecting ${{ count: state.connectingEnvironments.length }} environments`,
-        },
-      )}`,
-    );
   }
   const connectionError = connectionErrorText(
     {
@@ -289,7 +274,7 @@ export function deriveHomeEmptyState(
   const emptyState = deriveEmptyState(catalogState, projectCount, resolve);
   return {
     ...emptyState,
-    showsAddEnvironment: !emptyState.loading && !catalogState.hasReadyEnvironment,
+    showsAddEnvironment: false,
   };
 }
 
@@ -309,7 +294,11 @@ function deriveEmptyState(
   if (!catalogState.hasConnections) {
     return {
       title: resolve(msg("No environments connected")),
-      detail: resolve(msg("Add an environment to load projects and start coding sessions.")),
+      detail: resolve(
+        msg(
+          "Sign in on the desktop app so this client can load that computer through your account.",
+        ),
+      ),
       loading: false,
     };
   }

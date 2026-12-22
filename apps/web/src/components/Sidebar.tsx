@@ -78,7 +78,6 @@ import {
 import { resolveListedAncestorThreadRef } from "@t9.io/client-runtime/state/threads";
 
 import { ArrowUpLeftIcon, ChevronDownIcon, PlusIcon } from "lucide-react";
-import { ChatEnvironmentButton } from "./sidebar/ChatEnvironmentButton";
 import {
   memo,
   useEffect,
@@ -3786,7 +3785,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   onOpenAddProject={openNewProjectDialog}
                 />
               }
-              environmentAction={<ChatEnvironmentButton savedEnvironments={[]} />}
+              environmentAction={null}
               onNewThread={handleNewThreadClick}
               onNewProject={openNewProjectDialog}
               newThreadDisabled={projects.length === 0}

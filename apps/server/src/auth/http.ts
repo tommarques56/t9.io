@@ -37,6 +37,8 @@ import * as HttpEffect from "effect/http/HttpEffect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
+import * as AccountSession from "../account/AccountSession.ts";
+import { verifyAccountAccessToken } from "../account/verifyAccountAccessToken.ts";
 import * as EnvironmentAuth from "./EnvironmentAuth.ts";
 import * as SessionStore from "./SessionStore.ts";
 import { traceAuthenticatedRelayRequest, traceRelayRequest } from "../cloud/traceRelayRequest.ts";
@@ -296,6 +298,7 @@ export const layer = HttpApiBuilder.group(
   Effect.fnUntraced(function* (handlers) {
     const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
     const sessions = yield* SessionStore.SessionStore;
+    const accounts = yield* AccountSession.AccountSession;
 
     return handlers
       .handle(
@@ -382,6 +385,40 @@ export const layer = HttpApiBuilder.group(
           ),
           Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
             failEnvironmentInternal("browser_session_issuance_failed", error),
+          ),
+        ),
+      )
+      .handle(
+        "accountSession",
+        Effect.fn("environment.auth.accountSession")(
+          function* (args) {
+            yield* annotateEnvironmentRequest(args.endpoint.identifier);
+            const verified = yield* Effect.tryPromise({
+              try: () => verifyAccountAccessToken(args.payload.accessToken),
+              catch: () => undefined,
+            }).pipe(Effect.orElseSucceed(() => null));
+            const bound = yield* accounts.current;
+            if (verified === null || bound === null || verified.accountId !== bound.accountId) {
+              return yield* failEnvironmentAuthInvalid("invalid_credential");
+            }
+            const issued = yield* serverAuth.issueSession({
+              subject: "account-session",
+              label: "Account device",
+            });
+            yield* appendCredentialResponseHeaders;
+            const now = yield* Clock.currentTimeMillis;
+            const expiresIn = Math.max(
+              0,
+              Math.floor((issued.expiresAt.epochMilliseconds - now) / 1_000),
+            );
+            return {
+              access_token: issued.token,
+              token_type: "Bearer" as const,
+              expires_in: expiresIn,
+            };
+          },
+          Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
+            failEnvironmentInternal("account_session_issuance_failed", error),
           ),
         ),
       )

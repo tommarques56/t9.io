@@ -92,7 +92,9 @@ export function ModelRowContent(
               )}
               numberOfLines={props.labelNumberOfLines}
             >
-              {props.option.label}
+              {props.option.signInRequired
+                ? gt`Not connected. Sign in on your computer to use it.`
+                : props.option.label}
             </Text>
             {props.option.isDefault ? (
               <View className="rounded-md bg-foreground/[0.07] px-1.5 py-0.5">
@@ -130,25 +132,27 @@ export function ModelRowContent(
         </View>
         {props.trailingSelection}
       </Pressable>
-      <Pressable
-        accessibilityLabel={
-          props.isFavorite
-            ? gt`Remove from favorites: ${{ provider: props.option.providerLabel }}, ${{ model: props.option.label }}`
-            : gt`Add to favorites: ${{ provider: props.option.providerLabel }}, ${{ model: props.option.label }}`
-        }
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !props.favoritesLoaded, selected: props.isFavorite }}
-        className="min-h-[46px] min-w-[46px] items-center justify-center android:min-h-[48px] android:min-w-[48px]"
-        disabled={!props.favoritesLoaded}
-        onPress={props.onToggleFavorite}
-      >
-        <SymbolView
-          name={props.isFavorite ? "star.fill" : "star"}
-          size={18}
-          tintColorClassName={props.isFavorite ? "accent-icon" : "accent-icon-subtle"}
-          type="monochrome"
-        />
-      </Pressable>
+      {props.option.signInRequired ? null : (
+        <Pressable
+          accessibilityLabel={
+            props.isFavorite
+              ? gt`Remove from favorites: ${{ provider: props.option.providerLabel }}, ${{ model: props.option.label }}`
+              : gt`Add to favorites: ${{ provider: props.option.providerLabel }}, ${{ model: props.option.label }}`
+          }
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !props.favoritesLoaded, selected: props.isFavorite }}
+          className="min-h-[46px] min-w-[46px] items-center justify-center android:min-h-[48px] android:min-w-[48px]"
+          disabled={!props.favoritesLoaded}
+          onPress={props.onToggleFavorite}
+        >
+          <SymbolView
+            name={props.isFavorite ? "star.fill" : "star"}
+            size={18}
+            tintColorClassName={props.isFavorite ? "accent-icon" : "accent-icon-subtle"}
+            type="monochrome"
+          />
+        </Pressable>
+      )}
     </View>
   );
 }

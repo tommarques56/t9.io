@@ -32,16 +32,16 @@ import { promptSecret, showAlert } from "../../ui/uikit.ts";
 import { ProviderIcon } from "../modelPicker/ProviderIcon.tsx";
 import { ClaudeAccount } from "./ClaudeAccounts.tsx";
 import { CLAUDE_DRIVER } from "./claudeAccounts.ts";
-import { ActionRow, FieldRow, Note, SettingsPage, TextBlock } from "./controls.tsx";
+import { ActionRow, FieldRow, SettingsPage, TextBlock } from "./controls.tsx";
+import { ModelConnectionsPanel } from "./ModelConnectionsPanel.tsx";
 import { type SettingsTarget, settingsTargetsAtom } from "./EnvironmentPicker.tsx";
-
 export function ProvidersScreen() {
   const m = useMessages();
   const targets = useAtomValue(settingsTargetsAtom);
   const providersByEnvironment = useAtomValue(environmentPresentations.providersByEnvironmentAtom);
   return (
-    <SettingsPage lazy>
-      {targets.length === 0 ? <Note>{m(msg("Select a connected environment."))}</Note> : null}
+    <SettingsPage>
+      <ModelConnectionsPanel />
       {targets.map((target) => (
         <EnvironmentProviders
           key={target.environmentId}
@@ -205,27 +205,19 @@ function ProviderAccount(props: {
   };
   const start = (methodId?: string) =>
     void run(() =>
-      runAtomCommand(
-        appAtomRegistry,
-        serverEnvironment.startProviderAuth,
-        methodId === undefined ? target : { environmentId, input: { instanceId, methodId } },
-      ),
+      runAtomCommand(appAtomRegistry, serverEnvironment.startProviderAuth, {
+        environmentId,
+        input: {
+          instanceId,
+          callbackMode: "client",
+          returnUrl: "t9io-dev://settings/provider-accounts",
+          ...(methodId === undefined ? {} : { methodId }),
+        },
+      }),
     );
 
   const status =
-    active || state?.phase === "failed" || state?.phase === "cancelled"
-      ? state.message
-      : !provider.enabled
-        ? m(msg("Turned off"))
-        : signedIn
-          ? m(msg("Signed in"))
-          : discovering
-            ? m(msg("Discovering sign-in methods…"))
-            : needsExternalSetup
-              ? m(msg("No in-app sign-in advertised. Follow the provider's docs to finish setup."))
-              : !provider.installed
-                ? m(msg("Not installed"))
-                : m(msg("Not signed in"));
+    active || state?.phase === "failed" || state?.phase === "cancelled" ? state.message : undefined;
   const methods = state?.methods ?? [];
   const providerName = PROVIDER_DISPLAY_NAMES[provider.driver] ?? provider.driver;
   const name = provider.displayName ?? providerName;
@@ -251,11 +243,7 @@ function ProviderAccount(props: {
         key={email}
         provider={provider}
         name={name}
-        status={
-          name === providerName || provider.driver === "acpRegistry"
-            ? status
-            : [providerName, status].filter(Boolean).join(" · ")
-        }
+        status={status}
         email={email}
       />
       {needsExternalSetup && provider.setup?.documentationUrl ? (
@@ -441,11 +429,17 @@ function ProviderAccountSummary(props: {
         <Text fontSize={17} color={theme.foreground} numberOfLines={1} iosRenderer="core-text">
           {props.name}
         </Text>
-        <Text fontSize={14} color={theme.secondary} numberOfLines={0} lineHeight={19}>
-          {props.email
-            ? `${props.status} · ${revealed ? props.email : "••••••@••••••"}`
-            : (props.status ?? "")}
-        </Text>
+        {props.status || props.email ? (
+          <Text fontSize={14} color={theme.secondary} numberOfLines={1} lineHeight={19}>
+            {props.email
+              ? props.status
+                ? `${props.status} · ${revealed ? props.email : "••••••@••••••"}`
+                : revealed
+                  ? props.email
+                  : "••••••@••••••"
+              : (props.status ?? "")}
+          </Text>
+        ) : null}
       </View>
     </View>
   );

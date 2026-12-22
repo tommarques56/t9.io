@@ -18,7 +18,7 @@ Login is optional. Guests can use the app locally. An account is required only f
 
 ## Supabase Auth setup
 
-Enable email and password sign-in in the Supabase project. Clients read the session access token and send it to the relay as a Bearer token. The relay verifies that JWT with HS256 using `SUPABASE_JWT_SECRET` or `T9_SUPABASE_JWT_SECRET`. The token `sub` claim is the user id. A Supabase JWT is never an environment session; pairing and environment sessions stay unchanged.
+Enable email and password sign-in in the Supabase project. Clients read the session access token and send it to the relay as a Bearer token. The relay verifies that JWT with HS256 using `SUPABASE_JWT_SECRET` or `T9_SUPABASE_JWT_SECRET`. The token `sub` claim is the user id. A signed-in phone can also exchange that token at `/api/auth/account-session` for an environment session when the desktop has bound the same account. Pairing remains available for machines that are not on the account.
 
 ### CLI sign-in
 

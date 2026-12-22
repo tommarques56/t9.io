@@ -9,6 +9,7 @@ import {
   MODEL_PICKER_JUMP_KEYBINDING_COMMANDS,
 } from "@t9.io/contracts";
 import { resolveSelectableModel } from "@t9.io/shared/model";
+import { isModelSource, isOpenHarness, isSubscriptionHarness } from "@t9.io/shared/localModelApis";
 import { useAtomValue } from "@effect/atom-react";
 import {
   formatProviderUpdateRequiredNotice,
@@ -72,7 +73,7 @@ import {
   isProviderInstancePickerReady,
   isProviderInstancePickerVisible,
   resolveProviderInstanceInitials,
-  shouldShowInstanceBadge,
+  showsModelListInstanceBadge,
   type ProviderInstanceEntry,
 } from "../../providerInstances";
 import { providerModelKey, sortProviderModelItems } from "../../modelOrdering";
@@ -121,6 +122,8 @@ function shouldIncludeModelPickerOption(input: {
   if (input.entry.driverKind === "antigravity" && input.option.slug === ANTIGRAVITY_DEFAULT_MODEL) {
     return false;
   }
+  // Pi and OpenCode list connected models even before their own CLI catalog is ready.
+  if (isOpenHarness(input.entry.driverKind)) return input.option.isUnavailable !== true;
   if (isProviderInstancePickerReady(input.entry)) return true;
   return (
     input.entry.enabled &&
@@ -135,10 +138,11 @@ function shouldOfferModelPickerSetup(
   entry: ProviderInstanceEntry,
   options: ReadonlyArray<ModelEsque>,
 ): boolean {
+  const suggested = isSubscriptionHarness(entry.driverKind) || isOpenHarness(entry.driverKind);
   return (
-    entry.enabled &&
-    entry.status !== "disabled" &&
-    hasProviderSetup(entry.snapshot) &&
+    (entry.enabled || suggested) &&
+    (suggested || entry.status !== "disabled") &&
+    (suggested || hasProviderSetup(entry.snapshot)) &&
     (!isProviderInstancePickerReady(entry) ||
       !entry.installed ||
       entry.snapshot.auth.status === "unauthenticated" ||
@@ -598,7 +602,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     const seenKeys = new Set<string>();
     for (const [instanceId, models] of modelOptionsByInstance) {
       const entry = entryByInstanceId.get(instanceId);
-      if (!entry) {
+      if (!entry || isModelSource(entry.driverKind)) {
         continue;
       }
       for (const model of models) {
@@ -687,7 +691,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     return disabled;
   })();
   const sidebarInstanceEntries = (() => {
-    const enabledEntries = instanceEntries.filter(isProviderInstancePickerVisible);
+    const enabledEntries = instanceEntries.filter(
+      (entry) => isProviderInstancePickerVisible(entry) && !isModelSource(entry.driverKind),
+    );
     if (!isLocked) {
       return enabledEntries;
     }
@@ -894,7 +900,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   );
   const badgedInstanceIds = new Set(
     instanceEntries
-      .filter((entry) => shouldShowInstanceBadge(entry, instanceEntries))
+      .filter((entry) => showsModelListInstanceBadge(entry, instanceEntries))
       .map((entry) => entry.instanceId),
   );
   const badgeTextByInstanceId = new Map(

@@ -263,7 +263,11 @@ function issueListModel(input: {
               : {
                   icon: "git.issue",
                   title: m(msg("Connect an environment")),
-                  detail: m(msg("Add an environment in Settings to browse its issues.")),
+                  detail: m(
+                    msg(
+                      "Sign in on the desktop app so this phone can load that computer through your account.",
+                    ),
+                  ),
                 };
   return {
     entries,

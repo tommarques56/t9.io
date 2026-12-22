@@ -1,26 +1,17 @@
-import { T, useGT, useMessages, Var } from "gt-react-native";
+import { T, useGT, useMessages } from "gt-react-native";
 import { errorDisplayMessage } from "@t9.io/client-runtime/errors";
 import { DraftEnvironmentControl } from "./DraftEnvironmentControl";
-import {
-  getAnswerSurface,
-  setAnswerSurface,
-  subscribeAnswerSurface,
-} from "../connection/answerSurface";
-import { Button } from "../../components/ui/Button";
 import { NativeScrollEdgeEffectsContext } from "../../native/NativeScrollViewMarker";
 import { DraftThreadHeader } from "./DraftThreadHeader";
 import { useComposerAttachmentActions } from "../../state/use-composer-attachment-actions";
 import { useWorkspaceBackNavigation } from "../layout/workspace/useAndroidWorkspaceNavigation";
 import { submittedThreadParams } from "./thread-route-state";
-import { ThreadScreenBinding, ThreadScreenFallback } from "./ThreadScreenHost";
+import { ThreadScreenBinding } from "./ThreadScreenHost";
 import { draftThreadShell } from "./draft-thread-shell";
 import { useRememberThreadProject } from "./useRememberThreadProject";
 import { scopedProjectKey } from "../../lib/scopedEntities";
 import { connectionTone } from "../connection/connectionTone";
 import { runtimeConnectionErrorText } from "../connection/environmentStatusText";
-import { AppBar } from "../../components/ui/AppBar";
-import { ThreadId } from "@t9.io/contracts";
-
 import * as Dialog from "../../components/ui/Dialog";
 import { useAtomValue } from "@effect/atom-react";
 import * as Cause from "effect/Cause";
@@ -35,19 +26,22 @@ import {
   usePreventRemove,
   useRoute,
 } from "@react-navigation/native";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
-import { KeyboardController, KeyboardStickyView } from "react-native-keyboard-controller";
+import { KeyboardController } from "react-native-keyboard-controller";
 
 import {
   AuthOrchestrationOperateScope,
   DEFAULT_PROVIDER_INTERACTION_MODE,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
+  ProviderInstanceId,
   resolveEnvironmentMachineKind,
+  ThreadId,
+  type ModelSelection,
 } from "@t9.io/contracts";
 
-import { ComposerEditor, type ComposerEditorHandle } from "../../components/ComposerEditor";
+import { type ComposerEditorHandle } from "../../components/ComposerEditor";
 import { composerContextImportsAtom } from "../../state/use-composer-drafts";
 import { abortComposerDraftOperations } from "../../state/composerDraftOperations";
 import { composerContextSendBlockReason } from "../../lib/composerContext";
@@ -205,11 +199,6 @@ export function NewTaskDraftScreen(props: {
   const { onReconnectEnvironment } = useRemoteConnections();
   const environmentRuntime = useRemoteEnvironmentRuntime(selectedProject?.environmentId ?? null);
   const connectionState = environmentRuntime?.connectionState ?? "offline";
-  const answerSurface = useSyncExternalStore(
-    subscribeAnswerSurface,
-    getAnswerSurface,
-    getAnswerSurface,
-  );
   const selectedEnvironmentServerConfig = useEnvironmentServerConfig(
     selectedProject?.environmentId ?? null,
   );
@@ -763,7 +752,9 @@ export function NewTaskDraftScreen(props: {
           : flow.workspaceMode === "worktree" &&
               (!flow.isGitRepoKnown || (flow.isGitRepo && !flow.selectedBranchName))
             ? gt`Choose a base branch before creating a worktree.`
-            : null
+            : !flow.selectedModel
+              ? gt`Choose a model to start.`
+              : null
       : gt`Wait for shared content to finish importing.`;
   const chooseProject = () => {
     if (isComposerInteractionLocked) {
@@ -784,25 +775,6 @@ export function NewTaskDraftScreen(props: {
     navigation.navigate(routeName);
   };
 
-  const answerOnControl = (
-    <View className="w-full gap-2 px-1">
-      <Text className="text-center text-sm font-t9-medium text-foreground-muted">
-        {gt`Answer on`}
-      </Text>
-      <View className="flex-row justify-center gap-2">
-        <Button
-          label={gt`This iPhone`}
-          tone={answerSurface === "iphone" ? "primary" : "secondary"}
-          onPress={() => setAnswerSurface("iphone")}
-        />
-        <Button
-          label={selectedEnvironmentLabel}
-          tone={answerSurface === "computer" ? "primary" : "secondary"}
-          onPress={() => setAnswerSurface("computer")}
-        />
-      </View>
-    </View>
-  );
   const environmentControl = (
     <DraftEnvironmentControl
       connectionState={connectionState}
@@ -817,6 +789,41 @@ export function NewTaskDraftScreen(props: {
       <T>The shared content is no longer in the inbox. You can continue editing this task draft.</T>
     </Text>
   ) : null;
+  const draftProjectLabel = flow.isScratchDraft
+    ? gt`No project`
+    : (selectedProjectLabel ?? selectedProject?.title ?? gt`Choose project`);
+  const projectPickerControl = (
+    <Pressable
+      accessibilityHint={gt`Opens the project picker`}
+      accessibilityLabel={gt`Project: ${{ project: draftProjectLabel }}`}
+      accessibilityRole="button"
+      disabled={isComposerInteractionLocked}
+      onPress={chooseProject}
+      className="w-full max-w-[320px] flex-row items-center gap-3 rounded-[20px] bg-grouped-card px-4 py-3.5 active:opacity-70"
+    >
+      <SymbolView
+        name="folder"
+        size={20}
+        tintColorClassName="accent-icon-muted"
+        type="monochrome"
+      />
+      <View className="min-w-0 flex-1">
+        <Text className="text-xs font-t9-medium text-foreground-muted">{gt`Project`}</Text>
+        <Text className="text-base font-t9-bold text-foreground" numberOfLines={1}>
+          {draftProjectLabel}
+        </Text>
+        <Text className="text-xs text-foreground-muted" numberOfLines={1}>
+          {selectedEnvironmentLabel}
+        </Text>
+      </View>
+      <SymbolView
+        name="chevron.right"
+        size={14}
+        tintColorClassName="accent-chevron"
+        type="monochrome"
+      />
+    </Pressable>
+  );
   const headingParts = gt`What should we build in ${{ project: HEADING_PROJECT_SLOT }}?`.split(
     HEADING_PROJECT_SLOT,
   );
@@ -830,18 +837,9 @@ export function NewTaskDraftScreen(props: {
       <Text className="text-center text-2xl font-t9-medium tracking-tight text-foreground">
         <T>What should we work on?</T>
       </Text>
+      {projectPickerControl}
       <View className="flex-row flex-wrap items-center justify-center gap-x-1">
-        <ComposerInlineControl
-          accessibilityHint={gt`Opens the project picker`}
-          accessibilityLabel={gt`No project`}
-          chevronDirection="right"
-          disabled={isComposerInteractionLocked}
-          icon="folder"
-          label={gt`No project`}
-          onPress={chooseProject}
-        />
         {environmentControl}
-        {answerOnControl}
       </View>
       {shareUnavailableNotice}
     </View>
@@ -876,8 +874,8 @@ export function NewTaskDraftScreen(props: {
         </View>
       </View>
 
+      {projectPickerControl}
       {environmentControl}
-      {answerOnControl}
       {shareUnavailableNotice}
     </View>
   );
@@ -1065,44 +1063,20 @@ export function NewTaskDraftScreen(props: {
     </View>
   );
 
-  if (!flow.selectedModel) {
-    return (
-      <ThreadScreenFallback header={<AppBar title={gt`New thread`} onBack={goBack} />}>
-        <KeyboardStickyView pointerEvents="box-none" style={{ flex: 1 }}>
-          <View pointerEvents="box-none" className="flex-1 justify-end gap-3 p-4">
-            {environmentControl}
-            <Text className="text-foreground-muted">
-              {environmentConnected && selectedEnvironmentServerConfig ? (
-                <T>
-                  Your draft is saved on this device. <Var>{selectedEnvironmentLabel}</Var> has no
-                  model available. Install or sign in to a provider there to choose one.
-                </T>
-              ) : (
-                <T>
-                  Your draft is saved on this device. Connect to an environment to choose its first
-                  model.
-                </T>
-              )}
-            </Text>
-            <ComposerEditor
-              draftKey={flow.draftKey}
-              value={flow.prompt}
-              onChangeText={flow.setPrompt}
-              placeholder={gt`Ask anything`}
-              multiline
-              style={{ minHeight: 64 }}
-            />
-          </View>
-        </KeyboardStickyView>
-      </ThreadScreenFallback>
-    );
-  }
+  // Keep the normal draft chrome even when no provider model is selectable yet.
+  const draftModelSelection: ModelSelection = flow.selectedModel ??
+    flow.modelOptions[0]?.selection ?? {
+      instanceId: ProviderInstanceId.make(
+        selectedEnvironmentServerConfig?.providers[0]?.instanceId ?? "codex",
+      ),
+      model: "unavailable",
+    };
   const thread = draftThreadShell(
     {
       environmentId: selectedProject.environmentId,
       projectId: selectedProject.id,
       threadId: ThreadId.make(creationMetadata.threadId),
-      modelSelection: flow.selectedModel,
+      modelSelection: draftModelSelection,
       runtimeMode: flow.runtimeMode,
       interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
       branch: flow.selectedBranchName,

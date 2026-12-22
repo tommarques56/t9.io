@@ -5,14 +5,14 @@ import { CursorSettings } from "./settings.ts";
 
 export const cursorClient = defineProviderClient({
   driverKind: ProviderDriverKind.make("cursor"),
-  label: "Grok Build",
+  label: "Cursor",
   modelFamilies: ["Grok "],
   acpRegistryAgentIds: ["cursor", "grok-build"],
   settingsSchema: CursorSettings,
   environmentFields: [
     {
       name: "CURSOR_API_KEY",
-      label: "Grok Build API key",
+      label: "Cursor API key",
       description: "Optional. Overrides browser sign-in for this provider.",
       placeholder: "Paste API key",
       sensitive: true,

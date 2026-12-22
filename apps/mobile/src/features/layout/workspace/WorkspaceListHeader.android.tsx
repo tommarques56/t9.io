@@ -9,6 +9,7 @@ import { useHardwareKeyboardCommand } from "../../keyboard/hardwareKeyboardComma
 import { WorkspaceBrandTitle } from "./WorkspaceBrandTitle";
 import { useWorkspaceTabControls, useWorkspaceTabsSelector } from "./WorkspaceTabsContext";
 import { useRememberThreadSearch } from "../../home/useThreadSearchHistory";
+import { useAdaptiveWorkspaceLayout } from "../AdaptiveWorkspaceLayout";
 import {
   workspaceListFilterIcon,
   type WorkspaceListHeaderProps,
@@ -17,6 +18,7 @@ import {
 export function WorkspaceListHeader(props: WorkspaceListHeaderProps) {
   const gt = useGT();
   const navigation = useNavigation();
+  const { startNewTask } = useAdaptiveWorkspaceLayout();
   const workspace = useWorkspaceTabControls();
   const threadsSelected = useWorkspaceTabsSelector((state) => state.selectedTab === "threads");
   const isTabActive = workspace?.isTabActive;
@@ -95,6 +97,17 @@ export function WorkspaceListHeader(props: WorkspaceListHeaderProps) {
           search.onActiveChange?.(true);
         },
       }}
+      actions={
+        listFocused && !searching
+          ? [
+              {
+                accessibilityLabel: gt`New thread`,
+                icon: "square.and.pencil",
+                onPress: startNewTask,
+              },
+            ]
+          : undefined
+      }
       menus={
         connectionState.hasConnections
           ? [

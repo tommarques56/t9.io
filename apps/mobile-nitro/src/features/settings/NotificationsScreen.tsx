@@ -235,7 +235,7 @@ export function NotificationsScreen() {
               ? mNow(msg("Agent activity updates are enabled for eligible environments."))
               : mNow(
                   msg(
-                    "Agent activity updates are enabled. Add an environment to start receiving updates.",
+                    "Agent activity updates are enabled. Sign in on the desktop app so this phone can load that computer through your account.",
                   ),
                 ),
           );

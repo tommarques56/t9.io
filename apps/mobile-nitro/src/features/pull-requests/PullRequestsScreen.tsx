@@ -15,6 +15,12 @@ import {
   pullRequestMenuFilters,
   typedAuthorsConflict,
 } from "@t9.io/client-runtime/pull-request-query";
+import {
+  buildHomeProjectScopes,
+  currentProjectPullRequestRepositories,
+  resolveCurrentProjectRefs,
+} from "@t9.io/client-runtime/state/home-project-scopes";
+import { ProjectId } from "@t9.io/contracts";
 import { msg } from "gt-i18n";
 import {
   createContext,
@@ -41,6 +47,7 @@ import { useSelectedSplitDetail } from "../../navigation/rootNavigation.ts";
 import { useIsSplitExpanded, useSplitRole } from "../../navigation/splitView.ts";
 import type { DetailRoutes } from "../../routes.ts";
 import { forgeEnvironmentsAtom } from "../../state/forge.ts";
+import { preferencesAtom } from "../../state/preferences.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { environmentProjects } from "../../state/threads.ts";
 import { ContextMenu } from "../../ui/ContextMenu.tsx";
@@ -196,6 +203,7 @@ export function PullRequestsScreen() {
       : null;
   const environments = useAtomValue(forgeEnvironmentsAtom);
   const allProjects = useAtomValue(environmentProjects.projectsAtom);
+  const preferences = useAtomValue(preferencesAtom);
   const listControls = usePullRequestListControls();
   const [query, setQuery] = useState("");
   const searchField = useSearchField();
@@ -206,26 +214,76 @@ export function PullRequestsScreen() {
     ? listControls.environmentId
     : null;
   const controls = withoutScratchProjectScope(listControls.controlsFor(environmentId), allProjects);
+  const projectScopes = useMemo(
+    () =>
+      buildHomeProjectScopes(
+        {
+          projects: allProjects,
+          environmentId: null,
+          projectGroupingMode: preferences.projectGroupingMode,
+        },
+        m,
+      ),
+    [allProjects, m, preferences.projectGroupingMode],
+  );
+  const currentProjectRefs = useMemo(
+    () =>
+      resolveCurrentProjectRefs({
+        selectedProjectKey: preferences.threadListFilters.projectKey,
+        lastThreadProject: preferences.lastThreadProject,
+        scopes: projectScopes,
+      }),
+    [preferences.lastThreadProject, preferences.threadListFilters.projectKey, projectScopes],
+  );
+  const currentProjectKeys = useMemo(
+    () =>
+      currentProjectRefs === null
+        ? null
+        : new Set(
+            currentProjectRefs.map((project) => `${project.environmentId}:${project.projectId}`),
+          ),
+    [currentProjectRefs],
+  );
+  const currentRepositories = useMemo(
+    () =>
+      currentProjectRefs === null
+        ? null
+        : currentProjectPullRequestRepositories(allProjects, currentProjectRefs),
+    [allProjects, currentProjectRefs],
+  );
   const serving = useMemo(
     () =>
-      environments.filter(
-        (environment) =>
-          environment.pullRequests &&
-          (environmentId === null || environment.environmentId === environmentId) &&
-          (!controls.projectEnvironmentId ||
-            environment.environmentId === controls.projectEnvironmentId),
-      ),
-    [controls.projectEnvironmentId, environmentId, environments],
+      currentProjectRefs === null
+        ? []
+        : environments.filter(
+            (environment) =>
+              environment.pullRequests &&
+              (environmentId === null || environment.environmentId === environmentId) &&
+              currentProjectRefs.some(
+                (project) => project.environmentId === environment.environmentId,
+              ),
+          ),
+    [currentProjectRefs, environmentId, environments],
   );
   const connectedIds = useMemo(
     () =>
       new Set(serving.filter((environment) => environment.connected).map((e) => e.environmentId)),
     [serving],
   );
-  const input = useMemo(() => pullRequestListInput(controls, query), [controls, query]);
   const targets = useMemo(
-    () => serving.map((environment) => ({ environmentId: environment.environmentId, input })),
-    [input, serving],
+    () =>
+      currentProjectRefs === null
+        ? []
+        : serving.map((environment) => ({
+            environmentId: environment.environmentId,
+            input: {
+              ...pullRequestListInput(controls, query),
+              projectIds: currentProjectRefs
+                .filter((project) => project.environmentId === environment.environmentId)
+                .map((project) => ProjectId.make(project.projectId)),
+            },
+          })),
+    [controls, currentProjectRefs, query, serving],
   );
   const list = usePullRequestList(targets, environments);
   const listing = list.listing;
@@ -246,8 +304,20 @@ export function PullRequestsScreen() {
             listing.localSearchHosts,
             connectedIds,
             coveredRepositories,
+          ).filter(
+            (entry) =>
+              currentProjectKeys?.has(`${entry.environmentId}:${entry.projectId}`) === true &&
+              currentRepositories?.has(entry.repository.toLowerCase()) === true,
           ),
-    [connectedIds, controls, coveredRepositories, listing, query],
+    [
+      connectedIds,
+      controls,
+      coveredRepositories,
+      currentProjectKeys,
+      currentRepositories,
+      listing,
+      query,
+    ],
   );
 
   // Labels and authors seen in this environment scope stay offered after the rows that carried
@@ -333,31 +403,42 @@ export function PullRequestsScreen() {
         ? {
             icon: "arrow.triangle.pull",
             title: m(msg("Connect an environment")),
-            detail: m(msg("Add an environment in Settings to browse its pull requests.")),
+            detail: m(
+              msg(
+                "Sign in on the desktop app so this phone can load that computer through your account.",
+              ),
+            ),
           }
-        : list.waiting && listing === null
-          ? null
-          : serving.length === 0 || (listing === null && connectedIds.size === 0)
-            ? {
-                icon: "wifi.slash",
-                title: m(msg("Environment offline")),
-                detail: m(msg("Reconnect to load pull requests that aren't saved on this device.")),
-              }
-            : listing === null && list.failures.length > 0
+        : currentProjectRefs === null
+          ? {
+              icon: "folder",
+              title: m(msg("Choose a project")),
+              detail: m(msg("Open a project from Threads to see its pull requests.")),
+            }
+          : list.waiting && listing === null
+            ? null
+            : serving.length === 0 || (listing === null && connectedIds.size === 0)
               ? {
-                  icon: "exclamationmark.triangle",
-                  title: m(msg("Couldn't load pull requests")),
-                  detail: list.failures.join("\n"),
-                }
-              : {
-                  icon: "arrow.triangle.pull",
-                  title: query ? m(msg("No results")) : m(msg("No matching pull requests")),
+                  icon: "wifi.slash",
+                  title: m(msg("Environment offline")),
                   detail: m(
-                    msg("Pull requests from the selected environments' projects appear here."),
+                    msg("Reconnect to load pull requests that aren't saved on this device."),
                   ),
-                },
+                }
+              : listing === null && list.failures.length > 0
+                ? {
+                    icon: "exclamationmark.triangle",
+                    title: m(msg("Couldn't load pull requests")),
+                    detail: list.failures.join("\n"),
+                  }
+                : {
+                    icon: "arrow.triangle.pull",
+                    title: query ? m(msg("No results")) : m(msg("No matching pull requests")),
+                    detail: m(msg("Pull requests from the current project appear here.")),
+                  },
     [
       connectedIds.size,
+      currentProjectRefs,
       environments.length,
       list.failures,
       list.waiting,

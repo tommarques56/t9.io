@@ -8,6 +8,7 @@ import { signInWithPassword, signUpWithPassword } from "../../cloud/supabaseClie
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { Button } from "../../ui/Button.tsx";
+import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
 
@@ -17,6 +18,37 @@ let pendingDismiss: (() => void) | undefined;
 let pendingSignedIn: (() => void) | undefined;
 const uikit = () => (native ??= new T9UIKit());
 
+function ModeTab(props: {
+  readonly label: string;
+  readonly selected: boolean;
+  readonly onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={props.onPress}
+      layout={{
+        flex: 1,
+        minHeight: 40,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+      style={{
+        background: props.selected ? theme.primary : undefined,
+        cornerRadius: 20,
+      }}
+    >
+      <Text
+        fontSize={14}
+        fontWeight="medium"
+        color={props.selected ? theme.primaryForeground : theme.foreground}
+      >
+        {props.label}
+      </Text>
+    </Pressable>
+  );
+}
+
 function AccountSignInForm() {
   const theme = useTheme();
   const m = useMessages();
@@ -25,9 +57,10 @@ function AccountSignInForm() {
   const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const canSubmit = email.trim() !== "" && password !== "" && !busy;
 
   const submit = async () => {
-    if (busy) return;
+    if (!canSubmit) return;
     setBusy(true);
     setError(null);
     const result =
@@ -49,12 +82,32 @@ function AccountSignInForm() {
 
   return (
     <ScrollPage paddingTop={24} paddingBottom={32}>
-      <View layout={{ gap: 12, paddingLeft: 24, paddingRight: 24 }}>
-        <Text fontSize={20} fontWeight="semibold" color={theme.foreground}>
+      <View layout={{ gap: 16, paddingLeft: 24, paddingRight: 24 }}>
+        <Text fontSize={24} fontWeight="bold" color={theme.foreground}>
           {mode === "sign-in" ? m(msg("Sign in")) : m(msg("Create account"))}
         </Text>
         <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
-          {m(msg("Email and password are enough. Guests can keep using the app locally."))}
+          {mode === "sign-in"
+            ? m(msg("Use your T9.io account to sync chats and models."))
+            : m(msg("Create a T9.io account with your email and a password."))}
+        </Text>
+        <View
+          layout={{ flexDirection: "row", padding: 4, gap: 4 }}
+          style={{ background: theme.subtle, cornerRadius: 24 }}
+        >
+          <ModeTab
+            label={m(msg("Sign in"))}
+            selected={mode === "sign-in"}
+            onPress={() => setMode("sign-in")}
+          />
+          <ModeTab
+            label={m(msg("Create account"))}
+            selected={mode === "sign-up"}
+            onPress={() => setMode("sign-up")}
+          />
+        </View>
+        <Text fontSize={13} fontWeight="medium" color={theme.foreground}>
+          {m(msg("Email"))}
         </Text>
         <TextInput
           placeholder={m(msg("Email"))}
@@ -67,6 +120,9 @@ function AccountSignInForm() {
             borderColor: theme.inputBorder,
           }}
         />
+        <Text fontSize={13} fontWeight="medium" color={theme.foreground}>
+          {m(msg("Password"))}
+        </Text>
         <TextInput
           placeholder={m(msg("Password"))}
           defaultValue={password}
@@ -86,17 +142,11 @@ function AccountSignInForm() {
         <Button
           fullWidth
           tone="primary"
-          disabled={busy}
+          disabled={!canSubmit}
           label={mode === "sign-in" ? m(msg("Sign in")) : m(msg("Create account"))}
           onPress={() => {
             void submit();
           }}
-        />
-        <Button
-          fullWidth
-          tone="text"
-          label={mode === "sign-in" ? m(msg("Need an account?")) : m(msg("Have an account?"))}
-          onPress={() => setMode(mode === "sign-in" ? "sign-up" : "sign-in")}
         />
       </View>
     </ScrollPage>

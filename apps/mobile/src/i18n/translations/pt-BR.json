@@ -1072,11 +1072,14 @@
   "1c4e9b198e796a3b": "Lista",
   "228a18aa602224d3": "Sign in and connect a machine first.",
   "05af7580b53cf5da": "Plan and usage",
+  "f1e1dc74eb233c16": "Plan",
   "cdaf630ef149abd5": "Refresh plan",
   "be6dea34e50efaf5": "Upgrade",
   "567978c050306b67": "Drive, iCloud, and Dropbox",
+  "9dc4bd1c5bad343b": "Open a folder",
   "4863abe92eb773c6": "Develop in the cloud",
   "2397bb67f038befd": "owner/repo",
+  "45e61fcc150f9c70": "Cloud session",
   "1db6f13a1e5566bb": "Could not start the cloud VM.",
   "34ff0aab9a9b4ab7": "Start Firecracker session",
   "e140411e65c80054": "Stop refused until GitHub sync succeeds.",
@@ -1616,7 +1619,7 @@
   "9d4dd7d1d3c2c1bf": "Issues indisponíveis",
   "79316d72aea48e8e": "Update the environment's T9.io server to browse issues.",
   "a20baba0c6f9c47f": "Conectar um ambiente",
-  "6302509a41c43566": "Adicione um ambiente em Configurações para navegar pelas issues dele.",
+  "bdcdccef5e4e8441": "Sign in on the desktop app so this phone can load that computer through your account.",
   "ee07a37a7d4fa36f": "Falha ao carregar a próxima página.",
   "72676bb6ee0259c2": "Estado",
   "b41dac24853bef0c": "Envolvimento",
@@ -1726,7 +1729,6 @@
   "6a34c0d17c259cc9": "Nenhum projeto",
   "b9a1a613925b45ad": "Iniciar uma tarefa sem projeto",
   "784b49560c5d717d": "Ainda não há projetos",
-  "331454758e2521c6": "Adicionar novo projeto",
   "63c57b7d07576ea9": "Começar sem projeto",
   "fb17f286078b53e1": "Nenhum projeto correspondente",
   "494dc2579df043ac": "Tente outro nome de projeto ou caminho de workspace.",
@@ -1920,23 +1922,22 @@
   "ea5758af01cd62b9": "Inicie ou reconecte um ambiente antes de adicionar um projeto.",
   "5fc39e81d8249875": "Ambientes",
   "feb51d2aa0bc4416": "Novo projeto",
-  "cf93d7faa23297bd": "Criar um novo repositório Git a partir de um nome",
   "49d1fea9aeb4b81f": "Pasta local",
   "938bcf7f9324b2f5": "Cloud folder",
   "006608e2b70e5173": "Google Drive",
   "169fddc1780b0492": "iCloud",
   "9e19adfbf418f25a": "Dropbox",
   "fab9f3f2bc00be93": "Cloud editing (Firecracker)",
-  "ea32f6cc2405afb2": "Procurar uma pasta no disco",
   "5082405bb2a3d920": "Esta conexão não pode adicionar projetos.",
   "98c8a37e64c214c8": "Esta conexão não pode clonar projetos.",
+  "1a117d143f2b8008": "Connect a GitHub account to clone or create a repository.",
+  "d13848f9ec9c7fe1": "Create a new repository on GitHub",
   "e0d8f72e5eb2c0a9": [
     "Repositório do ",
     [
       "provider"
     ]
   ],
-  "50202720d8a9c7b6": "Clonar a partir de uma URL remota",
   "43041d19ddc9da7c": [
     "Clonar ",
     [
@@ -1967,13 +1968,6 @@
   "36ece9a6a959f73c": "Não foi possível iniciar a clonagem.",
   "d374555bd90eaa78": "Iniciando o clone…",
   "b32c7529737314e1": "Clonar projeto",
-  "f547f83be0bbe900": "Criado sem um primeiro commit",
-  "9311d191093f2b50": [
-    "Não foi possível criar o repositório no ",
-    [
-      "provider"
-    ]
-  ],
   "146f0153eea600a0": "Nome do projeto",
   "debef8115cff71a4": "Use this folder",
   "14bbcad4e392e8f7": [
@@ -2008,16 +2002,8 @@
       "path"
     ]
   ],
-  "49220c6d90bbe648": [
-    "Criar repositório privado no ",
-    [
-      "provider"
-    ]
-  ],
   "83415d81aad5dbb9": "Criando…",
   "47d6ff1f1ce9259b": "Criar projeto",
-  "773b27e0db18f18e": "Adicionar projeto existente",
-  "ba013365eeb16a3c": "Abra uma pasta ou clone um repositório",
   "b7dc7d87177ab427": "O projeto foi criado, mas ainda não chegou a este dispositivo. Ele aparecerá na lista de projetos quando a conexão se atualizar.",
   "d3f64b38320167b5": "O projeto já existe",
   "cbb42841a3261502": [
@@ -2163,8 +2149,11 @@
   "dda0b75fc5854fda": "Excluir",
   "7802ce41ec8a79ee": "Import files",
   "a55c671f90b673ce": "Sign in to use this cloud service",
+  "ab6e3f3ce78862b6": "Your computer will clone this GitHub repository.",
+  "3142a6397a47397d": "Choose a machine",
   "a3f9ed3a71b16f4c": "Create a new folder",
   "b904f8c6b496e197": "Use an existing folder",
+  "98b28d934fd1a647": "Folder",
   "bac7725617e0f96f": "Editar comentário de revisão",
   "b0c86e4e8675d6f6": "Escreva um feedback sobre esta linha…",
   "04455cce34bd64d6": "Os comentários salvos são privados até você enviar sua revisão.",
@@ -2901,11 +2890,10 @@
   "11cbde252e47d425": "Resolvidos ou dispensados",
   "b8a8a3eef202d4c7": "Mais antigos",
   "536afa69113b3cdc": "PRs que pedem minha revisão",
-  "263bd7018f7790f3": "Adicione um ambiente em Configurações para navegar pelos pull requests dele.",
   "d289eb0bd431a35a": "Reconecte para carregar os pull requests que não estão salvos neste dispositivo.",
   "cbfec98cfb7088bb": "Não foi possível carregar os pull requests",
   "76f19bbff9d34c06": "Nenhum pull request correspondente",
-  "d8d33036a2394ac1": "Os pull requests dos projetos dos ambientes selecionados aparecem aqui.",
+  "3788d79d2f4fffcd": "Pull requests from the current project appear here.",
   "41cad1acff9b5f6e": [
     "Pesquise ou use ",
     [
@@ -3657,37 +3645,19 @@
   "3ec5fb24a1d31358": "Limpar",
   "2175b734b4bd7172": "Relatório",
   "56436d15a1800056": "Check your email to finish creating the account.",
-  "3692d5d16082720d": "Email and password are enough. Guests can keep using the app locally.",
   "8250168b4848d840": "É necessário acesso à câmera",
   "48a6fa34da982072": "Permita o acesso ao microfone nos ajustes para gravar vídeos com som.",
   "9d66c6d090b00f0d": "O acesso à câmera foi negado para este app. Abra os Ajustes para permitir.",
   "82d9625338708d43": "Abrir Ajustes",
-  "01b45ad6a6f25940": "QR code inválido",
-  "67fd501fd7aa6a46": "O QR code escaneado não foi reconhecido.",
-  "43f4881f5172b3f8": "Toque para escanear",
   "c7cdc09400dfe9c4": [
     "Boas-vindas ao ",
     [
       "product"
     ]
   ],
-  "c6dc5a0c83a29571": "Entre uma vez para se conectar a todos os seus computadores.",
-  "7359ca37864018a9": "Conectar localmente",
-  "099277a4acd415fa": "Emparelhe com um código QR ou endereço",
-  "51152091b17b1cf2": "Conecte-se automaticamente a todos os seus computadores.",
-  "f98291ef4a631feb": [
-    "No computador, abra Compartilhamento e acesso ou execute ",
-    [
-      "command"
-    ],
-    "."
-  ],
-  "be83fe1c42b81898": "Ou digite o endereço e o código",
+  "d1d72a884b53b9a4": "Sign in to use T9.io on this phone.",
   "85a52700c61c0ced": "Endereço",
-  "0c883e0c85fa0dc2": "Código",
   "1beaf4a85c14844b": "Código de pareamento",
-  "db241d2806290873": "Para máquinas na sua rede local ou tailnet. A máquina mantém as próprias credenciais dos provedores.",
-  "28bf693bf7f84961": "Ou use o relay gerenciado",
   "52e33943213027a8": [
     "Entrar no ",
     [
@@ -3940,13 +3910,8 @@
   "55d3e5896e6959d2": "Disponível · Status do relay desconhecido",
   "a41805151a6b0023": "Não foi possível conectar",
   "6666c38362bcb1f6": "Carregando ambientes na nuvem vinculados.",
+  "dfdd54839d97366d": "No computers are published on this account yet. Sign in on the desktop app first.",
   "c540c8703722af0a": "Nenhum outro ambiente na nuvem vinculado.",
-  "db714e2e3e4ef7a4": [
-    "Não foi possível carregar os ambientes do ",
-    [
-      "product"
-    ]
-  ],
   "334e3eabe5154891": "Este ambiente não está mais salvo neste dispositivo.",
   "7f5cfe1a85fac4f2": "Conecte este ambiente para gerenciá-lo.",
   "3506f333d9e42368": "Esta conexão não tem permissão para gerenciar o ambiente.",
@@ -4039,7 +4004,6 @@
   ],
   "8a8ff278f0e01f14": "Atualizar ambientes na nuvem",
   "27c4ea0622dd8d08": "Nenhum ambiente conectado ainda.",
-  "20fb17df3ae85930": "Toque em + para adicionar um.",
   "3896f2648f8c4703": "Ask an agent for a widget, such as “a widget with my open PRs”. Then add the T9.io widget to your Home Screen and pick it.",
   "30744965b7824336": "Desativado",
   "f8f96be12eb3e1e1": "Agents send no feedback to the T9 team.",
@@ -4064,6 +4028,8 @@
   "8b29c5e772e35e76": "On a Mac, clone new worktrees from a checkout cached in the T9 home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "bfe8496c33b2169d": "Compactação em segundo plano",
   "e16a9dad2a2b646f": "Conecte um ambiente para experimentar os betas dele.",
+  "cb71fd4c4cc8ad06": "Models listed",
+  "e7e366d390138cb3": "Could not list models.",
   "2e9a0d339c3466d9": "The bottom bar shows the first three enabled sections alongside Settings. Remaining sections appear at the top of Settings. Hidden sections appear only here. Settings always stays last. Saved on this device.",
   "55e1dbf06069a49a": "Ordem das abas",
   "2d1af586539c9b77": "Oculta",
@@ -4119,7 +4085,7 @@
   "f37342ee0afd686a": "Atividade em andamento ativada",
   "efdbea5c2d108c35": "Live Activities ativadas",
   "505fb5b0a5ca1385": "As atualizações de atividade dos agentes estão ativadas para os ambientes compatíveis.",
-  "55b84e11252e3862": "As atualizações de atividade dos agentes estão ativadas. Adicione um ambiente para começar a recebê-las.",
+  "cd636280185aec9d": "Agent activity updates are enabled. Sign in on the desktop app so this phone can load that computer through your account.",
   "11efbf5181ffa65f": "Não foi possível concluir a ativação das atualizações de atividade",
   "91e6b455c731e2d0": [
     "Este dispositivo não pôde ser registrado no ",
@@ -4268,7 +4234,6 @@
       }
     ]
   ],
-  "a8d25089494f7884": "Clone um repositório, abra uma pasta ou comece um novo",
   "eda11f4487977750": "Conecte um ambiente com projetos para gerenciá-los.",
   "f20742a5962c17a2": "Agrupados conforme Configurações → Geral.",
   "8b28515eed532490": "Arquivados",
@@ -4288,7 +4253,14 @@
       "environment"
     ]
   ],
-  "538d8a4caf440163": "Selecione um ambiente conectado.",
+  "800a95924f21bfb8": "No GitHub account is saved on this account yet. Connect GitHub on your computer, then it appears here.",
+  "a2a6675d952be854": [
+    "This account is using GitHub as ",
+    [
+      "account"
+    ],
+    "."
+  ],
   "70637b2572ccdabd": "Permissões limitadas",
   "edfb4e1dda239c75": [
     "Esta sessão pode ver os provedores de ",
@@ -4300,8 +4272,6 @@
   "192c9355c404e1c1": "Configure um provedor com login no app nas Configurações da web ou do desktop.",
   "2c11d08fee52b9e3": "Não foi possível ler o estado do login.",
   "caa7d94f4b91f896": "Não foi possível atualizar o login do provedor.",
-  "87db335d17f1a59a": "Descobrindo métodos de login…",
-  "706a381ab54273c1": "Nenhum login no app foi anunciado. Siga a documentação do provedor para concluir a configuração.",
   "5f8eaa146e285169": "Sair?",
   "8f1fce0f4909c836": [
     "As threads em execução que compartilham este login em ",
@@ -4311,7 +4281,6 @@
     " vão parar. O histórico das threads é mantido."
   ],
   "505a2a9deaa8fa0e": "Sair",
-  "4b0862edc0c5a3d0": "Open a folder on a joined machine. Sign in for cloud projects.",
   "b3b87fb870e58948": "Unpin",
   "107ff5d9c23c6c12": "Pin",
   "8e43dfa23e2c7bbe": "Rename project",
@@ -4352,7 +4321,8 @@
   "dee7577532a78229": "Trocar de conta",
   "d2c60c72dce56502": "Entrar",
   "da21fd1f858b4a10": "Create account",
-  "88f8eb59158ee061": "Account login is not configured on this build. Local use still works as a guest.",
+  "5288be743995924b": "Use your T9.io account to sync chats and models.",
+  "ac61306593d0dbc4": "Create a T9.io account with your email and a password.",
   "e0aa6fd386bfdbbc": "Nova thread a cada execução",
   "8ff45796457632f4": [
     "Thread ",
@@ -4616,6 +4586,13 @@
   ],
   "4852645639b5285a": "Save instructions",
   "2766377be360c044": "Não foi possível salvar as configurações",
+  "d735de381ac8513c": [
+    "Waiting to clone ",
+    [
+      "repository"
+    ],
+    "."
+  ],
   "1a4a8e845b1c3a17": "Selecione um projeto com checkout em um ambiente conectado.",
   "fcfd9931dae568c4": "Conecte um ambiente para alterar as configurações dele.",
   "7baeba88b961ec4c": "Configuração do ambiente inteiro. Selecione Todos os projetos para alterá-la.",
@@ -4782,6 +4759,7 @@
   "ce60d0ef054940d7": "webhook",
   "6eefc4a4a2fea182": "Código",
   "ecba5df38e97ffdd": "Projetos",
+  "6df768015a79947c": "Project actions",
   "820956969bef9b61": "projeto",
   "e893a8622cbc024f": "visão geral",
   "92163b55f329fb76": "checkouts",
@@ -5175,6 +5153,12 @@
     ]
   ],
   "245c4473a9c5c88f": "Modelos",
+  "788c90292efedf71": "Use connected AIs, your keys, or local APIs such as Ollama, llama.cpp, and Strata.",
+  "05dd000b5edd3fe8": "Connected.",
+  "420cf51957c5c058": "Not connected. Sign in on your computer to use it.",
+  "9587a717f59fc052": "API URL",
+  "d0571a4cf8ead1ea": "API key (optional for local APIs)",
+  "6266c9167b0467a3": "Connect and list models",
   "bc80ec6e30170e5f": "Transcrição no dispositivo",
   "5d91deb6e6c5cb88": "Pronto",
   "b4239818d2052662": "Indisponível neste dispositivo",
@@ -6674,6 +6658,7 @@
   "efb476970bebe324": "Interrompido",
   "9e54267112d61252": "Outros",
   "4c363d865e9f082e": "Escolha um projeto",
+  "7d9221408ca8a709": "Open a project from Threads to see its pull requests.",
   "5d3ec9d6b326fe06": "Não foi possível iniciar a triagem",
   "38f9abb166d8185b": [
     [
@@ -15635,37 +15620,10 @@
   ],
   "73ae933280f91012": "Sincronizando threads...",
   "4b1d10bc052bf149": "Carregando threads...",
-  "b657e8b493467eb8": [
-    "Reconectando a ",
-    [
-      "environment"
-    ]
-  ],
-  "d4efac8239be04b7": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          "Reconectando ",
-          [
-            "count"
-          ],
-          " ambiente"
-        ],
-        "other": [
-          "Reconectando ",
-          [
-            "count"
-          ],
-          " ambientes"
-        ]
-      }
-    ]
-  ],
+  "15dd1b5fc1f09ea7": "Chats from your account appear here.",
   "06a6837ef2355d03": "Verificando os ambientes salvos neste dispositivo.",
   "476fd625ccf17b09": "Nenhum ambiente conectado",
-  "e5739bec88e46560": "Adicione um ambiente para carregar projetos e iniciar sessões de programação.",
+  "138f7f5eeb61adab": "Sign in on the desktop app so this client can load that computer through your account.",
   "b0a2aea74890dbd9": "Ambiente indisponível",
   "a1b1ad7638c27b05": "O ambiente salvo está offline. Verifique a URL ou inicie o ambiente e tente novamente.",
   "4232ec1946495fe2": "Carregando threads",
@@ -19704,7 +19662,6 @@
       "t": "s"
     }
   },
-  "78a1a02732fc74e8": "Sign out",
   "00c222f4c60387e7": "Helps the T9.io team fix connection problems. Traces hold timings, error types, an ID for this app session, and the app version, never your threads, prompts, or code. You can change this in Settings > About T9.io > Diagnostics.",
   "303f9e0e53a6ce33": [
     "Ações de ",
@@ -19800,31 +19757,9 @@
       "traceId"
     ]
   ],
-  "5cfe84c84ebab779": [
-    "Conectar a ",
-    [
-      "environment"
-    ]
-  ],
-  "e8d51fab360491bd": "Create environment",
-  "28d5f9a9523492ec": "Where should answers happen?",
-  "65aae4eb7ff7f3ad": "Choose this device, or a distant connected device.",
-  "9d05421baf6e6d4b": "Local",
-  "1362ba1f383d3fde": "Distant connected device",
-  "ae74e6b5d7b858b9": "Ask and read the reply on this phone. The connected computer still runs the agent when the work needs that machine.",
-  "6272e7816903dab7": "Connect a computer first. This phone can start the request, and the computer environment runs the agent.",
-  "4a05419f6d94172d": "Use this device",
-  "37770a6e8cf9df3f": "Connect a distant device",
-  "15aa4aeb35f1f45f": [
-    "Create a pairing code on ",
-    [
-      "environment"
-    ],
-    ", in its Settings → Sharing & access or with `t9 auth pairing create`, and enter it here."
-  ],
-  "7faad0b047fe4aa9": "Escanear QR code",
-  "5aecefdf7630f733": "Toque para escanear",
-  "230a7de3117292db": "Ou use o relay gerenciado",
+  "6f7d5557a0b1fc60": "Computers on your account appear here. Connect one to load its projects.",
+  "103df5fa9a09dd39": "No computers are published on this account yet. Sign in on the desktop app first.",
+  "233caf06c5a68cc5": "This phone uses your account. Sign in to reach your models and chats.",
   "5883004554464d02": "Fechar ambientes",
   "83a931e05f64c696": [
     "Vincular várias máquinas a ",
@@ -19921,15 +19856,7 @@
   ],
   "b76bd86598f18228": "Acessível",
   "4c6b2d924da2c94d": "Nenhum ambiente conectado ainda.",
-  "28494052dfb4647a": [
-    "Toque em ",
-    {
-      "t": "Text",
-      "i": 1,
-      "c": "+"
-    },
-    " para adicionar um."
-  ],
+  "c9ef2db3f27a4c72": "Sign in on the desktop app so this phone can load that computer through your account.",
   "b745d481a18e6108": "Desativado",
   "c0c0088eed04bdaa": "Mantém as requisições de controle de versão neste ambiente.",
   "66767f7dc1521327": "Ler PRs",
@@ -20105,6 +20032,9 @@
   "913a0b57e29fe674": "Rename file",
   "54126e01ed29f082": "Chat draft",
   "cafb1572aed1f86a": "Queue message",
+  "91bcd101c29a5ce7": "Keep local",
+  "a082bcb96ff81a9f": "Keep server",
+  "c16daa997ef15f38": "Merge",
   "6df2107ecf71b549": "Grande demais para pré-visualizar",
   "c2907381c6545c71": "Não foi possível ler este arquivo",
   "1bc76534865951ed": "Abra-o no visualizador de arquivos, salve-o ou adicione-o ao chat.",
@@ -20127,8 +20057,7 @@
     }
   ],
   "c6f0a4652a191d03": "Self-hosted tunnels",
-  "5865595bc2c6bce5": "New environment",
-  "361576a71708dddc": "Local or a distant connected device",
+  "9a6b6ee74fc8c9f1": "Tunnels",
   "da26d922c7e1895b": [
     "Forçar parada de ",
     [
@@ -20136,11 +20065,12 @@
     ]
   ],
   "70ca534b2c91549c": "Open, edit, create, rename, and delete files while offline. Agent turns wait for the server.",
+  "383c4e19a7cfc9a8": "Offline file actions",
   "75ec802a4eef0f25": "Queued messages",
   "f2ec140ac62d894e": "Reconnect and resolve conflicts",
   "6c8af2381af345d1": "Where to work",
-  "f8d1a98c3da7d5bd": "Need an account?",
-  "e6d4a46a32b06790": "Have an account?",
+  "5e0e17e22569df3b": "This phone uses your account. Sign in to reach your models and chats.",
+  "c73024c9c53d51c5": "Computers on your account appear here. Connect one to load its projects.",
   "c4664e872a13bbbb": "Filtrar threads por ambiente",
   "52df2c66071357de": "Filtrar threads por projeto",
   "e0b74d6b4e32d3af": "Redefinir filtros de threads",
@@ -21111,6 +21041,9 @@
     " · encontrada automaticamente"
   ],
   "369d06ab8037283f": "Vale para a rota marcada como Em uso. As outras rotas podem ter permissões diferentes e não foram verificadas.",
+  "7916453b73966f02": "Listing models…",
+  "2add348bb2570b95": "Connected.",
+  "a82b7b9360723db3": "Not connected. Sign in on your computer to use it.",
   "27466aeeff56956a": [
     "Atualizar ",
     [
@@ -21184,9 +21117,7 @@
   "e29224da859cdcd9": "Os registros do cache offline aparecerão aqui depois que os ambientes forem usados.",
   "0f8f21eb6c71c604": "Limpar os caches nunca remove conexões de ambientes, credenciais, dados da conta ou preferências de aparência.",
   "66c6b478f21bc67a": "O armazenamento do cliente está temporariamente indisponível. Tente novamente depois de reiniciar o app.",
-  "7c5ba9f3234d4bc9": "Codex, Claude, and Gemini",
-  "6ca6088a6a570843": "Connect Codex, Claude, or Gemini",
-  "e62fe41d936e5d0b": "Composio",
+  "631f58714146263d": "Connect an environment to choose accounts.",
   "151a6782d79ab878": [
     "This app is using the GitHub account ",
     [
@@ -21209,11 +21140,11 @@
   ],
   "9af5309feeafdaea": "Choose another account",
   "8f727909b8926abd": "Connect GitHub",
+  "d6cb48549644ea1a": "A GitHub account is required to clone or create a repository.",
   "526f2124756c0483": "Open source control accounts",
-  "ae620d433893c5ca": "Choose the GitHub, Codex, Claude, and Gemini accounts this app should use. The app asks you before it uses an account.",
-  "a2d23dba17623b43": "Connect an environment to choose accounts.",
-  "d6962512ab64d8d6": "Connect the Codex, Claude, or Gemini account you want this app to use.",
-  "b27c90e2a4519a22": "GitHub, Codex, Claude, and Gemini connect directly in this app. Composio can be added later with a Composio API key if you want that service instead.",
+  "4a816278057c580e": "GitHub deste computador. O login dos agentes fica na página Provedores.",
+  "fa9f3cbe4514790c": "Loading account connectors",
+  "303e3ae9da1a8aff": "No GitHub account is saved on this account yet. Connect GitHub on your computer, then it appears here.",
   "b713a0cb40934aee": "No GitHub account is connected yet. Connect the account you want this app to use.",
   "3b7162788e669cd3": "To use a different GitHub account, sign in on the computer, then come back here and choose that account.",
   "d1ea933de69c01dd": "Atualizar ambiente?",
@@ -21265,9 +21196,6 @@
     }
   ],
   "d3284a7eb4a66f1b": "Atualize este provedor na máquina do ambiente.",
-  "4707845833ae6ce2": "This iPhone",
-  "36a335f713ad23f7": "Ask and read replies on this phone.",
-  "08bf5f8ad76aa24c": "New requests currently answer on the computer.",
   "c44d11fba59128ae": [
     "Mantenha pressionado o botão de enviar para usar a outra opção em uma única mensagem. Com um teclado físico, segure ",
     {
@@ -21379,7 +21307,6 @@
   "fa38c677c3af4f00": "Este projeto não tem checkout nos ambientes conectados selecionados. Altere o filtro acima.",
   "4614a422f1430cd7": "Nome",
   "89c5ab924f851b78": "Remover checkout",
-  "e127a4080352792f": "Conecte para carregar os modelos",
   "4a5edce8eacf5f5a": "Remover conexão incompleta",
   "76a590ec14e574b9": "Não foi possível abrir a documentação do provedor.",
   "59c47b8b26ebf553": [
@@ -21411,7 +21338,6 @@
   ],
   "f40cc9d7837350f8": "Oculta o e-mail da conta",
   "0adc7b8dee7ac46e": "Mostra o e-mail da conta",
-  "16bc6f6dc21e6167": "Selecione um ambiente conectado.",
   "229961ee1c32a532": "Permissões limitadas",
   "7cc151a4ae532ee7": "Configure um provedor com login no app nas Configurações da web ou do desktop.",
   "4072ed310308636f": [
@@ -21517,7 +21443,6 @@
       "reason"
     ]
   ],
-  "3df28e6504fad0c4": "Use o filtro acima para selecionar um ambiente conectado.",
   "5debd2174f396089": "Os checkouts de projeto selecionados usam valores diferentes",
   "2e07ac73a545eb58": "Os ambientes selecionados usam valores diferentes",
   "90f7dd5e22ad17d1": "Reports go to the T9 team. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
@@ -22156,9 +22081,8 @@
   "355c1fda8a1cc178": "Não foi possível enfileirar a tarefa",
   "5ed58f4bd714f5b2": "Não foi possível salvar a tarefa na caixa de saída.",
   "e5a6480346fec1d3": "Escolha um branch base antes de criar um worktree.",
+  "6f5b2ad2e09273eb": "Choose a model to start.",
   "b36dbdd5a03a16ad": "Aguarde o conteúdo compartilhado terminar de ser importado.",
-  "9219f905bb674b33": "Answer on",
-  "37119dd0be8d49e9": "This iPhone",
   "e6c73e602ae27cbf": "Abre o seletor de projetos",
   "55c1f1fbda09abfe": [
     "Projeto: ",
@@ -22190,16 +22114,6 @@
   "64338d507e708bef": "O conteúdo compartilhado não está mais na caixa de entrada. Você pode continuar editando o rascunho desta tarefa.",
   "c5b11890aa7f406f": "No que vamos trabalhar?",
   "94b99087ba8d4d56": "Cada repositório começa a partir do seu próprio branch padrão",
-  "f684dce99bd1181e": [
-    "Seu rascunho está salvo neste dispositivo. ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " não tem nenhum modelo disponível. Instale um provedor ou entre em um lá para escolher um."
-  ],
-  "3a3930717d8d73b4": "Seu rascunho está salvo neste dispositivo. Conecte-se a um ambiente para escolher o primeiro modelo.",
-  "8110118e77641eb1": "Adicione um ambiente antes de criar uma tarefa.",
   "bcac0eb9a240997a": "Carregando projetos do ambiente salvo.",
   "ead55509946ea5e7": "Escolha um projeto para o que você compartilhou",
   "993aae06fd910ae5": "Escolha um projeto para a imagem que você compartilhou",
@@ -22240,9 +22154,9 @@
   "c8167d85aa7c6334": "Não foi possível trocar de projeto",
   "37f13f7bf80e0cb6": "Não foi possível atualizar a reserva do conteúdo compartilhado.",
   "65981672e5826f72": "Não foi possível carregar os rascunhos salvos. Tente novamente.",
-  "bc6d7c6f8a892c2c": "Computer",
   "cf13d3cec58613fb": "Nenhum projeto",
   "f2114d3e53c54952": "Iniciar uma tarefa sem projeto",
+  "ce9a4284583ec40b": "New project",
   "7299e21472c048ce": "Nenhum projeto correspondente",
   "d99c1065f27bc4be": "Tente outro nome de projeto ou caminho de workspace.",
   "3554fbab5a8480ce": "Aprovação necessária",
@@ -23070,8 +22984,10 @@
   "83be7aade7ff6360": "Conectado",
   "ec21b232e0eacd4a": "Entrar",
   "8450121ebdfa1dae": "Create account",
-  "5e58b76f0837b262": "Need an account?",
-  "a9e6b42b098301ef": "Have an account?",
+  "4b705d335ac0a5ea": "Use your T9.io account to sync chats and models.",
+  "37d75d3e2776a117": "Create a T9.io account with your email and a password.",
+  "effdcd633af15789": "Email",
+  "81f4dd9973774d67": "Password",
   "fb0dd04bced1d557": "Mostrar menos",
   "44ac2acedecb3119": "Mostrar script completo",
   "24eea689f67a94a3": "Workflow iniciado",

@@ -96,6 +96,7 @@ import {
 import { wslImagePasteReader } from "./composerFocusRedirect";
 import { splitTransferredFiles } from "./workspaceFileDrop";
 import { createModelSelection, normalizeModelSlug } from "@t9.io/shared/model";
+import { isModelSource, isOpenHarness, mappedHarnessModelSlug } from "@t9.io/shared/localModelApis";
 import { USAGE_LIMITS_COMMAND } from "@t9.io/shared/usageLimits";
 import {
   lazy,
@@ -1367,6 +1368,35 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         { keepHiddenSelection: true },
       ),
     );
+  }
+  const connectedSourceModels = providerInstanceEntries.flatMap((entry) =>
+    isModelSource(entry.driverKind) && entry.enabled
+      ? (modelOptionsByInstance.get(entry.instanceId) ?? []).flatMap((option) =>
+          option.isUnavailable ? [] : [{ driver: entry.driverKind, option }],
+        )
+      : [],
+  );
+  for (const entry of providerInstanceEntries) {
+    if (!isOpenHarness(entry.driverKind) || connectedSourceModels.length === 0) continue;
+    const existing = modelOptionsByInstance.get(entry.instanceId) ?? [];
+    const seen = new Set(existing.map((option) => option.slug));
+    const mapped = connectedSourceModels.flatMap(({ driver, option }) => {
+      const slug = mappedHarnessModelSlug(driver, option.slug);
+      if (seen.has(slug)) return [];
+      seen.add(slug);
+      return [
+        {
+          slug,
+          name: option.name,
+          ...(option.shortName ? { shortName: option.shortName } : {}),
+          subProvider: option.subProvider ?? "OpenRouter",
+          isCustom: true,
+        },
+      ];
+    });
+    if (mapped.length > 0) {
+      modelOptionsByInstance.set(entry.instanceId, [...existing, ...mapped]);
+    }
   }
 
   const selectedModelForPickerWithCustomFallback = (() => {

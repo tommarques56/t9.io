@@ -2,19 +2,13 @@ import { useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
 import { msg } from "gt-i18n";
 import { useState } from "react";
-import {
-  createStackNavigator,
-  NavigationContainer,
-  type StackNavigationProp,
-  useNavigation,
-} from "nitro-ui-navigation";
+import { createStackNavigator, NavigationContainer } from "nitro-ui-navigation";
 
 import { useMessages } from "../../i18n/messages.ts";
 import { PresentedGroup } from "../../navigation/createSheetStackNavigator.tsx";
 import { activeNavigationRouteAtom } from "../../navigation/rootNavigation.ts";
 import type { SettingsRoutes } from "../../routes.ts";
 import { cloudAccountAtom, cloudAccountLoadedAtom } from "../../state/cloud.ts";
-import { environmentCatalog } from "../../state/environmentCatalog.ts";
 import { AddEnvironmentScreen } from "../settings/AddEnvironmentScreen.tsx";
 import { accountSheetOpenAtom, openAccount } from "../settings/T9ConnectProfilePage.tsx";
 import { WelcomeScreen } from "./WelcomeScreen.tsx";
@@ -28,29 +22,20 @@ const welcomeDecisionAtom = Atom.make((get) => {
   const route = get(activeNavigationRouteAtom).name;
   if (route === null) return undefined;
   if (route !== "Chats") return false;
-  const catalog = get(environmentCatalog.catalogValueAtom);
-  if (!catalog.isReady) return undefined;
-  if (catalog.entries.size > 0) return false;
   if (!get(cloudAccountLoadedAtom)) return undefined;
   return get(cloudAccountAtom) === null;
 });
 
 function Welcome() {
-  const navigation = useNavigation<StackNavigationProp<WelcomeRoutes>>();
-  return (
-    <WelcomeScreen
-      onSignIn={openAccount}
-      onPair={() => navigation.navigate("AddEnvironment", { mode: "direct" })}
-    />
-  );
+  return <WelcomeScreen onSignIn={openAccount} onPair={() => undefined} />;
 }
 
 export function WelcomeCoordinator() {
   const m = useMessages();
   const decision = useAtomValue(welcomeDecisionAtom);
   const [visible, setVisible] = useState<boolean>();
-  // Once dismissed, a return from a link or removing the last computer must not reopen Welcome.
-  if (visible !== false && decision !== undefined && decision !== visible) setVisible(decision);
+  // Follow the signed-in account both ways so sign-in and sign-out refresh Welcome immediately.
+  if (decision !== undefined && decision !== visible) setVisible(decision);
   if (!visible) return null;
 
   // Keep pairing above Welcome, even when Settings would open it in a split detail column.

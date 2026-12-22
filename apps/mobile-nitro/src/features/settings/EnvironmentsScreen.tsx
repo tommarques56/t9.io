@@ -71,21 +71,17 @@ export function EnvironmentsScreen() {
       <NavigationBar
         itemStyle="standard"
         actions={{
-          items: [
-            ...(signedIn
-              ? [
-                  {
-                    id: "refresh",
-                    title: m(msg("Refresh cloud environments")),
-                    systemImage: "arrow.clockwise",
-                  },
-                ]
-              : []),
-            { id: "add", title: m(msg("Add environment")), systemImage: "plus" },
-          ],
-          onSelect: (id) => {
-            if (id === "add") navigation.push("AddEnvironment", undefined);
-            else refresh();
+          items: signedIn
+            ? [
+                {
+                  id: "refresh",
+                  title: m(msg("Refresh cloud environments")),
+                  systemImage: "arrow.clockwise",
+                },
+              ]
+            : [],
+          onSelect: () => {
+            refresh();
           },
         }}
       />
@@ -138,7 +134,11 @@ export function EnvironmentsScreen() {
               {m(msg("No environments connected yet."))}
             </Text>
             <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
-              {m(msg("Tap + to add one."))}
+              {m(
+                msg(
+                  "Sign in on the desktop app so this phone can load that computer through your account.",
+                ),
+              )}
             </Text>
           </View>
         ) : local.length > 0 ? (

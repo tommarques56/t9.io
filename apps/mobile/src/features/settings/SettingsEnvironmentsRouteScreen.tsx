@@ -4,7 +4,7 @@ import { useNavigation } from "@react-navigation/native";
 import { useAtomValue } from "@effect/atom-react";
 import { managedRelaySessionAtom } from "@t9.io/client-runtime/relay";
 import type { EnvironmentId } from "@t9.io/contracts";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
 import { View } from "react-native";
 import { RefreshControl } from "../../components/ui/RefreshControl";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,13 +16,7 @@ import { CloudEnvironmentRows } from "../connection/CloudEnvironmentRows";
 import { LocalEnvironmentList } from "../connection/LocalEnvironmentList";
 import { PullRequestRoutingSettings } from "../connection/PullRequestRoutingSettings";
 import { splitEnvironmentSections } from "../connection/environmentSections";
-import { useUniwindTheme } from "../../lib/useUniwindTheme";
 import { useRemoteConnections } from "../../state/use-remote-environment-registry";
-import {
-  getAnswerSurface,
-  getIphoneEnvironmentCreated,
-  subscribeAnswerSurface,
-} from "../connection/answerSurface";
 import { relayEnvironmentDiscovery } from "../../state/relay";
 import { useAtomCommand } from "../../state/use-atom-command";
 import {
@@ -46,16 +40,6 @@ export function SettingsEnvironmentsRouteScreen() {
   } = useRemoteConnections();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const iphoneEnvironmentCreated = useSyncExternalStore(
-    subscribeAnswerSurface,
-    getIphoneEnvironmentCreated,
-    getIphoneEnvironmentCreated,
-  );
-  const answerSurface = useSyncExternalStore(
-    subscribeAnswerSurface,
-    getAnswerSurface,
-    getAnswerSurface,
-  );
   const environmentSections = splitEnvironmentSections({
     connectedEnvironments,
     cloudEnvironments: null,
@@ -76,7 +60,6 @@ export function SettingsEnvironmentsRouteScreen() {
   const unpinnedCloudEnvironments = connectedCloudEnvironments.filter(
     (environment) => !environment.isPinned,
   );
-  const headerIconColor = useUniwindTheme()["--color-icon"];
   const relaySession = useAtomValue(managedRelaySessionAtom);
   const refreshRelayEnvironments = useAtomCommand(
     relayEnvironmentDiscovery.refresh,
@@ -132,14 +115,7 @@ export function SettingsEnvironmentsRouteScreen() {
             }
           : undefined
       }
-      actions={[
-        {
-          accessibilityLabel: gt`Create environment`,
-          icon: "plus",
-          tintColor: headerIconColor,
-          onPress: () => navigation.navigate("SettingsEnvironmentNew"),
-        },
-      ]}
+      actions={[]}
     >
       <ScrollView
         alwaysBounceVertical
@@ -159,28 +135,6 @@ export function SettingsEnvironmentsRouteScreen() {
           ) : undefined
         }
       >
-        {iphoneEnvironmentCreated ? (
-          <View collapsable={false} className="mb-5 gap-2">
-            <View className="px-1">
-              <Text className="text-sm font-t9-bold uppercase text-foreground-muted">
-                <T>This iPhone</T>
-              </Text>
-            </View>
-            <View className="rounded-[24px] bg-grouped-card px-4 py-3.5">
-              <Text className="text-base font-t9-bold text-foreground">
-                <T>This iPhone</T>
-              </Text>
-              <Text className="text-sm leading-normal text-foreground-muted">
-                {answerSurface === "iphone" ? (
-                  <T>Ask and read replies on this phone.</T>
-                ) : (
-                  <T>New requests currently answer on the computer.</T>
-                )}
-              </Text>
-            </View>
-          </View>
-        ) : null}
-
         {pinnedEnvironments.length > 0 ? (
           <View collapsable={false} className="mb-5 gap-3">
             <View className="px-1">

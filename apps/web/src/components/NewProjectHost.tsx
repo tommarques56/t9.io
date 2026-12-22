@@ -54,6 +54,7 @@ export function NewProjectHost() {
           </DialogHeader>
           <DialogPanel>
             <AccountAuthPanel
+              showTitle={false}
               signedIn={account.signedIn}
               email={account.email}
               onChanged={() => {

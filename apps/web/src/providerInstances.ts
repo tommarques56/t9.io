@@ -14,14 +14,25 @@ import {
 } from "@t9.io/contracts";
 import { filterHostedProviders } from "@t9.io/client-runtime/account/hosted-models";
 import {
+  isModelSource,
+  OPEN_HARNESS_DRIVERS,
+  SUBSCRIPTION_HARNESS_DRIVERS,
+} from "@t9.io/shared/localModelApis";
+import {
   normalizeProviderAccentColor,
   resolveProviderInstanceDisplayName,
   resolveProviderInstanceInitials,
   shouldShowInstanceBadge,
+  showsModelListInstanceBadge,
 } from "@t9.io/client-runtime/state/provider-instance-display";
 import { hostedModelsSignedIn } from "./cloud/hostedModelsGate";
 
-export { normalizeProviderAccentColor, resolveProviderInstanceInitials, shouldShowInstanceBadge };
+export {
+  normalizeProviderAccentColor,
+  resolveProviderInstanceInitials,
+  shouldShowInstanceBadge,
+  showsModelListInstanceBadge,
+};
 
 /** Placeholder for untargetable drafts. Never persist or dispatch it; disable send until replaced. */
 export const NO_PROVIDER_MODEL_SELECTION: ModelSelection = {
@@ -84,8 +95,21 @@ export function isProviderInstancePickerReady(entry: ProviderInstanceEntry): boo
   );
 }
 
+const SUGGESTED_PICKER_DRIVERS = new Set<string>([
+  ...SUBSCRIPTION_HARNESS_DRIVERS,
+  ...OPEN_HARNESS_DRIVERS,
+]);
+
+function isChatGptModelAccount(entry: ProviderInstanceEntry): boolean {
+  return entry.driverKind === "codex" && entry.displayName.startsWith("ChatGPT");
+}
+
 export function isProviderInstancePickerVisible(entry: ProviderInstanceEntry): boolean {
-  return entry.enabled && entry.driverKind === "openrouter";
+  if (isChatGptModelAccount(entry)) return false;
+  // Replay is a dev-only fake agent. OpenRouter is a model catalog, not a harness.
+  if (entry.instanceId === "devReplay" || entry.displayName === "Replay (dev)") return false;
+  if (isModelSource(entry.driverKind)) return false;
+  return SUGGESTED_PICKER_DRIVERS.has(entry.driverKind);
 }
 
 export function deriveProviderInstanceEntries(

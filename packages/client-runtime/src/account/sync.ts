@@ -63,8 +63,116 @@ export function mergeLinkedEnvironments(
 ): ReadonlyArray<LinkedEnvironmentRecord> {
   const byId = new Map<string, LinkedEnvironmentRecord>();
   for (const entry of remote) byId.set(entry.environmentId, entry);
-  for (const entry of local) byId.set(entry.environmentId, entry);
+  for (const entry of local) {
+    const existing = byId.get(entry.environmentId);
+    byId.set(entry.environmentId, {
+      environmentId: entry.environmentId,
+      label: entry.label ?? existing?.label ?? null,
+      endpoint: preferPublishedEndpoint(entry.endpoint, existing?.endpoint),
+    });
+  }
   return [...byId.values()];
+}
+
+/** Account machines this device has not added to its connection catalog yet. */
+export function missingAccountEnvironments(
+  linked: ReadonlyArray<LinkedEnvironmentRecord>,
+  registeredIds: Iterable<string>,
+): ReadonlyArray<LinkedEnvironmentRecord> {
+  const registered = registeredIds instanceof Set ? registeredIds : new Set(registeredIds);
+  return linked.filter(
+    (entry) => entry.environmentId.length > 0 && !registered.has(entry.environmentId),
+  );
+}
+
+const ENDPOINT_REACHABILITY_RANK: Record<string, number> = {
+  public: 0,
+  "private-network": 1,
+  lan: 2,
+  loopback: 3,
+};
+
+function endpointHostname(endpoint: string | null | undefined): string | null {
+  if (endpoint === null || endpoint === undefined || endpoint.length === 0) return null;
+  try {
+    return new URL(endpoint).hostname.replace(/^\[|\]$/g, "");
+  } catch {
+    return null;
+  }
+}
+
+export function isLoopbackEndpoint(endpoint: string | null | undefined): boolean {
+  const hostname = endpointHostname(endpoint);
+  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+}
+
+/**
+ * Keep a URL another device can open. A local loopback address must not replace one.
+ */
+export function preferPublishedEndpoint(
+  local: string | null | undefined,
+  remote: string | null | undefined,
+): string | null {
+  const localEndpoint = local ?? null;
+  const remoteEndpoint = remote ?? null;
+  if (
+    isLoopbackEndpoint(localEndpoint) &&
+    remoteEndpoint !== null &&
+    !isLoopbackEndpoint(remoteEndpoint)
+  ) {
+    return remoteEndpoint;
+  }
+  return localEndpoint ?? remoteEndpoint;
+}
+
+/** URLs to probe when publishing, phone-reachable ones before this machine's loopback. */
+export function publishEndpointCandidates(
+  endpoints: ReadonlyArray<{
+    readonly httpBaseUrl: string;
+    readonly reachability: string;
+    readonly status: string;
+  }>,
+  fallbacks: ReadonlyArray<string | null | undefined>,
+): string[] {
+  const preferred = preferredPublishedEndpoint(endpoints, null);
+  const ranked = endpoints
+    .filter((entry) => entry.status !== "unavailable" && entry.httpBaseUrl.trim().length > 0)
+    .slice()
+    .sort(
+      (left, right) =>
+        (ENDPOINT_REACHABILITY_RANK[left.reachability] ?? 9) -
+        (ENDPOINT_REACHABILITY_RANK[right.reachability] ?? 9),
+    )
+    .map((entry) => entry.httpBaseUrl);
+  const seen = new Set<string>();
+  const ordered: string[] = [];
+  for (const candidate of [preferred, ...ranked, ...fallbacks]) {
+    if (candidate === null || candidate === undefined || candidate.length === 0) continue;
+    if (seen.has(candidate)) continue;
+    seen.add(candidate);
+    ordered.push(candidate);
+  }
+  return ordered;
+}
+
+/** Prefer a phone-reachable URL, then fall back to the local server URL. */
+export function preferredPublishedEndpoint(
+  endpoints: ReadonlyArray<{
+    readonly httpBaseUrl: string;
+    readonly reachability: string;
+    readonly status: string;
+  }>,
+  fallback: string | null,
+): string | null {
+  const available = endpoints
+    .filter((entry) => entry.status !== "unavailable" && entry.httpBaseUrl.trim().length > 0)
+    .slice()
+    .sort(
+      (left, right) =>
+        (ENDPOINT_REACHABILITY_RANK[left.reachability] ?? 9) -
+        (ENDPOINT_REACHABILITY_RANK[right.reachability] ?? 9),
+    );
+  return available[0]?.httpBaseUrl ?? fallback;
 }
 
 export function mergeCloudProjects(
@@ -78,11 +186,17 @@ export function mergeCloudProjects(
 }
 
 /** Pull remote first, then overlay local so a signed-in device keeps unsynced edits. */
-export function mergeAccountSnapshot(local: AccountSnapshot, remote: AccountSnapshot): AccountSnapshot {
+export function mergeAccountSnapshot(
+  local: AccountSnapshot,
+  remote: AccountSnapshot,
+): AccountSnapshot {
   return {
     settings: mergeAccountRecords(local.settings, remote.settings),
     preferences: mergeAccountRecords(local.preferences, remote.preferences),
-    linkedEnvironments: mergeLinkedEnvironments(local.linkedEnvironments, remote.linkedEnvironments),
+    linkedEnvironments: mergeLinkedEnvironments(
+      local.linkedEnvironments,
+      remote.linkedEnvironments,
+    ),
     cloudProjects: mergeCloudProjects(local.cloudProjects, remote.cloudProjects),
   };
 }

@@ -11,9 +11,9 @@ import { useGT } from "gt-react-native";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
-import { Button } from "../../components/ui/Button";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/ui/AppText";
 import { loadOfflineProjectCache, saveOfflineProjectCache } from "../../offline/projectCacheStore";
+import { HomeDropdown } from "./HomeDropdown";
 
 export function OfflineProjectPanel(props: { readonly projectId: string }) {
   const gt = useGT();
@@ -51,34 +51,7 @@ export function OfflineProjectPanel(props: { readonly projectId: string }) {
       </Text>
       <TextInput value={path} onChangeText={setPath} placeholder={gt`File path`} />
       <TextInput value={contents} onChangeText={setContents} placeholder={gt`File contents`} />
-      <Button
-        label={gt`Save file`}
-        onPress={() => {
-          void persist(
-            upsertOfflineFile(cache, {
-              relativePath: path,
-              contents,
-              updatedAt: new Date().toISOString(),
-              dirty: true,
-            }),
-          );
-        }}
-      />
-      <Button
-        label={gt`Delete file`}
-        onPress={() => {
-          void persist(removeOfflineFile(cache, path));
-        }}
-      />
       <TextInput value={renameTo} onChangeText={setRenameTo} placeholder={gt`Rename to`} />
-      <Button
-        label={gt`Rename file`}
-        onPress={() => {
-          if (!renameTo.trim()) return;
-          void persist(renameOfflineFile(cache, path, renameTo.trim()));
-          setPath(renameTo.trim());
-        }}
-      />
       <TextInput
         value={draft}
         onChangeText={(value) => {
@@ -87,48 +60,75 @@ export function OfflineProjectPanel(props: { readonly projectId: string }) {
         }}
         placeholder={gt`Chat draft`}
       />
-      <Button
-        label={gt`Queue message`}
-        onPress={() => {
-          void persist(
-            queueOfflineMessage(cache, {
-              threadId: "main",
-              text: draft,
-              queuedAt: new Date().toISOString(),
-            }),
-          );
+      <HomeDropdown
+        label={gt`File actions`}
+        accessibilityLabel={gt`Offline file actions`}
+        actions={[
+          { id: "save", title: gt`Save file` },
+          { id: "delete", title: gt`Delete file`, destructive: true },
+          { id: "rename", title: gt`Rename file` },
+          { id: "queue", title: gt`Queue message` },
+          ...(conflict === null
+            ? [{ id: "resolve", title: gt`Reconnect and resolve conflicts` }]
+            : [
+                { id: "local", title: gt`Keep local` },
+                { id: "server", title: gt`Keep server` },
+                { id: "merge", title: gt`Merge` },
+              ]),
+        ]}
+        onSelect={(id) => {
+          if (id === "save") {
+            void persist(
+              upsertOfflineFile(cache, {
+                relativePath: path,
+                contents,
+                updatedAt: new Date().toISOString(),
+                dirty: true,
+              }),
+            );
+            return;
+          }
+          if (id === "delete") {
+            void persist(removeOfflineFile(cache, path));
+            return;
+          }
+          if (id === "rename") {
+            if (!renameTo.trim()) return;
+            void persist(renameOfflineFile(cache, path, renameTo.trim()));
+            setPath(renameTo.trim());
+            return;
+          }
+          if (id === "queue") {
+            void persist(
+              queueOfflineMessage(cache, {
+                threadId: "main",
+                text: draft,
+                queuedAt: new Date().toISOString(),
+              }),
+            );
+            return;
+          }
+          if (id === "resolve") {
+            setConflict("local");
+            return;
+          }
+          if (id === "local" || id === "server" || id === "merge") {
+            const local = cache.files.find((file) => file.relativePath === path);
+            if (!local) return;
+            const resolved = resolveOfflineConflict(
+              local,
+              { ...local, contents: `${local.contents}\n`, dirty: false },
+              id,
+            );
+            void persist(upsertOfflineFile(cache, resolved));
+            setContents(resolved.contents);
+            setConflict(null);
+          }
         }}
       />
       <Text className="text-xs text-foreground-muted">
         {gt`Queued messages`}: {cache.queuedMessages.length}
       </Text>
-      {conflict === null ? (
-        <Button
-          label={gt`Reconnect and resolve conflicts`}
-          onPress={() => setConflict("local")}
-        />
-      ) : (
-        <View className="gap-2">
-          {(["local", "server", "merge"] as const).map((choice) => (
-            <Button
-              key={choice}
-              label={choice}
-              onPress={() => {
-                const local = cache.files.find((file) => file.relativePath === path);
-                if (!local) return;
-                const resolved = resolveOfflineConflict(
-                  local,
-                  { ...local, contents: `${local.contents}\n`, dirty: false },
-                  choice,
-                );
-                void persist(upsertOfflineFile(cache, resolved));
-                setContents(resolved.contents);
-                setConflict(null);
-              }}
-            />
-          ))}
-        </View>
-      )}
     </View>
   );
 }

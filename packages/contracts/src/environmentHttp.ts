@@ -25,6 +25,8 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 import {
   AuthAccessTokenResult,
+  AuthAccountSessionRequest,
+  AuthAccountSessionResult,
   AuthBrowserSessionRequest,
   AuthBrowserSessionResult,
   AuthCreatePairingCredentialInput,
@@ -174,6 +176,7 @@ export type EnvironmentOperationForbiddenReason = typeof EnvironmentOperationFor
 export const EnvironmentInternalErrorReason = Schema.Literals([
   "bootstrap_validation_failed",
   "browser_session_issuance_failed",
+  "account_session_issuance_failed",
   "browser_session_cookie_failed",
   "access_token_issuance_failed",
   "websocket_ticket_issuance_failed",
@@ -638,6 +641,13 @@ class EnvironmentAuthHttpApi extends HttpApiGroup.make("auth")
     HttpApiEndpoint.post("browserSession", "/api/auth/browser-session", {
       payload: AuthBrowserSessionRequest,
       success: AuthBrowserSessionResult,
+      error: EnvironmentSessionCreationErrors,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.post("accountSession", "/api/auth/account-session", {
+      payload: AuthAccountSessionRequest,
+      success: AuthAccountSessionResult,
       error: EnvironmentSessionCreationErrors,
     }),
   )

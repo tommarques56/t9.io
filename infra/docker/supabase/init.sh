@@ -146,4 +146,147 @@ grant select, insert, update, delete on public.cloud_projects to authenticated;
 grant select, insert, update, delete on public.cloud_vm_sessions to authenticated;
 grant select, insert, update, delete on public.billing_accounts to authenticated;
 grant select, insert, update, delete on public.usage_meters to authenticated;
+
+create table if not exists public.live_environments (
+  user_id uuid not null,
+  environment_id text not null,
+  label text,
+  last_seen_at timestamptz not null default now(),
+  primary key (user_id, environment_id)
+);
+
+create table if not exists public.live_shells (
+  user_id uuid not null,
+  environment_id text not null,
+  payload jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, environment_id)
+);
+
+create table if not exists public.live_threads (
+  user_id uuid not null,
+  environment_id text not null,
+  thread_id text not null,
+  payload jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, environment_id, thread_id)
+);
+
+create table if not exists public.live_commands (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null,
+  environment_id text not null,
+  kind text not null,
+  payload jsonb not null default '{}'::jsonb,
+  status text not null default 'pending',
+  result jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists live_commands_pending_idx
+  on public.live_commands (user_id, environment_id, status, created_at);
+
+alter table public.live_environments enable row level security;
+alter table public.live_shells enable row level security;
+alter table public.live_threads enable row level security;
+alter table public.live_commands enable row level security;
+
+drop policy if exists live_environments_own on public.live_environments;
+drop policy if exists live_shells_own on public.live_shells;
+drop policy if exists live_threads_own on public.live_threads;
+drop policy if exists live_commands_own on public.live_commands;
+
+create policy live_environments_own on public.live_environments for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy live_shells_own on public.live_shells for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy live_threads_own on public.live_threads for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy live_commands_own on public.live_commands for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+grant select, insert, update, delete on public.live_environments to authenticated;
+grant select, insert, update, delete on public.live_shells to authenticated;
+grant select, insert, update, delete on public.live_threads to authenticated;
+grant select, insert, update, delete on public.live_commands to authenticated;
+
+create table if not exists public.sync_threads (
+  user_id uuid not null default auth.uid(),
+  thread_id text not null,
+  project_id text not null default 'cloud',
+  title text not null,
+  status text not null default 'idle',
+  preview text,
+  connection_id text,
+  model_id text,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, thread_id)
+);
+
+create table if not exists public.sync_messages (
+  user_id uuid not null default auth.uid(),
+  message_id text not null,
+  thread_id text not null,
+  role text not null,
+  text text not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, message_id)
+);
+
+create index if not exists sync_messages_thread_idx
+  on public.sync_messages (user_id, thread_id, created_at);
+
+alter table public.sync_threads enable row level security;
+alter table public.sync_messages enable row level security;
+
+drop policy if exists sync_threads_own on public.sync_threads;
+drop policy if exists sync_messages_own on public.sync_messages;
+
+create policy sync_threads_own on public.sync_threads for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy sync_messages_own on public.sync_messages for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+grant select, insert, update, delete on public.sync_threads to authenticated;
+grant select, insert, update, delete on public.sync_messages to authenticated;
+grant select, insert, update, delete on public.sync_threads to service_role;
+grant select, insert, update, delete on public.sync_messages to service_role;
+revoke all on public.sync_threads from anon;
+revoke all on public.sync_messages from anon;
+
+alter table public.sync_threads replica identity full;
+alter table public.sync_messages replica identity full;
+
+do $$
+begin
+  if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    create publication supabase_realtime;
+  end if;
+  begin
+    alter publication supabase_realtime add table public.sync_threads;
+  exception
+    when duplicate_object then null;
+  end;
+  begin
+    alter publication supabase_realtime add table public.sync_messages;
+  exception
+    when duplicate_object then null;
+  end;
+end $$;
+
+create table if not exists public.account_model_connections (
+  user_id uuid not null default auth.uid(),
+  connection_id text not null,
+  kind text not null,
+  api text not null,
+  label text not null,
+  base_url text not null default '',
+  api_key text not null default '',
+  models jsonb not null default '[]'::jsonb,
+  selected_model_id text,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, connection_id)
+);
+alter table public.account_model_connections enable row level security;
+drop policy if exists account_model_connections_own on public.account_model_connections;
+create policy account_model_connections_own on public.account_model_connections for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+grant select, insert, update, delete on public.account_model_connections to authenticated;
+grant select, insert, update, delete on public.account_model_connections to service_role;
+revoke all on public.account_model_connections from anon;
+alter table public.account_model_connections replica identity full;
 EOSQL

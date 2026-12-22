@@ -323,7 +323,6 @@ function ThreadUnavailableScreen(props: {
   readonly environment: string;
   readonly onReconnect: () => void;
   readonly onOpenConnections: () => void;
-  readonly onAddEnvironment: () => void;
 }) {
   const gt = useGT();
   const { environment } = props;
@@ -331,13 +330,9 @@ function ThreadUnavailableScreen(props: {
     return (
       <ThreadRouteMessage
         title={gt`Environment not added`}
-        detail={gt`Add it to open this thread.`}
+        detail={gt`Sign in on the desktop app so this phone can load that computer through your account.`}
       >
-        <ThreadRouteButton
-          tone="primary"
-          label={gt`Add environment`}
-          onPress={props.onAddEnvironment}
-        />
+        {null}
       </ThreadRouteMessage>
     );
   }
@@ -679,9 +674,6 @@ function LiveThreadRouteController(props: ThreadRouteScreenProps) {
       onReconnect={() => onReconnectEnvironment(environmentId)}
       onOpenConnections={() => {
         void navigation.navigate("Connections");
-      }}
-      onAddEnvironment={() => {
-        void navigation.navigate("ConnectionsNew", { linked: environmentId });
       }}
     />,
   );

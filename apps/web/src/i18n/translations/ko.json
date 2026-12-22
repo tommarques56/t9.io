@@ -6402,32 +6402,11 @@
   "710b4429b8e77959": "오프라인 상태입니다",
   "73ae933280f91012": "스레드 동기화 중...",
   "4b1d10bc052bf149": "스레드 불러오는 중...",
-  "b657e8b493467eb8": [
-    [
-      "environment"
-    ],
-    "에 다시 연결 중"
-  ],
-  "d4efac8239be04b7": [
-    [
-      "count",
-      "plural",
-      {
-        "other": [
-          "환경 ",
-          [
-            "count"
-          ],
-          "개에 다시 연결 중"
-        ]
-      }
-    ]
-  ],
   "db330a304b3c7a17": "연결되지 않음",
   "5bd53cc3c8ecec50": "환경 불러오는 중",
   "06a6837ef2355d03": "이 기기에 저장된 환경을 확인하는 중입니다.",
   "476fd625ccf17b09": "연결된 환경 없음",
-  "e5739bec88e46560": "프로젝트를 불러오고 코딩 세션을 시작하려면 환경을 추가하세요.",
+  "138f7f5eeb61adab": "Sign in on the desktop app so this client can load that computer through your account.",
   "b0a2aea74890dbd9": "환경을 사용할 수 없음",
   "a1b1ad7638c27b05": "저장된 환경이 오프라인입니다. URL을 확인하거나 환경을 시작한 뒤 다시 시도하세요.",
   "4232ec1946495fe2": "스레드 불러오는 중",
@@ -9754,6 +9733,7 @@
     ],
     "는 다른 컴퓨터에서 실행 중이며, 지금은 포트 포워딩을 사용할 수 없습니다."
   ],
+  "3a5faec30741c018": "Could not clone the GitHub repository.",
   "63652a3a5afe0ab1": "Could not read T9 Connect link state.",
   "1bd3d2043eeca3bf": "DPoP 키 저장소를 열 수 없습니다.",
   "2921b05cd53a6a10": "DPoP 키를 읽을 수 없습니다.",
@@ -11347,6 +11327,7 @@
   "6b4bbecf3df324fa": "로그인 다시 시도",
   "83be7aade7ff6360": "로그인됨",
   "ec21b232e0eacd4a": "로그인",
+  "4b705d335ac0a5ea": "Use your T9.io account to sync chats and models.",
   "665d27df5960e6b2": "컴퓨터를 기다리는 중…",
   "c65de112b48a66ed": "페어링 링크 추가",
   "bc8ab792af1d656f": "컴퓨터에서 실행:",
@@ -14162,13 +14143,10 @@
   "32f0bf2767460473": "앱 새로 고침",
   "636ff2633ab8e813": "기본 제공 프런트엔드 사용",
   "e1ee7933d7e81c9e": "오류 보고서",
+  "a1c2e064ead9e88d": "Couldn’t start a new thread",
+  "c9f0735ef91f895b": "The project is still available. Try opening the draft again.",
   "dc51ec5b41e61ba0": "홈",
   "3a16e63273d7d383": "Projects",
-  "0eb2e53d773ae180": "Open a local or cloud folder, or start a new project.",
-  "c0a57a7d52cd8805": "Open a folder on a joined machine. Sign in for cloud projects.",
-  "a3ad24b4ea2a9f28": "Hide archived",
-  "53d78ca767f50670": "Show archived",
-  "9e0e71048f2e77ca": "Archived",
   "b3036052b23a9f21": "링크를 열 수 없습니다",
   "967eb96bfc72256f": [
     "제공자를 설정하려면 ",
@@ -14177,7 +14155,7 @@
     ],
     "을(를) 다시 연결하세요."
   ],
-  "e005ab50ede7a5e6": "제공자를 설정하려면 환경을 연결하세요.",
+  "8960cb21b71bd5b8": "컴퓨터를 연결해 해당 제공자에 로그인하세요.",
   "a960069362011d15": [
     [
       "title"
@@ -18654,7 +18632,6 @@
   ],
   "8c5d8fa0756a0be6": "T9 Connect access will be revoked, any managed tunnel will be removed, and a host space will become available. Local connections on your devices are not changed.",
   "10e8c4440f47227b": "Upgrade on T9 Chat",
-  "c9e5acaa28a4b91a": "Could not load T9 Connect environments",
   "6e9c36110fff2893": "환경을 불러오는 중…",
   "a18c1e6b351a659f": "No T9 Connect environments",
   "e7ddaf4036b1a2ea": "Link an environment from its local Settings to make it available through T9 Connect.",
@@ -20681,6 +20658,7 @@
     ]
   ],
   "d2c60c72dce56502": "로그인",
+  "da21fd1f858b4a10": "Create account",
   "c3d8d2c3bec5635f": "설정",
   "5efc72c86adec3f5": "이 연결로는 터미널을 제어할 수 없습니다.",
   "441292fac46ad155": "이 연결로는 에이전트를 관리할 수 없습니다.",
@@ -20880,7 +20858,7 @@
   "2b2724edcb095c07": "Could not check T9 Connect.",
   "7b10d40dd15938e5": "휴대폰에서 이 컴퓨터에 연결할 수 있습니다. 같은 계정으로 앱에 로그인하세요.",
   "f94a68affb3158d0": "T9 Connect is on for this computer. Sign in to the app with the same account.",
-  "0ac965f51df7b190": "Sign in to T9 Connect here, then in the app with the same account.",
+  "942ca7bab65f6b71": "Sign in here, then in the phone app with the same account.",
   "fc05a3512bf05489": "확인 중…",
   "8ea6b18a95b11d41": [
     "이 터미널에서",
@@ -24096,6 +24074,7 @@
   "ee9a4237b04b3cf5": "이 엔드포인트에는 QR이 없습니다. 다른 기기에서 루프백 링크를 스캔하면 자기 자신에 연결하게 됩니다. 대신 이 머신에서 사용할 URL을 복사하세요.",
   "415be9664d98e332": "이 기기",
   "ee9249732796c1e0": "다른 앱에서 사용(MCP)",
+  "5b032d911d3a0aa1": "Phones and other devices use the same account. Direct pairing links are no longer used.",
   "fd10d26cf062a1f3": "링크 만들기",
   "1565dfce5dec4b82": "페어링 링크 만들기",
   "b40e476b23c85e10": "다른 기기가 승인된 클라이언트로 이 백엔드와 페어링할 수 있는 일회용 링크를 생성합니다.",
@@ -27232,9 +27211,6 @@
   "cae1a7e34f4bb4f7": "프로젝트 선택기에서 숨겨집니다. 스레드와 파일은 유지됩니다.",
   "ae211d5b43d0bd29": "프로젝트 선택기에서 프로젝트를 숨깁니다. 스레드와 파일은 유지됩니다.",
   "40149cfc72f02040": "프로젝트를 보관하지 못했습니다",
-  "ca3979f3d2887d5e": "Failed to delete project",
-  "8e43dfa23e2c7bbe": "Rename project",
-  "fcc5db7f61af78d6": "Delete this project?",
   "1e8868890c6605c5": "보관",
   "49acdb7e15af8e7b": "위험",
   "a7e28cc09bb85621": "체크아웃 제거",
@@ -27378,8 +27354,9 @@
   "50c877d9fa8db3ec": "로그인 링크 복사",
   "663df6ba60de573b": "문서 열기",
   "78a1a02732fc74e8": "로그아웃",
-  "5e58b76f0837b262": "Need an account?",
-  "a9e6b42b098301ef": "Have an account?",
+  "37d75d3e2776a117": "Create a T9.io account with your email and a password.",
+  "effdcd633af15789": "Email",
+  "81f4dd9973774d67": "Password",
   "228a18aa602224d3": "Sign in and connect a machine first.",
   "6104ec5b4ac8f5cd": "Could not load plan and usage.",
   "23c72c38a0fe8d81": "Loading plan…",
@@ -27514,14 +27491,7 @@
     ],
     " 사용"
   ],
-  "4d38c5c29a182c02": "Installing Gemini…",
-  "87b322f0fd069e4f": "Finishing the Gemini install…",
-  "95b7ac1dd86c2c69": "Gemini install failed.",
-  "1810eb59e57c8dda": "Gemini needs a one-time install on this computer before you can sign in.",
-  "fc52f65ed34d10ec": "Retry Gemini install",
-  "507fb99f6fc0c7fd": "Install Gemini",
   "a2d23dba17623b43": "Connect an environment to choose accounts.",
-  "b27c90e2a4519a22": "GitHub, Codex, Claude, and Gemini connect directly in this app. Composio can be added later with a Composio API key if you want that service instead.",
   "97756a38c2430139": "Looking up the GitHub accounts on this computer…",
   "b713a0cb40934aee": "No GitHub account is connected yet. Connect the account you want this app to use.",
   "b6fbf4c5fc959db9": "Choose another account",
@@ -27620,6 +27590,17 @@
   "a75d7b59cdac8aa8": "이 제공자가 보고한 모델이 아직 없습니다.",
   "3771eea5f0948aef": "전체",
   "b6fe0eff47b6e3ff": "선택기에서 숨김",
+  "4868f658f15f1431": [
+    "Showing ",
+    [
+      "shown"
+    ],
+    " of ",
+    [
+      "total"
+    ],
+    ". Filter to find another model."
+  ],
   "97b6b88a5ee56086": "추가",
   "8108b43f25cfe8f1": "사용자 지정 모델은 항상 선택기에 표시됩니다",
   "aabe73827bb155fc": "선택기에 표시됨",
@@ -28357,8 +28338,7 @@
   "3bcb3fc1a1c35db7": "현재 세션에는 액세스를 관리할 권한이 없습니다.",
   "f5bdd638f73fe114": "T9 Connect",
   "74e07ef595e2da40": "이 설정을 편집하려면 릴레이 보기 및 릴레이 관리 권한을 모두 사용해 이 연결을 페어링하세요.",
-  "0f082a9649f57762": "Click “Add environment” to pair another environment, or connect one from T9 Connect.",
-  "65bd4de1da736b95": "다른 환경을 페어링하려면 “환경 추가”를 클릭하세요.",
+  "0d3c16c7a0daa7a2": "No remote environments are saved on this client.",
   "579a261154e2db62": "MCP URL 복사",
   "4a1e6124e121d54f": "추적 ID 복사",
   "ffd3cdd328e21c9d": "복사",
@@ -29947,6 +29927,8 @@
   "322059d6f238fa35": "로그인되어 있지만, 아래에 저장된 토큰을 읽을 수 있는 동안에는 그 토큰을 사용합니다.",
   "2c5ad3233c3687d6": "로그인됨",
   "5f906399845f916b": "Email",
+  "557ead7700d4205f": "Signing in…",
+  "f08983f948e5a815": "Creating account…",
   "86b5bf91ac63e740": "Account login is not configured on this build. Local use still works as a guest.",
   "2cc1ee6977e4b43a": "로그인을 완료하려면 GitHub에서 앱을 승인하세요.",
   "7979a498bb621ce5": "개인 토큰이나 gh 로그인보다 훨씬 높은 GitHub API 속도 제한을 제공합니다.",
@@ -31659,6 +31641,24 @@
   "111dbc8f88feacff": "일치하는 언어가 없습니다.",
   "003aa9115365f752": "정렬 기준",
   "736406a96ddadcd8": "다운로드한 항목만",
+  "7916453b73966f02": "Listing models…",
+  "7eb5f5d135dca855": "Connected, but no models were listed.",
+  "b9a04a47162a67b6": [
+    [
+      "count"
+    ],
+    " models listed"
+  ],
+  "e7e366d390138cb3": "Could not list models.",
+  "eb4c9decef22bfb9": "Connected AIs, keys, and local APIs",
+  "07241a6f80f66052": "These models sync with your account. The phone uses the same list after sign-in.",
+  "d3a5f9946b177635": "Without an account you can still use connected AIs, your own keys, and local models on this computer.",
+  "9587a717f59fc052": "API URL",
+  "d0571a4cf8ead1ea": "API key (optional for local APIs)",
+  "2add348bb2570b95": "Connected.",
+  "a82b7b9360723db3": "Not connected. Sign in on your computer to use it.",
+  "9af7806c31823547": "Connect and list models",
+  "4811262c294ce7d5": "Refresh models",
   "987b7bd29ce45ebc": [
     "We do not recommend managing multiple ",
     {
@@ -34796,7 +34796,7 @@
   "3f48a92617b7e6ce": "고정됨",
   "f505b62311ba6476": "기타 환경",
   "aca65c58e0097e90": "Connectors",
-  "93645230fde5c340": "Choose the GitHub, Codex, Claude, and Gemini accounts this app should use. The app asks you before it uses an account.",
+  "a4586149073aecd2": "이 컴퓨터의 GitHub. 에이전트 로그인은 제공자 페이지에 있습니다.",
   "151a6782d79ab878": [
     "This app is using the GitHub account ",
     [
@@ -34816,39 +34816,6 @@
     [
       "account"
     ]
-  ],
-  "8c5ac1845dd50009": [
-    "Could not update ",
-    [
-      "provider"
-    ],
-    ". Try again."
-  ],
-  "3ea0f8fe511c0365": [
-    [
-      "provider"
-    ],
-    " is not set up on this environment yet."
-  ],
-  "1b3da586510fa127": [
-    "Open Providers to add ",
-    [
-      "provider"
-    ],
-    ", then connect the account you want."
-  ],
-  "27dd6e6ab4201182": [
-    [
-      "provider"
-    ],
-    " is connected. Reconnect if you want a different account."
-  ],
-  "47e84a5c1f1eeeb5": [
-    "Connect the ",
-    [
-      "provider"
-    ],
-    " account you want this app to use."
   ],
   "36fe056f9e13d36f": [
     [

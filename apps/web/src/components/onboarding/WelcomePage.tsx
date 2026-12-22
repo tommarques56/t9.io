@@ -1365,15 +1365,15 @@ function PhoneConnectLink({ environmentId }: { readonly environmentId: Environme
   return (
     <>
       <p className="text-sm text-foreground">
-        <T>Sign in to T9 Connect here, then in the app with the same account.</T>
+        <T>Sign in here, then in the phone app with the same account.</T>
       </p>
       {loadFailed ? (
         <Button variant="outline" size="xs" onClick={retryClerkLoad}>
           <T>Retry sign-in</T>
         </Button>
       ) : (
-        <Button variant="outline" size="xs" disabled={!isLoaded} onClick={openAuthPrompt}>
-          <T>Sign in to T9 Connect</T>
+        <Button size="xs" disabled={!isLoaded} onClick={openAuthPrompt}>
+          <T>Sign in</T>
         </Button>
       )}
     </>

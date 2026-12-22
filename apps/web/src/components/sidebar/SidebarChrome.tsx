@@ -40,6 +40,7 @@ import { readIssueListPreferences } from "../issue/issueListPreferences";
 import { IssueGlyph } from "../issue/issuePresentation";
 import { isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
+import { T9ConnectSidebarAvatar, T9ConnectSidebarSignIn } from "../clerk/T9ConnectSidebarSignIn";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
 import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
@@ -205,7 +206,6 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
           onBackdrop ? "text-white/70" : "text-muted-foreground",
         )}
       >
-        {/* oxlint-disable-next-line t9io/no-untranslated-copy -- product wordmark */}
         {".io"}
       </span>
     </span>
@@ -351,6 +351,8 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter({
         <SidebarProviderUpdatePill />
         <SidebarUpdateArchitectureWarning />
       </div>
+      <T9ConnectSidebarSignIn />
+      <T9ConnectSidebarAvatar />
       <div className={cn(isElectron && "drag-region")}>
         <SidebarUtilityMenu />
       </div>

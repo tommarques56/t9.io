@@ -4,7 +4,12 @@ import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { ConnectionTraceId } from "./ConnectionTraceId";
 import { useAuth } from "../cloud/supabaseAuth";
 import { SymbolView } from "../../components/ui/AppSymbol";
+import { redeemAccountEnvironmentSession } from "@t9.io/client-runtime/account/environment-session";
 import {
+  BearerConnectionCredential,
+  BearerConnectionProfile,
+  BearerConnectionRegistration,
+  BearerConnectionTarget,
   hasSavedBearerRoute,
   type EnvironmentConnectionPhase,
 } from "@t9.io/client-runtime/connection";
@@ -22,13 +27,17 @@ import { AppText as Text } from "../../components/ui/AppText";
 import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
 import { ThemedSwitch } from "../../components/ui/ThemedSwitch";
 import { cn } from "../../lib/cn";
-import { copyTextWithHaptic } from "../../lib/copyTextWithHaptic";
 import type { MarkedText } from "@t9.io/client-runtime/errors";
 import type { ConnectedEnvironmentSummary } from "../../state/remote-runtime-types";
 import { serverEnvironment } from "../../state/server";
 import { environmentPresentations } from "../../state/presentation";
 import { availableCloudEnvironmentPresentation } from "../cloud/cloudEnvironmentPresentation";
 import { hasCloudPublicConfig } from "../cloud/publicConfig";
+import { hasSupabasePublicConfig } from "../../cloud/supabaseClient";
+import { environmentCatalog } from "../../connection/catalog";
+import { useAccountEnvironments } from "../../hooks/useAccountEnvironments";
+import { useAccountSession } from "../../hooks/useAccountSession";
+import { useAtomCommand } from "../../state/use-atom-command";
 import { ConnectionStatusDot } from "./ConnectionStatusDot";
 import { useConnectionDiagnosis } from "./ConnectionDiagnosisDetails";
 import { environmentStatusText } from "./environmentStatusText";
@@ -51,6 +60,9 @@ export function CloudEnvironmentRows(props: CloudEnvironmentRowsProps) {
     return props.showcaseSignedIn ? <CloudEnvironmentRowsContent {...props} /> : null;
   }
   // No cloud config means no `ClerkProvider` either, so `useAuth` would throw.
+  if (hasSupabasePublicConfig()) {
+    return <AccountCloudEnvironmentRows {...props} />;
+  }
   if (!hasCloudPublicConfig()) {
     return <ConnectedOnlyCloudEnvironmentRows {...props} />;
   }
@@ -63,6 +75,56 @@ function SignedInCloudEnvironmentRows(props: CloudEnvironmentRowsProps) {
   return <CloudEnvironmentRowsContent {...props} />;
 }
 
+function AccountCloudEnvironmentRows(props: CloudEnvironmentRowsProps) {
+  const { isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
+  const accountEnvironments = useAccountEnvironments();
+  if (!isSignedIn) return <ConnectedOnlyCloudEnvironmentRows {...props} />;
+  const connectedIds = new Set(
+    props.connectedCloudEnvironments.map((environment) => environment.environmentId),
+  );
+  const extra = accountEnvironments.environments.filter(
+    (environment) => !connectedIds.has(environment.environmentId as EnvironmentId),
+  );
+  const showHeader = props.showHeader ?? true;
+  return (
+    <View collapsable={false} className={cn("gap-3", showHeader && "mt-5")}>
+      {showHeader ? (
+        <View className="px-1">
+          <Text className="text-sm font-t9-bold uppercase text-foreground-muted">T9 Connect</Text>
+        </View>
+      ) : null}
+      {props.connectedCloudEnvironments.length > 0 ? (
+        <CloudEnvironmentRowsContent {...props} discoveryAvailable={false} showHeader={false} />
+      ) : null}
+      {extra.length > 0 ? (
+        <View collapsable={false} className="overflow-hidden rounded-[24px] bg-grouped-card">
+          {extra.map((environment) => (
+            <AccountEnvironmentConnectRow
+              key={environment.environmentId}
+              environmentId={environment.environmentId}
+              label={environment.label ?? environment.environmentId}
+              endpoint={environment.endpoint}
+            />
+          ))}
+        </View>
+      ) : props.connectedCloudEnvironments.length > 0 ? null : accountEnvironments.loading ? (
+        <View collapsable={false} className="items-center gap-3 rounded-[24px] bg-grouped-card p-6">
+          <AppActivityIndicator colorClassName={"accent-icon"} />
+          <Text className="text-center text-sm leading-normal text-foreground-muted">
+            <T>Loading linked cloud environments.</T>
+          </Text>
+        </View>
+      ) : (
+        <View collapsable={false} className="rounded-[24px] bg-grouped-card p-5">
+          <Text className="text-sm leading-normal text-foreground-muted">
+            <T>No additional linked cloud environments.</T>
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
 function ConnectedOnlyCloudEnvironmentRows(props: CloudEnvironmentRowsProps) {
   if (props.connectedCloudEnvironments.length === 0) return null;
   return <CloudEnvironmentRowsContent {...props} discoveryAvailable={false} />;
@@ -71,7 +133,6 @@ function ConnectedOnlyCloudEnvironmentRows(props: CloudEnvironmentRowsProps) {
 function CloudEnvironmentRowsContent(
   props: CloudEnvironmentRowsProps & { readonly discoveryAvailable?: boolean },
 ) {
-  const gt = useGT();
   const controller = useConnectionController();
   const discoveryAvailable = props.discoveryAvailable ?? true;
   const availableCloudEnvironments = discoveryAvailable
@@ -155,27 +216,6 @@ function CloudEnvironmentRowsContent(
           </Text>
         </View>
       )}
-
-      {discoveryAvailable &&
-      controller.relayDiscovery.error &&
-      !controller.relayDiscovery.isRefreshing ? (
-        <View collapsable={false} className="gap-3 rounded-[24px] bg-grouped-card p-5">
-          <Text className="text-base font-t9-bold text-foreground">
-            {gt`Could not load ${{ product: "T9 Connect" }} environments`}
-          </Text>
-          <Text className="text-sm text-foreground-muted">{controller.relayDiscovery.error}</Text>
-          {controller.relayDiscovery.errorTraceId ? (
-            <CopyTraceIdButton traceId={controller.relayDiscovery.errorTraceId} />
-          ) : null}
-          <Button
-            label={gt`Try again`}
-            tone="secondary"
-            onPress={() => {
-              void controller.refreshRelayEnvironments();
-            }}
-          />
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -459,16 +499,55 @@ function CloudEnvironmentRowShell(props: {
   );
 }
 
-function CopyTraceIdButton(props: { readonly traceId: string }) {
+function AccountEnvironmentConnectRow(props: {
+  readonly environmentId: string;
+  readonly label: string;
+  readonly endpoint: string | null;
+}) {
   const gt = useGT();
+  const account = useAccountSession();
+  const registerEnvironment = useAtomCommand(environmentCatalog.register, {
+    label: "account environment register",
+    reportFailure: false,
+  });
   return (
-    <Button
-      label={gt`Copy trace ID`}
-      tone="secondary"
-      onPress={() => {
-        copyTextWithHaptic(props.traceId, { target: "connection-trace-id" });
-      }}
-      icon="doc.on.doc"
-    />
+    <View className="flex-row items-center gap-3 px-4 py-3">
+      <Text className="min-w-0 flex-1 text-base text-foreground">{props.label}</Text>
+      <Button
+        label={gt`Connect`}
+        tone="secondary"
+        size="compact"
+        onPress={() => {
+          void (async () => {
+            if (account.accessToken === null || props.endpoint === null) return;
+            const session = await redeemAccountEnvironmentSession({
+              endpoint: props.endpoint,
+              environmentId: props.environmentId,
+              accessToken: account.accessToken,
+            });
+            if (session === null) return;
+            const environmentId = props.environmentId as EnvironmentId;
+            const connectionId = `bearer:${props.environmentId}`;
+            await registerEnvironment(
+              new BearerConnectionRegistration({
+                target: new BearerConnectionTarget({
+                  environmentId,
+                  label: props.label,
+                  connectionId,
+                }),
+                profile: new BearerConnectionProfile({
+                  connectionId,
+                  environmentId,
+                  label: props.label,
+                  httpBaseUrl: session.httpBaseUrl,
+                  wsBaseUrl: session.wsBaseUrl,
+                }),
+                credential: new BearerConnectionCredential({ token: session.token }),
+              }),
+            );
+          })();
+        }}
+      />
+    </View>
   );
 }

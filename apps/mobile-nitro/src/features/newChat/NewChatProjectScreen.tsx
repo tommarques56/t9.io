@@ -69,7 +69,7 @@ function selectionTarget(
 
 // Nitro's label only truncates at the tail, and a path's end is what tells workspaces apart.
 // About what a 12 pt line holds in a phone-width row; wider rows rarely need it.
-const SUBTITLE_MAX_CHARS = 40;
+const SUBTITLE_MAX_CHARS = 56;
 function middleEllipsis(text: string): string {
   const characters = Array.from(text);
   if (characters.length <= SUBTITLE_MAX_CHARS) return text;
@@ -192,11 +192,16 @@ function ProjectPicker(props: { readonly draft: NewChatDraft }) {
   const connected = new Set(
     targets.flatMap((target) => (target.connected ? [target.environmentId] : [])),
   );
+  const createTargets = targets.flatMap((target) => {
+    const root = serverConfigs.get(target.environmentId)?.newProjectsRoot;
+    if (!target.connected || root === undefined) return [];
+    return [{ environmentId: target.environmentId, root, label: target.label }];
+  });
+  const createTarget =
+    createTargets.find((entry) => entry.environmentId === environmentId) ??
+    createTargets[0] ??
+    null;
 
-  const addProject = () => {
-    dismissKeyboard();
-    navigation.push("AddProject", environmentId === null ? undefined : { environmentId });
-  };
   const choose = (project: EnvironmentProject) => {
     pendingScratchRef.current?.abort();
     pendingScratchRef.current = null;
@@ -255,14 +260,6 @@ function ProjectPicker(props: { readonly draft: NewChatDraft }) {
       <NavigationBar
         title={{ text: m(msg("Choose project")) }}
         search={{ placeholder: m(msg("Search projects")), onChange: setQuery }}
-        {...(connected.size === 0
-          ? {}
-          : {
-              actions: {
-                items: [{ id: "add", title: m(msg("Add project")), systemImage: "plus" }],
-                onSelect: addProject,
-              },
-            })}
       />
       <ScrollPage gap={12} paddingTop={8} paddingBottom={36} paddingHorizontal={20}>
         {context.scratchOffered && listed.length > 0 ? (
@@ -276,6 +273,21 @@ function ProjectPicker(props: { readonly draft: NewChatDraft }) {
             />
           </GroupedSection>
         ) : null}
+        {createTarget === null ? null : (
+          <GroupedSection key="create">
+            <PickerRow
+              leading={<Icon name="plus" size={18} color={theme.icon} />}
+              title={m(msg("New project"))}
+              subtitle={m(
+                msg`Goes in ${{ path: createTarget.root }} on ${{ environment: createTarget.label }}`,
+              )}
+              onPress={() => {
+                dismissKeyboard();
+                navigation.push("AddProjectNew", { environmentId: createTarget.environmentId });
+              }}
+            />
+          </GroupedSection>
+        )}
         {listed.length === 0 ? (
           <View
             key="empty"
@@ -291,9 +303,6 @@ function ProjectPicker(props: { readonly draft: NewChatDraft }) {
             <Text fontSize={18} fontWeight="bold" color={theme.foreground}>
               {m(msg("No projects yet"))}
             </Text>
-            {connected.size === 0 ? null : (
-              <Button label={m(msg("Add new project"))} tone="primary" onPress={addProject} />
-            )}
             {context.scratchReady ? (
               <Button
                 label={m(msg("Start without a project"))}
@@ -315,6 +324,24 @@ function ProjectPicker(props: { readonly draft: NewChatDraft }) {
           <GroupedSection key="projects">
             {visible.map((scope) => {
               const project = selectionTarget(scope, environmentId, connected);
+              const machineLabels = [
+                ...new Set(
+                  scope.projects.map(
+                    (member) =>
+                      targets.find((target) => target.environmentId === member.environmentId)
+                        ?.label ?? member.environmentId,
+                  ),
+                ),
+              ].join(" · ");
+              const workspaceLabel =
+                scope.projects.length > 1
+                  ? m(
+                      msg`${plural(
+                        { count: scope.projects.length },
+                        { other: part`${{ count: scope.projects.length }} workspaces` },
+                      )}`,
+                    )
+                  : project.workspaceRoot;
               return (
                 <PickerRow
                   key={scope.key}
@@ -329,16 +356,7 @@ function ProjectPicker(props: { readonly draft: NewChatDraft }) {
                     />
                   }
                   title={scope.title}
-                  subtitle={
-                    scope.projects.length > 1
-                      ? m(
-                          msg`${plural(
-                            { count: scope.projects.length },
-                            { other: part`${{ count: scope.projects.length }} workspaces` },
-                          )}`,
-                        )
-                      : project.workspaceRoot
-                  }
+                  subtitle={`${machineLabels} · ${workspaceLabel}`}
                   onPress={() => choose(project)}
                 />
               );
@@ -350,7 +368,7 @@ function ProjectPicker(props: { readonly draft: NewChatDraft }) {
   );
 }
 
-/** apps/mobile's NewTaskProject picker: the project groups, searchable, with No project and Add. */
+/** apps/mobile's NewTaskProject picker: the project groups, searchable, with No project and New project. */
 export function NewChatProjectScreen() {
   const draft = useAtomValue(newChatDraftAtom);
   return draft === null ? null : <ProjectPicker draft={draft} />;

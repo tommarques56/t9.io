@@ -14,6 +14,15 @@ import {
   type ServerConfig,
 } from "@t9.io/contracts";
 import { getProviderOptionDescriptors } from "@t9.io/shared/model";
+import {
+  isModelSource,
+  isOpenHarness,
+  isSubscriptionHarness,
+  mappedHarnessModelSlug,
+} from "@t9.io/shared/localModelApis";
+import { msg } from "gt-i18n";
+
+import { m } from "../../i18n/messages.ts";
 
 export type ModelOption = {
   readonly key: string;
@@ -24,6 +33,8 @@ export type ModelOption = {
   readonly driver: string;
   readonly isDefault: boolean;
   readonly isLegacy: boolean;
+  /** Shown so an unsigned provider stays in the picker and asks for a computer sign-in. */
+  readonly signInRequired?: boolean;
   readonly supportsAudioInput?: boolean;
   readonly capabilities: ModelCapabilities | null;
   readonly supportedRuntimeModes: ReadonlyArray<RuntimeMode> | undefined;
@@ -120,18 +131,50 @@ function computeModelOptions(
   projectId: ProjectId | null,
 ): ReadonlyArray<ModelOption> {
   const options = new Map<string, ModelOption>();
-  const usable = (provider: Provider) =>
-    (!isProviderDriverKind(provider.driver) ||
-      isManagedDriverAllowed(config?.managedPolicy, provider.driver)) &&
-    (config?.settings
+  const usable = (provider: Provider) => {
+    const enabled = config?.settings
       ? resolveReportedProviderEnabled(config.settings, projectId, provider)
-      : provider.enabled) &&
-    provider.installed &&
-    provider.auth.status !== "unauthenticated" &&
-    !(provider.driver === "antigravity" && provider.availability === "unavailable");
+      : provider.enabled;
+    return (
+      (!isProviderDriverKind(provider.driver) ||
+        isManagedDriverAllowed(config?.managedPolicy, provider.driver)) &&
+      !(provider.driver === "codex" && (provider.displayName ?? "").startsWith("ChatGPT")) &&
+      !(provider.driver === "antigravity" && provider.availability === "unavailable") &&
+      (isSubscriptionHarness(provider.driver) ||
+        isOpenHarness(provider.driver) ||
+        (isModelSource(provider.driver) && enabled))
+    );
+  };
 
+  const openHarnesses: Provider[] = [];
   for (const provider of filterHostedProviders(config?.providers ?? [], hostedModelsSignedIn())) {
     if (!usable(provider)) continue;
+    const subscription = isSubscriptionHarness(provider.driver);
+    const signedIn =
+      provider.installed && provider.auth.status === "authenticated" && provider.models.length > 0;
+    if (subscription && !signedIn) {
+      const providerLabel = resolveProviderInstanceDisplayName({
+        instanceId: provider.instanceId,
+        driver: provider.driver,
+        displayName: provider.displayName,
+      });
+      options.set(`${provider.instanceId}:sign-in`, {
+        key: `${provider.instanceId}:sign-in`,
+        label: m(msg("Not connected. Sign in on your computer to use it.")),
+        shortName: providerLabel,
+        providerKey: provider.instanceId,
+        providerLabel,
+        driver: provider.driver,
+        isDefault: false,
+        isLegacy: false,
+        signInRequired: true,
+        capabilities: null,
+        supportedRuntimeModes: provider.supportedRuntimeModes,
+        selection: { instanceId: provider.instanceId, model: "sign-in" },
+      });
+      continue;
+    }
+    if (isOpenHarness(provider.driver)) openHarnesses.push(provider);
     const providerLabel = resolveProviderInstanceDisplayName({
       instanceId: provider.instanceId,
       driver: provider.driver,
@@ -171,6 +214,53 @@ function computeModelOptions(
         selection: { instanceId: provider.instanceId, model: model.slug },
       });
     }
+  }
+  const sourceModels = [...options.values()].filter(
+    (option) => isModelSource(option.driver) && option.signInRequired !== true,
+  );
+  for (const harness of openHarnesses) {
+    const providerLabel = resolveProviderInstanceDisplayName({
+      instanceId: harness.instanceId,
+      driver: harness.driver,
+      displayName: harness.displayName,
+    });
+    for (const source of sourceModels) {
+      const slug = mappedHarnessModelSlug(source.driver, source.selection.model);
+      const key = `${harness.instanceId}:${slug}`;
+      if (options.has(key)) continue;
+      options.set(key, {
+        key,
+        label: source.label,
+        shortName: source.shortName,
+        providerKey: harness.instanceId,
+        providerLabel,
+        driver: harness.driver,
+        isDefault: false,
+        isLegacy: false,
+        capabilities: source.capabilities,
+        supportedRuntimeModes: harness.supportedRuntimeModes,
+        selection: { instanceId: harness.instanceId, model: slug },
+      });
+    }
+    if (![...options.values()].some((option) => option.providerKey === harness.instanceId)) {
+      options.set(`${harness.instanceId}:sign-in`, {
+        key: `${harness.instanceId}:sign-in`,
+        label: m(msg("Not connected. Sign in on your computer to use it.")),
+        shortName: providerLabel,
+        providerKey: harness.instanceId,
+        providerLabel,
+        driver: harness.driver,
+        isDefault: false,
+        isLegacy: false,
+        signInRequired: true,
+        capabilities: null,
+        supportedRuntimeModes: harness.supportedRuntimeModes,
+        selection: { instanceId: harness.instanceId, model: "sign-in" },
+      });
+    }
+  }
+  for (const [key, option] of options) {
+    if (isModelSource(option.driver)) options.delete(key);
   }
   return [...options.values()];
 }

@@ -70,6 +70,24 @@ describe("RemoteRequestHeaders", () => {
     }
   });
 
+  it("preserves headers for hosted Supabase requests", () => {
+    for (const url of [
+      "https://xwoeomlyceiysuuikzod.supabase.co/auth/v1/health",
+      "wss://xwoeomlyceiysuuikzod.supabase.co/realtime/v1/websocket",
+    ]) {
+      const headers = stripDesktopOriginHeaders(packagedPolicy, {
+        url,
+        webContentsId: 42,
+        frame: { parent: null },
+        requestHeaders: {
+          Origin: "t9io://app",
+          "Sec-Fetch-Site": "cross-site",
+        },
+      });
+      assert.isUndefined(headers);
+    }
+  });
+
   it("never touches sandboxed iframes (Origin: null), subframes, or other webContents", () => {
     assert.isUndefined(
       stripDesktopOriginHeaders(packagedPolicy, {

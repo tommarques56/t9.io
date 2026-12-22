@@ -33,6 +33,8 @@ import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { environmentCatalog } from "~/connection/catalog";
 import { isDesktopLocalConnectionTarget } from "~/connection/desktopLocal";
 import { cn } from "~/lib/utils";
+import { hasSupabasePublicConfig } from "~/cloud/supabaseClient";
+import { useAccountEnvironments } from "~/cloud/useAccountEnvironments";
 import { relayEnvironmentDiscovery } from "~/state/relay";
 import { textDirection } from "~/textDirection";
 import { useRelayEnvironmentDiscovery, useRetainedRelayEnvironments } from "~/state/environments";
@@ -79,7 +81,75 @@ export function RemoteEnvironmentRowsSkeleton() {
   );
 }
 
-export function CloudEnvironmentConnectRows({
+export function CloudEnvironmentConnectRows(props: {
+  /** Show this machine's row alone, for a view that picks one machine at a time. */
+  readonly only?: EnvironmentId;
+  readonly primaryEnvironmentId: EnvironmentId | null;
+  readonly savedEnvironments: ReadonlyArray<SavedCloudEnvironmentConnection>;
+  readonly showSavedEnvironments?: boolean;
+  readonly refreshWhileEmpty?: boolean;
+  readonly empty?: ReactNode;
+  readonly onDiscoveryReady?: () => void;
+  readonly selection?: {
+    readonly selectedIds: ReadonlySet<EnvironmentId>;
+    readonly onChange: (environmentId: EnvironmentId, selected: boolean) => void;
+  };
+}) {
+  if (hasSupabasePublicConfig()) {
+    return <AccountCloudEnvironmentConnectRows {...props} />;
+  }
+  return <RelayCloudEnvironmentConnectRows {...props} />;
+}
+
+function AccountCloudEnvironmentConnectRows({
+  primaryEnvironmentId,
+  empty = null,
+  onDiscoveryReady,
+  only,
+}: {
+  readonly only?: EnvironmentId;
+  readonly primaryEnvironmentId: EnvironmentId | null;
+  readonly savedEnvironments: ReadonlyArray<SavedCloudEnvironmentConnection>;
+  readonly showSavedEnvironments?: boolean;
+  readonly refreshWhileEmpty?: boolean;
+  readonly empty?: ReactNode;
+  readonly onDiscoveryReady?: () => void;
+  readonly selection?: {
+    readonly selectedIds: ReadonlySet<EnvironmentId>;
+    readonly onChange: (environmentId: EnvironmentId, selected: boolean) => void;
+  };
+}) {
+  const accountEnvironments = useAccountEnvironments();
+  const visible = accountEnvironments.environments.filter(
+    (environment) =>
+      environment.environmentId !== primaryEnvironmentId &&
+      (only === undefined || environment.environmentId === only),
+  );
+
+  // oxlint-disable-next-line t9io/no-unreasoned-state-sync -- parents wait for the account listing the same way they waited for relay discovery
+  useEffect(() => {
+    if (!accountEnvironments.loading) onDiscoveryReady?.();
+  }, [accountEnvironments.loading, onDiscoveryReady]);
+
+  if (accountEnvironments.loading && visible.length === 0) {
+    return <RemoteEnvironmentRowsSkeleton />;
+  }
+  if (accountEnvironments.error !== null && visible.length === 0) return empty;
+  if (visible.length === 0) return empty;
+  return visible.map((environment) => (
+    <div key={environment.environmentId} className={ITEM_ROW_CLASSNAME}>
+      <div className={ITEM_ROW_INNER_CLASSNAME}>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-foreground">
+            {environment.label ?? environment.environmentId}
+          </p>
+        </div>
+      </div>
+    </div>
+  ));
+}
+
+function RelayCloudEnvironmentConnectRows({
   primaryEnvironmentId,
   savedEnvironments,
   showSavedEnvironments = false,
@@ -89,7 +159,6 @@ export function CloudEnvironmentConnectRows({
   onDiscoveryReady,
   only,
 }: {
-  /** Show this machine's row alone, for a view that picks one machine at a time. */
   readonly only?: EnvironmentId;
   readonly primaryEnvironmentId: EnvironmentId | null;
   readonly savedEnvironments: ReadonlyArray<SavedCloudEnvironmentConnection>;
@@ -279,24 +348,7 @@ export function CloudEnvironmentConnectRows({
     const discoveryProblem = environmentsState.offline
       ? gt`You appear to be offline.`
       : thrownErrorMessage(Option.getOrNull(environmentsState.error), m);
-    if (discoveryProblem !== null && !environmentsState.refreshing) {
-      return (
-        <div className={ITEM_ROW_CLASSNAME}>
-          <p className="text-sm font-medium text-destructive">
-            <T>Could not load T9 Connect environments</T>
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">{discoveryProblem}</p>
-          <Button
-            size="sm"
-            variant="outline"
-            className="mt-3"
-            onClick={() => void refreshRelayEnvironments()}
-          >
-            <T>Try again</T>
-          </Button>
-        </div>
-      );
-    }
+    if (discoveryProblem !== null && !environmentsState.refreshing) return empty;
     return empty;
   }
 

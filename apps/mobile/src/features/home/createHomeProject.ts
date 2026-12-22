@@ -5,6 +5,7 @@ import { runAtomCommand, squashAtomCommandFailure } from "@t9.io/client-runtime/
 import { EnvironmentId, ProjectId, type ScopedProjectRef } from "@t9.io/contracts";
 import { getMessages, msg } from "gt-react-native";
 
+import { queueAccountGithubCreate, readSupabaseSession } from "../../cloud/supabaseClient";
 import { cloudProjectEnvironment } from "../../state/cloudProjects";
 import { waitForProject } from "../../state/entities";
 import { projectEnvironment } from "../../state/projects";
@@ -16,11 +17,22 @@ export async function createHomeProject(input: {
   readonly signedIn: boolean;
   readonly accessToken: string | null;
   readonly cloudEnvironmentId: EnvironmentId | null;
-}): Promise<ScopedProjectRef | null> {
+}): Promise<ScopedProjectRef | { readonly queuedGithub: true } | null> {
   const m = await getMessages();
   const plan = planNewProjectCreate(input.state);
   if (plan === null) return null;
   const needsCloud = plan.kind !== "local-new" && plan.kind !== "local-open";
+  if (plan.kind === "microvm" && input.signedIn && input.cloudEnvironmentId === null) {
+    const session = await readSupabaseSession();
+    if (session === null) throw new Error(m(msg("Sign in to use this cloud service")));
+    await queueAccountGithubCreate(session, {
+      requestId: uuidv4(),
+      repository: plan.repository,
+      branch: plan.branch,
+      error: null,
+    });
+    return { queuedGithub: true };
+  }
   if (needsCloud && (!input.signedIn || input.cloudEnvironmentId === null)) {
     throw new Error(m(msg("Sign in to use this cloud service")));
   }
