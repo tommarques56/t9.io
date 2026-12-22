@@ -36,7 +36,6 @@ import { ActionRow, FieldRow, SettingsPage, TextBlock } from "./controls.tsx";
 import { ModelConnectionsPanel } from "./ModelConnectionsPanel.tsx";
 import { type SettingsTarget, settingsTargetsAtom } from "./EnvironmentPicker.tsx";
 export function ProvidersScreen() {
-  const m = useMessages();
   const targets = useAtomValue(settingsTargetsAtom);
   const providersByEnvironment = useAtomValue(environmentPresentations.providersByEnvironmentAtom);
   return (

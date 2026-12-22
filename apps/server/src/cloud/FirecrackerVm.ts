@@ -26,7 +26,10 @@ import * as ProjectService from "../project/ProjectService.ts";
 export class FirecrackerVm extends Context.Service<
   FirecrackerVm,
   {
-    readonly list: Effect.Effect<{ readonly sessions: ReadonlyArray<CloudVmSession> }, CloudVmError>;
+    readonly list: Effect.Effect<
+      { readonly sessions: ReadonlyArray<CloudVmSession> },
+      CloudVmError
+    >;
     readonly start: (input: CloudVmStartInput) => Effect.Effect<CloudVmSession, CloudVmError>;
     readonly status: (sessionId: string) => Effect.Effect<CloudVmSession, CloudVmError>;
     readonly push: (sessionId: string) => Effect.Effect<CloudVmSession, CloudVmError>;
@@ -105,7 +108,12 @@ const make = Effect.gen(function* () {
   const inspectGit = (workspacePath: string) => {
     try {
       const dirty = runGit(workspacePath, ["status", "--porcelain"]).length > 0;
-      const aheadBehind = runGit(workspacePath, ["rev-list", "--left-right", "--count", "@{upstream}...HEAD"]);
+      const aheadBehind = runGit(workspacePath, [
+        "rev-list",
+        "--left-right",
+        "--count",
+        "@{upstream}...HEAD",
+      ]);
       const [behind, ahead] = aheadBehind.split(/\s+/u).map((value) => Number(value) || 0);
       return { dirty, ahead: ahead ?? 0, behind: behind ?? 0 };
     } catch {
@@ -129,7 +137,8 @@ const make = Effect.gen(function* () {
         runGit(session.workspacePath, ["push", "-u", "origin", "HEAD"]);
         return inspectGit(session.workspacePath);
       },
-      catch: (cause) => fail("sync_failed", "GitHub sync failed; the Firecracker VM stays up.", cause),
+      catch: (cause) =>
+        fail("sync_failed", "GitHub sync failed; the Firecracker VM stays up.", cause),
     });
 
   const destroyVm = (session: LiveSession) =>
@@ -177,11 +186,16 @@ const make = Effect.gen(function* () {
       yield* accounts.requireAccount.pipe(
         Effect.mapError((cause) => fail("account_required", cause.message)),
       );
-      yield* billing.consume("microvm_minutes", 1).pipe(
-        Effect.mapError((cause) =>
-          fail(cause.failure === "quota_exceeded" ? "quota_exceeded" : "account_required", cause.message),
-        ),
-      );
+      yield* billing
+        .consume("microvm_minutes", 1)
+        .pipe(
+          Effect.mapError((cause) =>
+            fail(
+              cause.failure === "quota_exceeded" ? "quota_exceeded" : "account_required",
+              cause.message,
+            ),
+          ),
+        );
       const repository = input.repository.trim();
       const githubRemote =
         repository.startsWith("https://github.com/") ||
@@ -196,18 +210,29 @@ const make = Effect.gen(function* () {
           return yield* fail("kvm_unavailable", "Firecracker needs a Linux host with /dev/kvm.");
         }
         if (!commandExists("firecracker") || !commandExists("jailer")) {
-          return yield* fail("firecracker_unavailable", "Install firecracker and jailer on the KVM host.");
+          return yield* fail(
+            "firecracker_unavailable",
+            "Install firecracker and jailer on the KVM host.",
+          );
         }
       }
-      const sessionId = yield* random.uuidV4().pipe(
-        Effect.mapError((cause) => fail("start_failed", "Failed to allocate a VM session id.", cause)),
-      );
+      const sessionId = yield* random
+        .uuidV4()
+        .pipe(
+          Effect.mapError((cause) =>
+            fail("start_failed", "Failed to allocate a VM session id.", cause),
+          ),
+        );
       const root = path.join(config.baseDir, "firecracker", sessionId);
       const overlayPath = path.join(root, "overlay.ext4");
       const workspacePath = path.join(root, "workspace");
-      yield* fileSystem.makeDirectory(workspacePath, { recursive: true }).pipe(
-        Effect.mapError((cause) => fail("start_failed", "Failed to create the VM workspace.", cause)),
-      );
+      yield* fileSystem
+        .makeDirectory(workspacePath, { recursive: true })
+        .pipe(
+          Effect.mapError((cause) =>
+            fail("start_failed", "Failed to create the VM workspace.", cause),
+          ),
+        );
       const cloneUrl = repository.startsWith("http")
         ? repository
         : repository.startsWith("git@")
@@ -215,9 +240,13 @@ const make = Effect.gen(function* () {
           : `https://github.com/${repository}.git`;
       yield* Effect.try({
         try: () => {
-          NodeChildProcess.execFileSync("git", ["clone", "--branch", input.branch?.trim() || "main", cloneUrl, workspacePath], {
-            stdio: "ignore",
-          });
+          NodeChildProcess.execFileSync(
+            "git",
+            ["clone", "--branch", input.branch?.trim() || "main", cloneUrl, workspacePath],
+            {
+              stdio: "ignore",
+            },
+          );
           const origin = runGit(workspacePath, ["remote", "get-url", "origin"]);
           if (!origin.includes("github.com")) {
             throw new Error("The cloned repository has no GitHub remote.");
@@ -226,15 +255,29 @@ const make = Effect.gen(function* () {
         catch: (cause) => fail("github_required", "Cloud VM sessions need a GitHub remote.", cause),
       });
       const kernel = process.env.T9_FIRECRACKER_KERNEL?.trim() || "/var/lib/t9/firecracker/vmlinux";
-      const rootfs = process.env.T9_FIRECRACKER_ROOTFS?.trim() || "/var/lib/t9/firecracker/rootfs.ext4";
+      const rootfs =
+        process.env.T9_FIRECRACKER_ROOTFS?.trim() || "/var/lib/t9/firecracker/rootfs.ext4";
       NodeFS.copyFileSync(rootfs, overlayPath);
-      yield* fileSystem.writeFileString(
-        path.join(root, "config.json"),
-        JSON.stringify({
-          "boot-source": { kernel_image_path: kernel },
-          drives: [{ drive_id: "rootfs", path_on_host: overlayPath, is_root_device: true, is_read_only: false }],
-        }),
-      ).pipe(Effect.mapError((cause) => fail("start_failed", "Failed to write the Firecracker config.", cause)));
+      yield* fileSystem
+        .writeFileString(
+          path.join(root, "config.json"),
+          JSON.stringify({
+            "boot-source": { kernel_image_path: kernel },
+            drives: [
+              {
+                drive_id: "rootfs",
+                path_on_host: overlayPath,
+                is_root_device: true,
+                is_read_only: false,
+              },
+            ],
+          }),
+        )
+        .pipe(
+          Effect.mapError((cause) =>
+            fail("start_failed", "Failed to write the Firecracker config.", cause),
+          ),
+        );
       let pid: number | null = null;
       if (firecrackerHost) {
         const remote = yield* Effect.tryPromise({
@@ -255,7 +298,9 @@ const make = Effect.gen(function* () {
           },
           catch: (cause) =>
             fail(
-              cause instanceof Error && "failure" in cause && cause.failure === "firecracker_unavailable"
+              cause instanceof Error &&
+                "failure" in cause &&
+                cause.failure === "firecracker_unavailable"
                 ? "firecracker_unavailable"
                 : "kvm_unavailable",
               "Firecracker needs a Linux host with /dev/kvm.",

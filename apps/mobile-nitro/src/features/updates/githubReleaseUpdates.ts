@@ -37,9 +37,7 @@ export async function checkGithubReleaseNitroUpdate(): Promise<void> {
     version: currentVersion(),
     commit: stored.replace(/^t9io-/u, ""),
   };
-  const newer =
-    isGithubReleaseNewer(release, installed) || (stored !== release.tag && release.tag !== stored);
-  if (!newer || stored === release.tag) return;
+  if (!isGithubReleaseNewer(release, installed) || stored === release.tag) return;
 
   const platform = Platform.OS === "android" ? "android" : "ios";
   const asset = selectGithubReleaseAsset(release.assets, platform);

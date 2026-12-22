@@ -1,7 +1,6 @@
-import { useClerk } from "../../cloud/supabaseAuth";
-
 export function useClerkLoadFailed() {
-  return useClerk().status === "error";
+  // The Supabase auth shim has no failed-load status; a broken load surfaces as a missing session.
+  return false;
 }
 
 export function retryClerkLoad() {

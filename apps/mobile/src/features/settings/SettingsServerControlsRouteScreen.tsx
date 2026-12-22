@@ -324,9 +324,7 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
               {gt`Select a project with a checkout on a connected environment.`}
             </Text>
           ) : (
-            <ConnectEnvironmentPrompt
-              detail={gt`Connect an environment to change its settings.`}
-            />
+            <ConnectEnvironmentPrompt detail={gt`Connect an environment to change its settings.`} />
           )
         ) : (
           <>

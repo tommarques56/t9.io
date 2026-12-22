@@ -55,7 +55,8 @@ const makeSupabase = Effect.gen(function* () {
         verifiedEmails: email ? [email] : [],
       });
     }
-    return { sub, aud: payload.aud };
+    // exactOptionalPropertyTypes forbids an explicit `sub: undefined` on the optional field.
+    return sub === undefined ? { aud: payload.aud } : { sub, aud: payload.aud };
   };
 
   return IdentityProvider.of({
@@ -75,14 +76,13 @@ const makeSupabase = Effect.gen(function* () {
         catch: (cause) => new IdentityProviderError({ operation: "verify_oauth_token", cause }),
       });
     }),
-    getUserEmails: Effect.fn("IdentityProvider.getUserEmails")(function* (userId) {
-      return (
+    getUserEmails: (userId) =>
+      Effect.succeed(
         lastVerifiedEmails.get(userId) ?? {
           primaryEmail: null,
           verifiedEmails: [],
-        }
-      );
-    }),
+        },
+      ),
   });
 });
 

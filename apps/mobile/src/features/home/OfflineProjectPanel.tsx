@@ -24,6 +24,7 @@ export function OfflineProjectPanel(props: { readonly projectId: string }) {
   const [renameTo, setRenameTo] = useState("");
   const [conflict, setConflict] = useState<OfflineConflictChoice | null>(null);
 
+  // oxlint-disable-next-line t9io/no-unreasoned-state-sync -- loads this project's offline cache on mount and when the project changes
   useEffect(() => {
     void loadOfflineProjectCache(props.projectId).then((loaded) => {
       setCache(loaded);

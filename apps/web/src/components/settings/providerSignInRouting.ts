@@ -35,7 +35,8 @@ export function currentProviderAuthReturnUrl(
   instanceId?: string,
 ): string {
   const returnUrl = new URL(window.location.href);
-  if (returnUrl.pathname === "/welcome" && environmentId) returnUrl.hash = `agents:${environmentId}`;
+  if (returnUrl.pathname === "/welcome" && environmentId)
+    returnUrl.hash = `agents:${environmentId}`;
   if (returnUrl.pathname === "/settings/providers" && instanceId)
     returnUrl.searchParams.set("instanceId", instanceId);
   return returnUrl.toString();

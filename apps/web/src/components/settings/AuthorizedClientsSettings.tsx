@@ -2,7 +2,7 @@ import { thrownErrorMessage } from "@t9.io/client-runtime/errors";
 
 import { managedCapabilityDenial } from "@t9.io/client-runtime/contract-labels";
 import { AUTH_SCOPE_OPTIONS as PAIRING_SCOPE_OPTIONS } from "@t9.io/shared/authScopeOptions";
-import { CheckIcon, PlugIcon, PlusIcon, QrCodeIcon } from "lucide-react";
+import { CheckIcon, PlugIcon } from "lucide-react";
 import { type ReactNode, memo, useId, useRef, useState } from "react";
 import { msg, T, useGT, useMessages, plural, part, type Msg } from "gt-react";
 import {
@@ -62,7 +62,7 @@ import {
 } from "~/environments/primary";
 import { authEnvironment } from "~/state/auth";
 import { readEnvironmentScope } from "~/state/session";
-import { useManagedPolicy, usePrimaryManagedPolicy } from "~/state/managedPolicy";
+import { usePrimaryManagedPolicy } from "~/state/managedPolicy";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { ManagedControl } from "../ManagedPolicy";
 import { openUseInAnotherApp } from "../mcp/useInAnotherAppDialogStore";
@@ -327,18 +327,6 @@ const PairingLinkListRow = memo(function PairingLinkListRow({
           ) : null}
         </div>
         <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto sm:justify-end">
-          {false && shareablePairingUrl && canCopyToClipboard ? (
-            <Button
-              size="xs"
-              variant="outline"
-              aria-expanded={isQrPanelOpen}
-              aria-controls={qrPanelId}
-              onClick={() => setIsQrPanelOpen((open) => !open)}
-            >
-              <QrCodeIcon aria-hidden />
-              <T>Share</T>
-            </Button>
-          ) : null}
           <Dialog
             open={credential !== undefined && isRevealDialogOpen}
             onOpenChange={(open) => {
@@ -638,15 +626,10 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
 }: AuthorizedClientsHeaderActionProps) {
   const gt = useGT();
   const m = useMessages();
-  const pairingDenial = managedCapabilityDenial(
-    useManagedPolicy(environmentId),
-    "remoteClients",
-    m,
-  );
   const createPairingCredential = useAtomCommand(authEnvironment.createPairingCredential, {
     reportFailure: false,
   });
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [, setDialogOpen] = useState(false);
   const pairingDialogSessionRef = useRef(0);
   const [pairingLabel, setPairingLabel] = useState("");
   const [pairingScopes, setPairingScopes] = useState<ReadonlyArray<AuthGrantScope>>([
@@ -729,30 +712,11 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
         {isRevokingOtherClients ? gt`Revoking…` : gt`Revoke others`}
       </Button>
       <p className="max-w-sm text-xs text-muted-foreground">
-        <T>Phones and other devices use the same account. Direct pairing links are no longer used.</T>
+        <T>
+          Phones and other devices use the same account. Direct pairing links are no longer used.
+        </T>
       </p>
-      {false && pairingDenial !== undefined ? (
-        <ManagedControl reason={pairingDenial}>
-          <Button size="xs-multiline" className="max-w-full" variant="default" disabled>
-            <PlusIcon className="size-3" />
-            <T>Create link</T>
-          </Button>
-        </ManagedControl>
-      ) : null}
-      <Dialog
-        open={false}
-        onOpenChange={handlePairingDialogOpenChange}
-      >
-        {false ? (
-          <DialogTrigger
-            render={
-              <Button size="xs-multiline" className="max-w-full" variant="default">
-                <PlusIcon className="size-3" />
-                <T>Create link</T>
-              </Button>
-            }
-          />
-        ) : null}
+      <Dialog open={false} onOpenChange={handlePairingDialogOpenChange}>
         <DialogPopup className="max-w-md">
           <DialogHeader>
             <DialogTitle>

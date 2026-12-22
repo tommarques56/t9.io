@@ -24,7 +24,6 @@ import {
   type HeaderBarButtonSearchBarPlacementItem,
 } from "react-native-screens";
 
-
 type HeaderItem = NonNullable<NonNullable<StackHeaderConfigProps["ios"]>["leadingItems"]>[number];
 type ToolbarItem =
   | NativeStackHeaderItem
@@ -355,7 +354,9 @@ function V5StackHeaderBody(props: {
                     hideNavigationBar={false}
                     hideWhenScrolling={false}
                     allowToolbarIntegration={searchOptions?.allowToolbarIntegration ?? true}
-                    placement={bottomSearch ? "integrated" : (searchOptions?.placement ?? "automatic")}
+                    placement={
+                      bottomSearch ? "integrated" : (searchOptions?.placement ?? "automatic")
+                    }
                     placeholder={
                       mailSearch?.placeholder ??
                       searchOptions?.placeholder ??

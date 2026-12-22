@@ -1,4 +1,8 @@
-import { listSelfHostedTunnels, preferLanThenTunnel, resolveSelfHostedRelayUrl } from "@t9.io/client-runtime/tunnel/self-hosted";
+import {
+  listSelfHostedTunnels,
+  preferLanThenTunnel,
+  resolveSelfHostedRelayUrl,
+} from "@t9.io/client-runtime/tunnel/self-hosted";
 import type { EnvironmentId } from "@t9.io/contracts";
 import { T, useGT } from "gt-react";
 import { useEffect, useState } from "react";
@@ -22,10 +26,14 @@ export function AccountServicesPanel() {
   const connectDrive = useAtomCommand(cloudProjectEnvironment.remoteDriveConnect, {
     reportFailure: false,
   });
-  const openDrive = useAtomCommand(cloudProjectEnvironment.remoteDriveOpen, { reportFailure: false });
+  const openDrive = useAtomCommand(cloudProjectEnvironment.remoteDriveOpen, {
+    reportFailure: false,
+  });
   const startVm = useAtomCommand(cloudProjectEnvironment.cloudVmStart, { reportFailure: false });
   const stopVm = useAtomCommand(cloudProjectEnvironment.cloudVmStop, { reportFailure: false });
-  const checkout = useAtomCommand(cloudProjectEnvironment.billingCheckout, { reportFailure: false });
+  const checkout = useAtomCommand(cloudProjectEnvironment.billingCheckout, {
+    reportFailure: false,
+  });
   const listDrives = useAtomQueryRunner(cloudProjectEnvironment.remoteDriveList, {
     reportFailure: false,
     refresh: true,
@@ -43,10 +51,11 @@ export function AccountServicesPanel() {
     refresh: true,
   });
 
-  const [driveFolders, setDriveFolders] = useState<ReadonlyArray<{ name: string; fullPath: string }>>(
-    [],
-  );
-  const [driveProvider, setDriveProvider] = useState<(typeof DRIVE_PROVIDERS)[number]>("google-drive");
+  const [driveFolders, setDriveFolders] = useState<
+    ReadonlyArray<{ name: string; fullPath: string }>
+  >([]);
+  const [driveProvider, setDriveProvider] =
+    useState<(typeof DRIVE_PROVIDERS)[number]>("google-drive");
   const [repository, setRepository] = useState("");
   const [status, setStatus] = useState<string | null>(null);
   const [plan, setPlan] = useState<string | null>(null);
@@ -75,6 +84,7 @@ export function AccountServicesPanel() {
     return bound._tag === "Success";
   };
 
+  // oxlint-disable-next-line t9io/no-unreasoned-state-sync -- binds the account and fetches billing and VM state with retries; results stay in local state until the account or environment changes
   useEffect(() => {
     if (!account.signedIn || !account.accessToken || environmentId === null) return;
     let cancelled = false;
@@ -94,7 +104,9 @@ export function AccountServicesPanel() {
         if (billing._tag === "Success") {
           setPlan(billing.value.plan);
           setUsage(
-            billing.value.usage.map((entry) => `${entry.meter}: ${entry.used}/${entry.limit}`).join(" · "),
+            billing.value.usage
+              .map((entry) => `${entry.meter}: ${entry.used}/${entry.limit}`)
+              .join(" · "),
           );
         } else {
           setStatus(gt`Could not load plan and usage.`);
@@ -109,7 +121,15 @@ export function AccountServicesPanel() {
     return () => {
       cancelled = true;
     };
-  }, [account.signedIn, account.accessToken, environmentId]);
+  }, [
+    account.signedIn,
+    account.accessToken,
+    environmentId,
+    bindAccount,
+    billingStatus,
+    gt,
+    listVms,
+  ]);
 
   return (
     <div className="mt-6 flex w-full flex-col gap-4 text-left">
@@ -223,7 +243,9 @@ export function AccountServicesPanel() {
               });
               if (started._tag === "Failure") {
                 const cause = squashAtomCommandFailure(started);
-                setStatus(cause instanceof Error ? cause.message : gt`Could not start the cloud VM.`);
+                setStatus(
+                  cause instanceof Error ? cause.message : gt`Could not start the cloud VM.`,
+                );
                 return;
               }
               const sessions = await listVms({ environmentId, input: {} });
@@ -236,10 +258,16 @@ export function AccountServicesPanel() {
         <ul className="mt-2 flex flex-col gap-2">
           {vms.map((session) => (
             <li key={session.sessionId} className="text-xs">
-              {session.state} · dirty {String(session.dirty)} · ahead {session.ahead} · behind{" "}
-              {session.behind}
+              {gt`${{ state: session.state }} · dirty ${{ dirty: String(session.dirty) }} · ahead ${{
+                ahead: String(session.ahead),
+              }} · behind ${{ behind: String(session.behind) }}`}
               {session.guiUrl ? (
-                <a className="ml-2 underline" href={session.guiUrl} target="_blank" rel="noreferrer">
+                <a
+                  className="ml-2 underline"
+                  href={session.guiUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
                   <T>GUI test stream</T>
                 </a>
               ) : null}
@@ -283,7 +311,9 @@ export function AccountServicesPanel() {
                 const ordered = preferLanThenTunnel(
                   listed.map((entry) => ({
                     ...entry,
-                    lan: entry.httpBaseUrl.includes("127.0.0.1") || entry.httpBaseUrl.includes("localhost"),
+                    lan:
+                      entry.httpBaseUrl.includes("127.0.0.1") ||
+                      entry.httpBaseUrl.includes("localhost"),
                   })),
                 );
                 setTunnels(ordered);

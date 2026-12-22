@@ -56,10 +56,7 @@ import {
 } from "../workspace/WorkspaceFolders.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
 import * as ServerConfig from "../config.ts";
-import {
-  cloudWorkspacesRoot,
-  isCloudWorkspacePath,
-} from "../cloud/CloudWorkspacePaths.ts";
+import { cloudWorkspacesRoot, isCloudWorkspacePath } from "../cloud/CloudWorkspacePaths.ts";
 
 export interface ProjectCreateInput extends ProjectCreatePayload {
   readonly commandId: CommandId;
@@ -669,7 +666,9 @@ export const make = Effect.gen(function* () {
         });
       }
       const driveStorage =
-        input.storage === "google-drive" || input.storage === "icloud" || input.storage === "dropbox"
+        input.storage === "google-drive" ||
+        input.storage === "icloud" ||
+        input.storage === "dropbox"
           ? input.storage
           : undefined;
       const storage = insideCloud ? "cloud" : (driveStorage ?? input.storage ?? "local");

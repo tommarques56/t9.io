@@ -145,7 +145,7 @@ export function getMobileSupabaseAccountSource() {
       return () => listeners.delete(emit);
     },
     session: {
-      getToken: async () => session?.access_token ?? null,
+      getToken: async (_options?: unknown) => session?.access_token ?? null,
     },
   };
 }

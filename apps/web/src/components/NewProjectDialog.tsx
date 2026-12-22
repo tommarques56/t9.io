@@ -8,7 +8,7 @@ import {
 import { driveProviderForWhere } from "@t9.io/client-runtime/projects/home-projects";
 import type { EnvironmentId } from "@t9.io/contracts";
 import { T, useGT } from "gt-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { cloudProjectEnvironment } from "../state/cloudProjects";
 import { filesystemEnvironment } from "../state/filesystem";
@@ -49,7 +49,7 @@ export function NewProjectDialog(props: {
   const [browsePath, setBrowsePath] = useState("~/");
   const [entries, setEntries] = useState<ReadonlyArray<{ name: string; fullPath: string }>>([]);
   const [browseError, setBrowseError] = useState<string | null>(null);
-  const fields = useMemo(() => nextNewProjectFields(state.where), [state.where]);
+  const fields = nextNewProjectFields(state.where);
   const browseLocal = useAtomQueryRunner(filesystemEnvironment.browse, {
     reportFailure: false,
     refresh: true,
@@ -63,17 +63,23 @@ export function NewProjectDialog(props: {
     refresh: true,
   });
 
-  useEffect(() => {
-    if (!props.open) return;
-    setState({
-      ...DEFAULT_NEW_PROJECT_WIZARD,
-      environmentId: props.machines[0]?.id ?? null,
-    });
-    setBrowsePath("~/");
-    setEntries([]);
-    setBrowseError(null);
-  }, [props.machines, props.open]);
+  // Adjust state during render when the dialog opens or the machine list changes, instead of
+  // an effect that would render once with stale wizard state first.
+  const [resetToken, setResetToken] = useState({ open: props.open, machines: props.machines });
+  if (resetToken.open !== props.open || resetToken.machines !== props.machines) {
+    setResetToken({ open: props.open, machines: props.machines });
+    if (props.open) {
+      setState({
+        ...DEFAULT_NEW_PROJECT_WIZARD,
+        environmentId: props.machines[0]?.id ?? null,
+      });
+      setBrowsePath("~/");
+      setEntries([]);
+      setBrowseError(null);
+    }
+  }
 
+  // oxlint-disable-next-line t9io/no-unreasoned-state-sync -- browses the current folder over the wire; results land in local state after cancellation checks
   useEffect(() => {
     if (!props.open || state.createNewFolder || fields.needsGithub) return;
     let cancelled = false;

@@ -37,7 +37,8 @@ export function mergeOfflineFile(
 ): { readonly status: "clean" | "local" | "conflict"; readonly file: OfflineFileRecord } {
   if (remote === null) return { status: "local", file: local };
   if (!local.dirty) return { status: "clean", file: remote };
-  if (local.contents === remote.contents) return { status: "clean", file: { ...local, dirty: false } };
+  if (local.contents === remote.contents)
+    return { status: "clean", file: { ...local, dirty: false } };
   if (local.updatedAt >= remote.updatedAt) return { status: "local", file: local };
   return { status: "conflict", file: local };
 }
@@ -65,7 +66,10 @@ export function upsertOfflineFile(
   return { ...cache, files: [...files, file] };
 }
 
-export function removeOfflineFile(cache: OfflineProjectCache, relativePath: string): OfflineProjectCache {
+export function removeOfflineFile(
+  cache: OfflineProjectCache,
+  relativePath: string,
+): OfflineProjectCache {
   return { ...cache, files: cache.files.filter((entry) => entry.relativePath !== relativePath) };
 }
 

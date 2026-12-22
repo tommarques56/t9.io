@@ -9,7 +9,9 @@ import * as BillingService from "./BillingService.ts";
 const sign = (payload: Record<string, unknown>, secret: string) => {
   const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
-  const sig = NodeCrypto.createHmac("sha256", secret).update(`${header}.${body}`).digest("base64url");
+  const sig = NodeCrypto.createHmac("sha256", secret)
+    .update(`${header}.${body}`)
+    .digest("base64url");
   return `${header}.${body}.${sig}`;
 };
 
@@ -22,10 +24,7 @@ it.layer(layer)("BillingService", (it) => {
       process.env.T9_SUPABASE_JWT_SECRET = "test-secret";
       const accounts = yield* AccountSession.AccountSession;
       yield* accounts.bind(
-        sign(
-          { sub: "user-1", exp: Math.floor(Date.now() / 1000) + 3600 },
-          "test-secret",
-        ),
+        sign({ sub: "user-1", exp: Math.floor(Date.now() / 1000) + 3600 }, "test-secret"),
       );
       const billing = yield* BillingService.BillingService;
       yield* billing.setPlan("free");

@@ -2,12 +2,17 @@ import { GUEST_ACCOUNT, type AccountSessionSnapshot } from "@t9.io/client-runtim
 import { useEffect, useState } from "react";
 
 import { setHostedModelsSignedIn } from "../cloud/hostedModelsGate";
-import { getSupabaseClient, readSupabaseSession, syncAccountSnapshot } from "../cloud/supabaseClient";
+import {
+  getSupabaseClient,
+  readSupabaseSession,
+  syncAccountSnapshot,
+} from "../cloud/supabaseClient";
 
 export function useAccountSession(): AccountSessionSnapshot & { refresh: () => void } {
   const [snapshot, setSnapshot] = useState<AccountSessionSnapshot>(GUEST_ACCOUNT);
   const [generation, setGeneration] = useState(0);
 
+  // oxlint-disable-next-line t9io/no-unreasoned-state-sync -- keeps the account snapshot in step with the Supabase auth client while mounted
   useEffect(() => {
     let cancelled = false;
     const applySession = (session: Awaited<ReturnType<typeof readSupabaseSession>>) => {
@@ -35,6 +40,7 @@ export function useAccountSession(): AccountSessionSnapshot & { refresh: () => v
       cancelled = true;
       subscription?.unsubscribe();
     };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- generation is the refresh trigger, not a value the effect reads
   }, [generation]);
 
   return {

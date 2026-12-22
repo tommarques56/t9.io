@@ -19,12 +19,7 @@ const APP_BUNDLE_ID = isDevelopment
   : "com.t9io.t9io";
 const APP_PROTOCOL_SCHEMES = isDevelopment ? ["t9io-dev"] : ["t9io"];
 const LAUNCHER_VERSION = 22;
-const developmentMacIconPngPath = NodePath.join(
-  repoRoot,
-  "assets",
-  "prod",
-  "black-macos-1024.png",
-);
+const developmentMacIconPngPath = NodePath.join(repoRoot, "assets", "prod", "black-macos-1024.png");
 const productionMacIconPngPath = NodePath.join(repoRoot, "assets", "prod", "black-macos-1024.png");
 // oxlint-disable-next-line t9io/no-global-process-runtime -- Standalone launcher script has no Effect runtime.
 const hostPlatform = NodeOS.platform();

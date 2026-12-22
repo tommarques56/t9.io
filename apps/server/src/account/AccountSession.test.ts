@@ -7,7 +7,9 @@ import * as AccountSession from "./AccountSession.ts";
 const sign = (payload: Record<string, unknown>, secret: string) => {
   const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
-  const sig = NodeCrypto.createHmac("sha256", secret).update(`${header}.${body}`).digest("base64url");
+  const sig = NodeCrypto.createHmac("sha256", secret)
+    .update(`${header}.${body}`)
+    .digest("base64url");
   return `${header}.${body}.${sig}`;
 };
 

@@ -35,9 +35,7 @@ export class CloudWorkspace extends Context.Service<
       },
       CloudWorkspaceError
     >;
-    readonly browse: (
-      input: CloudWorkspaceBrowseInput,
-    ) => Effect.Effect<
+    readonly browse: (input: CloudWorkspaceBrowseInput) => Effect.Effect<
       {
         readonly root: string;
         readonly parentPath: string;
@@ -45,9 +43,7 @@ export class CloudWorkspace extends Context.Service<
       },
       CloudWorkspaceError
     >;
-    readonly create: (
-      input: CloudWorkspaceCreateInput,
-    ) => Effect.Effect<
+    readonly create: (input: CloudWorkspaceCreateInput) => Effect.Effect<
       {
         readonly projectId: ProjectId;
         readonly workspaceRoot: string;
@@ -55,9 +51,7 @@ export class CloudWorkspace extends Context.Service<
       },
       CloudWorkspaceError
     >;
-    readonly open: (
-      input: CloudWorkspaceOpenInput,
-    ) => Effect.Effect<
+    readonly open: (input: CloudWorkspaceOpenInput) => Effect.Effect<
       {
         readonly projectId: ProjectId;
         readonly workspaceRoot: string;
@@ -98,11 +92,13 @@ const make = Effect.gen(function* () {
   const accountRoot = Effect.gen(function* () {
     const account = yield* requireCloudAccount;
     const root = cloudWorkspacesRoot(path, config.baseDir, account.accountId);
-    yield* fileSystem.makeDirectory(root, { recursive: true }).pipe(
-      Effect.mapError((cause) =>
-        fail("create_failed", "Failed to create the cloud workspace root.", root, cause),
-      ),
-    );
+    yield* fileSystem
+      .makeDirectory(root, { recursive: true })
+      .pipe(
+        Effect.mapError((cause) =>
+          fail("create_failed", "Failed to create the cloud workspace root.", root, cause),
+        ),
+      );
     return { accountId: account.accountId, root };
   });
 
@@ -112,9 +108,13 @@ const make = Effect.gen(function* () {
   };
 
   const listDirectory = Effect.fn("CloudWorkspace.listDirectory")(function* (directory: string) {
-    const names = yield* fileSystem.readDirectory(directory).pipe(
-      Effect.mapError((cause) => fail("not_found", `Failed to list '${directory}'.`, directory, cause)),
-    );
+    const names = yield* fileSystem
+      .readDirectory(directory)
+      .pipe(
+        Effect.mapError((cause) =>
+          fail("not_found", `Failed to list '${directory}'.`, directory, cause),
+        ),
+      );
     const entries = [];
     for (const name of names) {
       if (name.startsWith(".")) continue;
@@ -141,7 +141,11 @@ const make = Effect.gen(function* () {
       const requested = input.partialPath?.trim() ? path.resolve(root, input.partialPath) : root;
       const directory = resolveInsideRoot(requested, root);
       if (directory === undefined) {
-        return yield* fail("outside_root", "That folder is outside the cloud workspace.", requested);
+        return yield* fail(
+          "outside_root",
+          "That folder is outside the cloud workspace.",
+          requested,
+        );
       }
       const exists = yield* fileSystem.exists(directory).pipe(Effect.orElseSucceed(() => false));
       if (!exists) {
@@ -158,14 +162,26 @@ const make = Effect.gen(function* () {
   const create: CloudWorkspace["Service"]["create"] = Effect.fn("CloudWorkspace.create")(
     function* (input) {
       const { root } = yield* accountRoot;
-      const folderName = input.name.trim().replace(/[^a-zA-Z0-9._-]+/gu, "-").replace(/^-|-$/gu, "") || "project";
+      const folderName =
+        input.name
+          .trim()
+          .replace(/[^a-zA-Z0-9._-]+/gu, "-")
+          .replace(/^-|-$/gu, "") || "project";
       const workspaceRoot = path.join(root, folderName);
-      yield* fileSystem.makeDirectory(workspaceRoot, { recursive: true }).pipe(
-        Effect.mapError((cause) => fail("create_failed", `Failed to create '${workspaceRoot}'.`, workspaceRoot, cause)),
-      );
-      const id = yield* random.uuidV4().pipe(
-        Effect.mapError((cause) => fail("create_failed", "Failed to allocate a project id.", undefined, cause)),
-      );
+      yield* fileSystem
+        .makeDirectory(workspaceRoot, { recursive: true })
+        .pipe(
+          Effect.mapError((cause) =>
+            fail("create_failed", `Failed to create '${workspaceRoot}'.`, workspaceRoot, cause),
+          ),
+        );
+      const id = yield* random
+        .uuidV4()
+        .pipe(
+          Effect.mapError((cause) =>
+            fail("create_failed", "Failed to allocate a project id.", undefined, cause),
+          ),
+        );
       const project = yield* projects
         .create({
           commandId: CommandId.make(`cloud-project:${id}`),
@@ -175,83 +191,115 @@ const make = Effect.gen(function* () {
           storage: "cloud",
           createWorkspaceRootIfMissing: true,
         })
-        .pipe(Effect.mapError((cause) => fail("create_failed", cause.message, workspaceRoot, cause)));
+        .pipe(
+          Effect.mapError((cause) => fail("create_failed", cause.message, workspaceRoot, cause)),
+        );
       return { projectId: project.id, workspaceRoot: project.workspaceRoot };
     },
   );
 
-  const open: CloudWorkspace["Service"]["open"] = Effect.fn("CloudWorkspace.open")(function* (input) {
-    const { root } = yield* accountRoot;
-    const workspaceRoot = resolveInsideRoot(input.workspaceRoot, root);
-    if (workspaceRoot === undefined) {
-      return yield* fail(
-        "outside_root",
-        "That folder is outside the cloud workspace.",
-        input.workspaceRoot,
-      );
-    }
-    const stat = yield* fileSystem.stat(workspaceRoot).pipe(
-      Effect.mapError((cause) => fail("not_found", `Cloud folder '${workspaceRoot}' was not found.`, workspaceRoot, cause)),
-    );
-    if (stat.type !== "Directory") {
-      return yield* fail("not_directory", `'${workspaceRoot}' is not a folder.`, workspaceRoot);
-    }
-    const existing = yield* projects.getByWorkspaceRoot(workspaceRoot).pipe(
-      Effect.mapError((cause) => fail("create_failed", "Failed to read the cloud project.", workspaceRoot, cause)),
-    );
-    if (Option.isSome(existing)) {
-      return { projectId: existing.value.id, workspaceRoot };
-    }
-    const id = yield* random.uuidV4().pipe(
-      Effect.mapError((cause) => fail("create_failed", "Failed to allocate a project id.", workspaceRoot, cause)),
-    );
-    const created = yield* projects
-      .create({
-        commandId: CommandId.make(`cloud-project:${id}`),
-        projectId: ProjectId.make(id),
-        title: input.title?.trim() || path.basename(workspaceRoot),
-        workspaceRoot,
-        storage: "cloud",
-      })
-      .pipe(
-        Effect.mapError((cause) => fail("create_failed", "Failed to open the cloud project.", workspaceRoot, cause)),
-      );
-    return { projectId: created.id, workspaceRoot };
-  });
-
-  const importFile: CloudWorkspace["Service"]["importFile"] = Effect.fn("CloudWorkspace.importFile")(
+  const open: CloudWorkspace["Service"]["open"] = Effect.fn("CloudWorkspace.open")(
     function* (input) {
       const { root } = yield* accountRoot;
-      const project = yield* projects.getById(input.projectId).pipe(
-        Effect.mapError((cause) => fail("not_found", "The cloud project was not found.", undefined, cause)),
-      );
-      if (Option.isNone(project) || (project.value.storage ?? "local") !== "cloud") {
-        return yield* fail("not_cloud_project", "Files can only be imported into a cloud project.");
-      }
-      if (!isCloudWorkspacePath(path, project.value.workspaceRoot, root)) {
+      const workspaceRoot = resolveInsideRoot(input.workspaceRoot, root);
+      if (workspaceRoot === undefined) {
         return yield* fail(
           "outside_root",
-          "That project is outside the cloud workspace.",
-          project.value.workspaceRoot,
+          "That folder is outside the cloud workspace.",
+          input.workspaceRoot,
         );
       }
-      const contents =
-        input.encoding === "base64"
-          ? Buffer.from(input.contents, "base64").toString("utf8")
-          : input.contents;
-      return yield* workspaceFileSystem
-        .writeFile({
-          cwd: project.value.workspaceRoot,
-          relativePath: input.relativePath,
-          contents,
+      const stat = yield* fileSystem
+        .stat(workspaceRoot)
+        .pipe(
+          Effect.mapError((cause) =>
+            fail(
+              "not_found",
+              `Cloud folder '${workspaceRoot}' was not found.`,
+              workspaceRoot,
+              cause,
+            ),
+          ),
+        );
+      if (stat.type !== "Directory") {
+        return yield* fail("not_directory", `'${workspaceRoot}' is not a folder.`, workspaceRoot);
+      }
+      const existing = yield* projects
+        .getByWorkspaceRoot(workspaceRoot)
+        .pipe(
+          Effect.mapError((cause) =>
+            fail("create_failed", "Failed to read the cloud project.", workspaceRoot, cause),
+          ),
+        );
+      if (Option.isSome(existing)) {
+        return { projectId: existing.value.id, workspaceRoot };
+      }
+      const id = yield* random
+        .uuidV4()
+        .pipe(
+          Effect.mapError((cause) =>
+            fail("create_failed", "Failed to allocate a project id.", workspaceRoot, cause),
+          ),
+        );
+      const created = yield* projects
+        .create({
+          commandId: CommandId.make(`cloud-project:${id}`),
+          projectId: ProjectId.make(id),
+          title: input.title?.trim() || path.basename(workspaceRoot),
+          workspaceRoot,
+          storage: "cloud",
         })
         .pipe(
           Effect.mapError((cause) =>
-            fail("import_failed", `Failed to import '${input.relativePath}'.`, input.relativePath, cause),
+            fail("create_failed", "Failed to open the cloud project.", workspaceRoot, cause),
           ),
         );
+      return { projectId: created.id, workspaceRoot };
     },
   );
+
+  const importFile: CloudWorkspace["Service"]["importFile"] = Effect.fn(
+    "CloudWorkspace.importFile",
+  )(function* (input) {
+    const { root } = yield* accountRoot;
+    const project = yield* projects
+      .getById(input.projectId)
+      .pipe(
+        Effect.mapError((cause) =>
+          fail("not_found", "The cloud project was not found.", undefined, cause),
+        ),
+      );
+    if (Option.isNone(project) || (project.value.storage ?? "local") !== "cloud") {
+      return yield* fail("not_cloud_project", "Files can only be imported into a cloud project.");
+    }
+    if (!isCloudWorkspacePath(path, project.value.workspaceRoot, root)) {
+      return yield* fail(
+        "outside_root",
+        "That project is outside the cloud workspace.",
+        project.value.workspaceRoot,
+      );
+    }
+    const contents =
+      input.encoding === "base64"
+        ? Buffer.from(input.contents, "base64").toString("utf8")
+        : input.contents;
+    return yield* workspaceFileSystem
+      .writeFile({
+        cwd: project.value.workspaceRoot,
+        relativePath: input.relativePath,
+        contents,
+      })
+      .pipe(
+        Effect.mapError((cause) =>
+          fail(
+            "import_failed",
+            `Failed to import '${input.relativePath}'.`,
+            input.relativePath,
+            cause,
+          ),
+        ),
+      );
+  });
 
   return CloudWorkspace.of({
     describe,

@@ -11,7 +11,10 @@ import { useEffect, useState } from "react";
 import { Text, TextInput, View } from "nitro-ui-renderer";
 
 import { useMessages } from "../../i18n/messages.ts";
-import { loadOfflineProjectCache, saveOfflineProjectCache } from "../../offline/projectCacheStore.ts";
+import {
+  loadOfflineProjectCache,
+  saveOfflineProjectCache,
+} from "../../offline/projectCacheStore.ts";
 import { useTheme } from "../../ui/theme.ts";
 import { HomeDropdown } from "./HomeDropdown.tsx";
 

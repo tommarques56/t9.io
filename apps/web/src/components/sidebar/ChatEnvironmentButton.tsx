@@ -48,7 +48,7 @@ export function ChatEnvironmentButton({
               <T>Choose this device, or a distant connected device.</T>
             </DialogDescription>
           </DialogHeader>
-          <DialogPanel className="grid gap-2">
+          <DialogPanel>
             <Button
               variant="outline"
               onClick={() => {

@@ -52,7 +52,6 @@
     "test": "vp test run --project unit --project react"
   },
   "dependencies": {
-    "@supabase/supabase-js": "catalog:",
     "@effect/atom-react": "catalog:",
     "@exodus/bytes": "1.15.1",
     "@expo-google-fonts/dm-sans": "^0.4.2",
@@ -70,6 +69,7 @@
     "@react-navigation/elements": "2.9.45",
     "@react-navigation/native": "7.5.1",
     "@react-navigation/native-stack": "7.21.0",
+    "@supabase/supabase-js": "catalog:",
     "@t9.io/client-runtime": "workspace:*",
     "@t9.io/contracts": "workspace:*",
     "@t9.io/mobile-highlights-native": "file:./modules/t9-highlights",

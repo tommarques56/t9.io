@@ -27,7 +27,6 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Redacted from "effect/Redacted";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 
@@ -82,13 +81,6 @@ const optionalTrimmed = (name: string) =>
     Effect.map(Option.filter((value) => value.length > 0)),
     Effect.orDie,
   );
-
-const clerkFrontendApiUrl = (publishableKey: string): string | null => {
-  const match = /^pk_(?:live|test)_([A-Za-z0-9+/=_-]+)$/u.exec(publishableKey.trim());
-  if (!match?.[1]) return null;
-  const decoded = Buffer.from(match[1], "base64").toString("utf8").replace(/\$$/u, "").trim();
-  return decoded.length > 0 ? `https://${decoded}` : null;
-};
 
 const acquireLiveClerkSession = Effect.fn("LiveStage.acquireLiveClerkSession")(function* () {
   const prebuiltToken = yield* optionalTrimmed("RELAY_LIVE_SUPABASE_TOKEN");

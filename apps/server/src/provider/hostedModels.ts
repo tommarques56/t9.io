@@ -1,8 +1,4 @@
-import {
-  ProviderDriverKind,
-  ProviderInstanceId,
-  type ServerProvider,
-} from "@t9.io/contracts";
+import { ProviderDriverKind, ProviderInstanceId, type ServerProvider } from "@t9.io/contracts";
 
 export const T9_HOSTED_INSTANCE_ID = "t9-hosted";
 

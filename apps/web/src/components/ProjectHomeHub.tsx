@@ -10,12 +10,7 @@ import { WorkspacePageHeader } from "./WorkspacePageHeader";
 import { isElectron } from "../env";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { useGT } from "gt-react";
-import {
-  Menu,
-  MenuItem,
-  MenuPopup,
-  MenuTrigger,
-} from "./ui/menu";
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from "./ui/menu";
 
 export function ProjectHomeHub(props: {
   readonly projects: ReadonlyArray<EnvironmentProject>;
@@ -65,11 +60,7 @@ export function ProjectHomeHub(props: {
                   <Menu>
                     <MenuTrigger
                       render={
-                        <Button
-                          size="icon-sm"
-                          variant="ghost"
-                          aria-label={gt`Project actions`}
-                        />
+                        <Button size="icon-sm" variant="ghost" aria-label={gt`Project actions`} />
                       }
                     >
                       <MoreHorizontalIcon className="size-4" />

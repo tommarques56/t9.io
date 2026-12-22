@@ -5,7 +5,9 @@ import * as NodeCrypto from "node:crypto";
 
 const kvmAvailable = NodeFS.existsSync("/dev/kvm");
 if (!kvmAvailable) {
-  console.error("Firecracker orchestrator requires /dev/kvm; start requests will fail with kvm_unavailable");
+  console.error(
+    "Firecracker orchestrator requires /dev/kvm; start requests will fail with kvm_unavailable",
+  );
 }
 
 const sessions = new Map();

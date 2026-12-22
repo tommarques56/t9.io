@@ -41,7 +41,9 @@ export function HostedEmptyState() {
             </EmptyTitle>
             <EmptyDescription>
               {localEnvironmentOff ? (
-                <T>Pair this desktop to an already reachable machine, or start T9.io on a server.</T>
+                <T>
+                  Pair this desktop to an already reachable machine, or start T9.io on a server.
+                </T>
               ) : cloudEnabled ? (
                 <T>Your agents run on your computer.</T>
               ) : (

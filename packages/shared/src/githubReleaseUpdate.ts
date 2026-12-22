@@ -125,21 +125,27 @@ export function selectGithubReleaseAsset(
       );
     case "darwin-x64":
       return (
-        named((name) => name.endsWith(".dmg") && (name.includes("x64") || name.includes("amd64"))) ??
-        named((name) => name.endsWith(".dmg"))
+        named(
+          (name) => name.endsWith(".dmg") && (name.includes("x64") || name.includes("amd64")),
+        ) ?? named((name) => name.endsWith(".dmg"))
       );
     case "win32-x64":
       return named((name) => name.endsWith(".exe"));
     case "linux-x64":
     case "linux-arm64":
       return (
-        named((name) => name.endsWith(".deb") && (platform === "linux-arm64" ? name.includes("arm64") : true)) ??
-        named((name) => name.endsWith(".deb"))
+        named(
+          (name) =>
+            name.endsWith(".deb") && (platform === "linux-arm64" ? name.includes("arm64") : true),
+        ) ?? named((name) => name.endsWith(".deb"))
       );
     case "android":
       return named((name) => name.endsWith(".apk"));
     case "ios":
-      return named((name) => name.endsWith(".ipa")) ?? named((name) => name.includes("ios") && name.endsWith(".zip"));
+      return (
+        named((name) => name.endsWith(".ipa")) ??
+        named((name) => name.includes("ios") && name.endsWith(".zip"))
+      );
     case "web":
       return named((name) => name.endsWith("-web.tar.gz") || name.endsWith("web.tar.gz"));
   }
@@ -197,7 +203,8 @@ export function parseGithubReleasePayload(payload: unknown): GithubReleaseInfo |
     name,
     version,
     commit: parseGithubReleaseCommit(tag),
-    htmlUrl: typeof body.html_url === "string" ? body.html_url : githubReleasePageUrl(undefined, tag),
+    htmlUrl:
+      typeof body.html_url === "string" ? body.html_url : githubReleasePageUrl(undefined, tag),
     publishedAt: typeof body.published_at === "string" ? body.published_at : null,
     assets,
   };

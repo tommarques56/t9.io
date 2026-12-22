@@ -28,7 +28,10 @@ const decodeJwtPayload = (token: string): Record<string, unknown> | null => {
   const parts = token.split(".");
   if (parts.length < 2 || parts[1] === undefined) return null;
   try {
-    return JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8")) as Record<string, unknown>;
+    return JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8")) as Record<
+      string,
+      unknown
+    >;
   } catch {
     return null;
   }
@@ -36,7 +39,12 @@ const decodeJwtPayload = (token: string): Record<string, unknown> | null => {
 
 const verifyHs256 = (token: string, secret: string): boolean => {
   const parts = token.split(".");
-  if (parts.length !== 3 || parts[0] === undefined || parts[1] === undefined || parts[2] === undefined) {
+  if (
+    parts.length !== 3 ||
+    parts[0] === undefined ||
+    parts[1] === undefined ||
+    parts[2] === undefined
+  ) {
     return false;
   }
   const expected = NodeCrypto.createHmac("sha256", secret)
@@ -55,32 +63,37 @@ const make = Effect.gen(function* () {
     process.env.T9_SUPABASE_JWT_SECRET?.trim() || process.env.SUPABASE_JWT_SECRET?.trim() || "";
   const requiredForCloud = () => supabaseUrl().length > 0;
 
-  const bind: AccountSession["Service"]["bind"] = Effect.fn("AccountSession.bind")(function* (accessToken) {
-    if (!requiredForCloud() && jwtSecret().length === 0) {
-      return yield* fail("not_configured", "Supabase account login is not configured on this server.");
-    }
-    if (jwtSecret().length > 0 && !verifyHs256(accessToken, jwtSecret())) {
-      return yield* fail("invalid_token", "The account token could not be verified.");
-    }
-    const payload = decodeJwtPayload(accessToken);
-    const accountId = typeof payload?.sub === "string" ? payload.sub : "";
-    if (accountId.length === 0) {
-      return yield* fail("invalid_token", "The account token has no subject.");
-    }
-    const exp = typeof payload?.exp === "number" ? payload.exp : 0;
-    if (exp > 0 && exp * 1000 < Date.now()) {
-      return yield* fail("invalid_token", "The account token has expired.");
-    }
-    const email = typeof payload?.email === "string" ? payload.email : null;
-    const bound: AccountSessionValue = {
-      accountId,
-      email,
-      boundAt: DateTime.formatIso(yield* DateTime.now),
-    };
-    yield* Ref.set(session, bound);
-    process.env.T9_CLOUD_ACCOUNT_ID = accountId;
-    return bound;
-  });
+  const bind: AccountSession["Service"]["bind"] = Effect.fn("AccountSession.bind")(
+    function* (accessToken) {
+      if (!requiredForCloud() && jwtSecret().length === 0) {
+        return yield* fail(
+          "not_configured",
+          "Supabase account login is not configured on this server.",
+        );
+      }
+      if (jwtSecret().length > 0 && !verifyHs256(accessToken, jwtSecret())) {
+        return yield* fail("invalid_token", "The account token could not be verified.");
+      }
+      const payload = decodeJwtPayload(accessToken);
+      const accountId = typeof payload?.sub === "string" ? payload.sub : "";
+      if (accountId.length === 0) {
+        return yield* fail("invalid_token", "The account token has no subject.");
+      }
+      const exp = typeof payload?.exp === "number" ? payload.exp : 0;
+      if (exp > 0 && exp * 1000 < Date.now()) {
+        return yield* fail("invalid_token", "The account token has expired.");
+      }
+      const email = typeof payload?.email === "string" ? payload.email : null;
+      const bound: AccountSessionValue = {
+        accountId,
+        email,
+        boundAt: DateTime.formatIso(yield* DateTime.now),
+      };
+      yield* Ref.set(session, bound);
+      process.env.T9_CLOUD_ACCOUNT_ID = accountId;
+      return bound;
+    },
+  );
 
   return AccountSession.of({
     bind,

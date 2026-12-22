@@ -35,9 +35,13 @@ export const routeLayer = Layer.unwrap(
       "POST",
       "/billing/stripe-webhook",
       Effect.gen(function* () {
-        const secret = process.env.T9_STRIPE_WEBHOOK_SECRET?.trim() || process.env.STRIPE_WEBHOOK_SECRET?.trim();
+        const secret =
+          process.env.T9_STRIPE_WEBHOOK_SECRET?.trim() || process.env.STRIPE_WEBHOOK_SECRET?.trim();
         if (!secret) {
-          return HttpServerResponse.jsonUnsafe({ error: "stripe_webhook_unconfigured" }, { status: 404 });
+          return HttpServerResponse.jsonUnsafe(
+            { error: "stripe_webhook_unconfigured" },
+            { status: 404 },
+          );
         }
         const request = yield* HttpServerRequest.HttpServerRequest;
         const payload = yield* request.text;
@@ -51,7 +55,8 @@ export const routeLayer = Layer.unwrap(
         };
         const plan = event.data?.object?.metadata?.plan;
         if (
-          (event.type === "checkout.session.completed" || event.type === "customer.subscription.updated") &&
+          (event.type === "checkout.session.completed" ||
+            event.type === "customer.subscription.updated") &&
           (plan === "free" || plan === "pro" || plan === "team")
         ) {
           yield* billing.setPlan(plan);

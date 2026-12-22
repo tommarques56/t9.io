@@ -20,9 +20,7 @@ interface StoredRelease {
 }
 
 function currentVersion(): string {
-  return (
-    (Constants.expoConfig?.extra?.githubReleaseVersion as string | undefined) ?? "0.1.18"
-  );
+  return (Constants.expoConfig?.extra?.githubReleaseVersion as string | undefined) ?? "0.1.18";
 }
 
 function currentCommit(): string | null {

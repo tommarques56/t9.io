@@ -1293,7 +1293,10 @@ export const layerTokenApi = HttpApiBuilder.group(
           identityProvider,
           args.payload.subject_token,
         ).pipe(Effect.catch(() => relayAuthInvalidError("invalid_bearer")));
-        if (!verified.sub || !hasExpectedSupabaseAudience(verified.aud, config.supabaseJwtAudience)) {
+        if (
+          !verified.sub ||
+          !hasExpectedSupabaseAudience(verified.aud, config.supabaseJwtAudience)
+        ) {
           return yield* relayAuthInvalidError("invalid_bearer");
         }
         const proofKeyThumbprint = yield* requireDpopProof().pipe(

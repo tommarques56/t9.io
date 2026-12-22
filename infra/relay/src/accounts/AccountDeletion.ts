@@ -1,6 +1,5 @@
 import { RelayApi } from "@t9.io/contracts/relay";
 import { and, asc, eq, gt, isNotNull, isNull, lte, sql } from "drizzle-orm";
-import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -8,9 +7,7 @@ import * as Mac from "effect/crypto/Mac";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
-import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import * as Base64 from "effect/encoding/Base64";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
@@ -394,63 +391,6 @@ const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(AccountDeletion, make);
-
-// Svix, which signs Clerk webhooks, rejects timestamps more than five minutes off.
-const SVIX_TIMESTAMP_TOLERANCE_SECONDS = 5 * 60;
-
-/** Verifies Svix's `v1` HMAC-SHA256 signature over `<id>.<timestamp>.<body>`. */
-const verifyClerkSignature = Effect.fn("relay.account_deletion.verify_clerk_signature")(
-  function* (
-    signingSecret: Redacted.Redacted<string>,
-    headers: HttpServerRequest.HttpServerRequest["headers"],
-    body: string,
-  ) {
-    const id = headers["svix-id"];
-    const timestamp = headers["svix-timestamp"];
-    const signatures = headers["svix-signature"];
-    if (!id || !timestamp || !signatures) return false;
-    const signedAtSeconds = Number(timestamp);
-    const nowSeconds = (yield* Clock.currentTimeMillis) / 1_000;
-    if (
-      !Number.isInteger(signedAtSeconds) ||
-      Math.abs(nowSeconds - signedAtSeconds) > SVIX_TIMESTAMP_TOLERANCE_SECONDS
-    ) {
-      return false;
-    }
-    const keyBytes = Base64.decode(Redacted.value(signingSecret).replace(/^whsec_/, ""));
-    if (Result.isFailure(keyBytes)) return false;
-    const mac = yield* Mac.Mac;
-    const key = yield* Mac.key(Mac.hmacSha256, keyBytes.success);
-    const signed = new TextEncoder().encode(`${id}.${timestamp}.${body}`);
-    // The header lists space-separated `<version>,<base64 tag>` entries, one per active secret.
-    for (const entry of signatures.split(" ")) {
-      const [version, encoded] = entry.split(",");
-      if (version !== "v1" || encoded === undefined) continue;
-      const tag = Base64.decode(encoded);
-      if (Result.isSuccess(tag) && (yield* mac.verify(key, tag.success, signed))) return true;
-    }
-    return false;
-  },
-  Effect.orElseSucceed(() => false),
-);
-
-const ClerkEvent = Schema.fromJsonString(
-  Schema.Struct({ type: Schema.String, data: Schema.Unknown }),
-);
-const decodeClerkEvent = Schema.decodeUnknownEffect(ClerkEvent);
-// Clerk added the full user under `data.user` in November 2026; older deliveries carry only the id.
-const ClerkDeletedUser = Schema.Struct({
-  id: Schema.String.check(Schema.isNonEmpty()),
-  user: Schema.optional(
-    Schema.Struct({
-      primary_email_address_id: Schema.optional(Schema.NullOr(Schema.String)),
-      email_addresses: Schema.optional(
-        Schema.Array(Schema.Struct({ id: Schema.String, email_address: Schema.String })),
-      ),
-    }),
-  ),
-});
-const decodeClerkDeletedUser = Schema.decodeUnknownEffect(ClerkDeletedUser);
 
 const SupabaseDeletedUser = Schema.Struct({
   type: Schema.optional(Schema.String),

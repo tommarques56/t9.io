@@ -124,7 +124,12 @@ const make = Effect.gen(function* () {
       );
       return;
     }
-    if (!releaseIsNewer && marker?.tag && marker.tag !== release.tag && release.version === installed.version) {
+    if (
+      !releaseIsNewer &&
+      marker?.tag &&
+      marker.tag !== release.tag &&
+      release.version === installed.version
+    ) {
       await applyWebRelease(staticDir, release);
       return;
     }

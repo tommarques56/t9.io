@@ -21,8 +21,7 @@ export function headerReservedTitleWidth(input: {
   readonly trailingCount: number;
   readonly liquidGlass: boolean;
 }): number {
-  const buttonWidth =
-    HEADER_BAR_BUTTON_WIDTH + (input.liquidGlass ? HEADER_GLASS_BUTTON_EXTRA : 0);
+  const buttonWidth = HEADER_BAR_BUTTON_WIDTH + (input.liquidGlass ? HEADER_GLASS_BUTTON_EXTRA : 0);
   const buttonCount =
     (input.canGoBack ? 1 : 0) +
     (input.searchButton ? 1 : 0) +
@@ -32,10 +31,5 @@ export function headerReservedTitleWidth(input: {
     input.liquidGlass && input.searchButton && input.trailingCount > 0
       ? HEADER_SEARCH_GROUP_GAP
       : 0;
-  return (
-    HEADER_BAR_MARGINS +
-    HEADER_TITLE_CLEARANCE +
-    buttonCount * buttonWidth +
-    searchGap
-  );
+  return HEADER_BAR_MARGINS + HEADER_TITLE_CLEARANCE + buttonCount * buttonWidth + searchGap;
 }

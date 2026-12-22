@@ -1,12 +1,4 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { T } from "gt-react";
 
@@ -20,6 +12,7 @@ import {
   DialogTitle,
 } from "../components/ui/dialog";
 import { I18nProvider } from "../i18n/I18nProvider";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "../components/ui/tooltip";
 import {
   getSupabaseClient,
   hasSupabasePublicConfig,
@@ -37,7 +30,7 @@ interface SupabaseAuthState {
 }
 
 interface SupabaseAuthContextValue extends SupabaseAuthState {
-  readonly getToken: () => Promise<string | null>;
+  readonly getToken: (options?: unknown) => Promise<string | null>;
   readonly signOut: (options?: { readonly redirectUrl?: string }) => Promise<void>;
   readonly openSignIn: (options?: unknown) => void;
   readonly openSignUp: (options?: unknown) => void;
@@ -63,13 +56,11 @@ export function SupabaseAuthProvider({ children }: { readonly children: ReactNod
   const [session, setSession] = useState<Session | null>(null);
   const [prompt, setPrompt] = useState<AuthPromptMode | null>(null);
 
+  // oxlint-disable-next-line t9io/no-unreasoned-state-sync -- keeps session state in step with the Supabase auth client while the provider is mounted
   useEffect(() => {
     const supabase = getSupabaseClient();
-    if (supabase === null) {
-      setIsLoaded(true);
-      setSession(null);
-      return;
-    }
+    // Without a public config the initial state is already loaded and signed out.
+    if (supabase === null) return;
     let cancelled = false;
     void readSupabaseSession().then((next) => {
       if (cancelled) return;
@@ -87,31 +78,28 @@ export function SupabaseAuthProvider({ children }: { readonly children: ReactNod
     };
   }, []);
 
-  const getToken = useCallback(async () => {
+  const getToken = async (_options?: unknown) => {
     const current = session ?? (await readSupabaseSession());
     return current?.access_token ?? null;
-  }, [session]);
+  };
 
-  const signOut = useCallback(async (options?: { readonly redirectUrl?: string }) => {
+  const signOut = async (options?: { readonly redirectUrl?: string }) => {
     await signOutAccount();
     setSession(null);
     if (options?.redirectUrl) window.location.assign(options.redirectUrl);
-  }, []);
+  };
 
-  const value = useMemo<SupabaseAuthContextValue>(
-    () => ({
-      isLoaded,
-      session,
-      user: session?.user ?? null,
-      prompt,
-      getToken,
-      signOut,
-      openSignIn: () => setPrompt("sign-in"),
-      openSignUp: () => setPrompt("sign-up"),
-      closePrompt: () => setPrompt(null),
-    }),
-    [getToken, isLoaded, prompt, session, signOut],
-  );
+  const value: SupabaseAuthContextValue = {
+    isLoaded,
+    session,
+    user: session?.user ?? null,
+    prompt,
+    getToken,
+    signOut,
+    openSignIn: () => setPrompt("sign-in"),
+    openSignUp: () => setPrompt("sign-up"),
+    closePrompt: () => setPrompt(null),
+  };
 
   return (
     <SupabaseAuthContext.Provider value={value}>
@@ -148,8 +136,6 @@ export function SupabaseAuthProvider({ children }: { readonly children: ReactNod
     </SupabaseAuthContext.Provider>
   );
 }
-
-export const ClerkProvider = SupabaseAuthProvider;
 
 export function useAuth(_options?: { readonly treatPendingAsSignedOut?: boolean }) {
   const auth = useContext(SupabaseAuthContext);
@@ -205,16 +191,26 @@ export function UserButton({
   const { user } = useUser();
   const clerk = useClerk();
   if (!user) return null;
+  const email = user.primaryEmailAddress?.emailAddress;
+  const signOutButton = (
+    <button
+      type="button"
+      className="truncate rounded-lg px-1 py-0.5 text-left text-xs hover:bg-sidebar-row-hover"
+      onClick={() => void clerk.signOut()}
+    >
+      {email ?? user.id}
+    </button>
+  );
   return (
     <div className="flex flex-col gap-1">
-      <button
-        type="button"
-        className="truncate rounded-lg px-1 py-0.5 text-left text-xs hover:bg-sidebar-row-hover"
-        onClick={() => void clerk.signOut()}
-        title={user.primaryEmailAddress?.emailAddress ?? undefined}
-      >
-        {user.primaryEmailAddress?.emailAddress ?? user.id}
-      </button>
+      {email ? (
+        <Tooltip>
+          <TooltipTrigger render={signOutButton} />
+          <TooltipPopup>{email}</TooltipPopup>
+        </Tooltip>
+      ) : (
+        signOutButton
+      )}
       {children}
     </div>
   );

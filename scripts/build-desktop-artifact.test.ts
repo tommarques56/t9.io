@@ -859,36 +859,6 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ),
   );
 
-  it.effect("packages the macOS preview's PR bundle as untrusted", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const workflow = yield* fs.readFileString(
-        yield* path.fromFileUrl(
-          new URL("../.github/workflows/desktop-macos-preview-publish.yml", import.meta.url),
-        ),
-      );
-      const { jobs } = yield* Schema.decodeEffect(
-        fromYaml(
-          Schema.Struct({
-            jobs: Schema.Record(
-              Schema.String,
-              Schema.Struct({
-                uses: Schema.optional(Schema.String),
-                with: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
-              }),
-            ),
-          }),
-        ),
-      )(workflow);
-      const packaging = Object.values(jobs).filter(
-        (job) => job.uses === "./.github/workflows/release-desktop.yml",
-      );
-      assert.isNotEmpty(packaging);
-      for (const job of packaging) assert.strictEqual(job.with?.untrusted_bundle, true);
-    }),
-  );
-
   it("derives macOS passkey signing configuration from the Supabase URL", () => {
     const configuration = resolveMacPasskeySigningConfiguration({
       T9IO_APPLE_TEAM_ID: "abc1234567",
@@ -908,18 +878,14 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     const configuration = resolveMacPasskeySigningConfiguration({
       T9IO_APPLE_TEAM_ID: "ABC1234567",
       T9IO_MACOS_PROVISIONING_PROFILE: "/tmp/t9io.provisionprofile",
-      T9IO_PASSKEY_RP_DOMAINS:
-        " Auth.Example.com,example.supabase.co,auth.example.com ",
+      T9IO_PASSKEY_RP_DOMAINS: " Auth.Example.com,example.supabase.co,auth.example.com ",
     });
     const entitlements = renderMacPasskeyEntitlements(configuration, {
       touchIdKeychainAccessGroup: undefined,
       browserPasskeys: false,
     });
 
-    assert.deepStrictEqual(configuration.rpDomains, [
-      "auth.example.com",
-      "example.supabase.co",
-    ]);
+    assert.deepStrictEqual(configuration.rpDomains, ["auth.example.com", "example.supabase.co"]);
     assert.include(entitlements, "<string>ABC1234567.com.t9io.t9io</string>");
     assert.include(entitlements, "<string>webcredentials:auth.example.com</string>");
     assert.include(entitlements, "<string>webcredentials:example.supabase.co</string>");

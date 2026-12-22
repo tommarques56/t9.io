@@ -13,9 +13,9 @@ describe("provider auth return destinations", () => {
   it.each(["https://app.t9.io", "https://nightly.app.t9.io", "http://192.168.1.20:5733"])(
     "returns to the hosted or local web app at %s",
     (origin) => {
-      expect(providerAuthReturnUrl(`${origin}/settings/providers?instanceId=work&code=secret`)).toBe(
-        `${origin}/settings/providers?instanceId=work`,
-      );
+      expect(
+        providerAuthReturnUrl(`${origin}/settings/providers?instanceId=work&code=secret`),
+      ).toBe(`${origin}/settings/providers?instanceId=work`);
     },
   );
   it("returns to the mobile provider accounts screen", () => {

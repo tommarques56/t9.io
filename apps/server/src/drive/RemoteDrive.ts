@@ -43,9 +43,7 @@ export class RemoteDrive extends Context.Service<
       },
       RemoteDriveError
     >;
-    readonly connect: (
-      input: RemoteDriveConnectInput,
-    ) => Effect.Effect<
+    readonly connect: (input: RemoteDriveConnectInput) => Effect.Effect<
       {
         readonly connections: ReadonlyArray<{
           readonly provider: RemoteDriveProvider;
@@ -55,9 +53,7 @@ export class RemoteDrive extends Context.Service<
       },
       RemoteDriveError
     >;
-    readonly disconnect: (
-      provider: RemoteDriveProvider,
-    ) => Effect.Effect<
+    readonly disconnect: (provider: RemoteDriveProvider) => Effect.Effect<
       {
         readonly connections: ReadonlyArray<{
           readonly provider: RemoteDriveProvider;
@@ -67,9 +63,7 @@ export class RemoteDrive extends Context.Service<
       },
       RemoteDriveError
     >;
-    readonly browse: (
-      input: RemoteDriveBrowseInput,
-    ) => Effect.Effect<
+    readonly browse: (input: RemoteDriveBrowseInput) => Effect.Effect<
       {
         readonly provider: RemoteDriveProvider;
         readonly folderId: string;
@@ -79,14 +73,19 @@ export class RemoteDrive extends Context.Service<
     >;
     readonly open: (
       input: RemoteDriveOpenInput,
-    ) => Effect.Effect<{ readonly projectId: ProjectId; readonly workspaceRoot: string }, RemoteDriveError>;
+    ) => Effect.Effect<
+      { readonly projectId: ProjectId; readonly workspaceRoot: string },
+      RemoteDriveError
+    >;
     readonly createFolder: (
       input: RemoteDriveCreateFolderInput,
     ) => Effect.Effect<
       { readonly provider: RemoteDriveProvider; readonly folderId: string; readonly name: string },
       RemoteDriveError
     >;
-    readonly sync: (projectId: ProjectId) => Effect.Effect<{ readonly pushed: boolean }, RemoteDriveError>;
+    readonly sync: (
+      projectId: ProjectId,
+    ) => Effect.Effect<{ readonly pushed: boolean }, RemoteDriveError>;
   }
 >()("t9/drive/RemoteDrive") {}
 
@@ -114,15 +113,24 @@ const make = Effect.gen(function* () {
   const billing = yield* BillingService.BillingService;
   const random = yield* SecureRandom.SecureRandom;
   const connections = yield* Ref.make<Partial<Record<RemoteDriveProvider, DriveConnection>>>({});
-  const roots = yield* Ref.make<Record<string, { provider: RemoteDriveProvider; folderId: string }>>({});
+  const roots = yield* Ref.make<
+    Record<string, { provider: RemoteDriveProvider; folderId: string }>
+  >({});
 
   const requirePaidAccount = Effect.gen(function* () {
     yield* accounts.requireAccount.pipe(
       Effect.mapError((cause) => fail("account_required", cause.message)),
     );
-    yield* billing.consume("cloud_storage_bytes", 0).pipe(
-      Effect.mapError((cause) => fail(cause.failure === "quota_exceeded" ? "quota_exceeded" : "account_required", cause.message)),
-    );
+    yield* billing
+      .consume("cloud_storage_bytes", 0)
+      .pipe(
+        Effect.mapError((cause) =>
+          fail(
+            cause.failure === "quota_exceeded" ? "quota_exceeded" : "account_required",
+            cause.message,
+          ),
+        ),
+      );
   });
 
   const snapshot = Effect.gen(function* () {
@@ -157,7 +165,10 @@ const make = Effect.gen(function* () {
           };
           return (body.entries ?? [])
             .filter((entry) => entry[".tag"] === "folder")
-            .map((entry) => ({ name: entry.name, fullPath: entry.path_display ?? entry.id ?? entry.name }));
+            .map((entry) => ({
+              name: entry.name,
+              fullPath: entry.path_display ?? entry.id ?? entry.name,
+            }));
         }
         if (connection.provider === "google-drive") {
           const query = encodeURIComponent(
@@ -175,25 +186,50 @@ const make = Effect.gen(function* () {
         if (!icloudRoot) throw new Error("T9_ICLOUD_DRIVE_DIR is not set on this server.");
         return [{ name: "iCloud Drive", fullPath: icloudRoot }];
       },
-      catch: (cause) => fail("sync_failed", "Failed to list the remote drive.", connection.provider, cause),
+      catch: (cause) =>
+        fail("sync_failed", "Failed to list the remote drive.", connection.provider, cause),
     });
 
   const downloadFolder = (connection: DriveConnection, folderId: string, destination: string) =>
     Effect.gen(function* () {
-      yield* fileSystem.makeDirectory(destination, { recursive: true }).pipe(
-        Effect.mapError((cause) => fail("sync_failed", "Failed to create the local drive cache.", connection.provider, cause)),
-      );
+      yield* fileSystem
+        .makeDirectory(destination, { recursive: true })
+        .pipe(
+          Effect.mapError((cause) =>
+            fail(
+              "sync_failed",
+              "Failed to create the local drive cache.",
+              connection.provider,
+              cause,
+            ),
+          ),
+        );
       if (connection.provider === "icloud") {
         const icloudRoot = process.env.T9_ICLOUD_DRIVE_DIR?.trim() || folderId;
-        yield* fileSystem.copy(icloudRoot, destination).pipe(
-          Effect.mapError((cause) => fail("sync_failed", "Failed to copy the iCloud Drive folder.", "icloud", cause)),
-        );
+        yield* fileSystem
+          .copy(icloudRoot, destination)
+          .pipe(
+            Effect.mapError((cause) =>
+              fail("sync_failed", "Failed to copy the iCloud Drive folder.", "icloud", cause),
+            ),
+          );
         return;
       }
-      yield* fileSystem.writeFileString(
-        path.join(destination, ".t9-remote-drive.json"),
-        JSON.stringify({ provider: connection.provider, folderId }),
-      ).pipe(Effect.mapError((cause) => fail("sync_failed", "Failed to record the remote drive link.", connection.provider, cause)));
+      yield* fileSystem
+        .writeFileString(
+          path.join(destination, ".t9-remote-drive.json"),
+          JSON.stringify({ provider: connection.provider, folderId }),
+        )
+        .pipe(
+          Effect.mapError((cause) =>
+            fail(
+              "sync_failed",
+              "Failed to record the remote drive link.",
+              connection.provider,
+              cause,
+            ),
+          ),
+        );
     });
 
   return RemoteDrive.of({
@@ -234,7 +270,11 @@ const make = Effect.gen(function* () {
         const current = yield* Ref.get(connections);
         const connection = current[input.provider];
         if (connection === undefined) {
-          return yield* fail("not_connected", "Connect this drive before browsing it.", input.provider);
+          return yield* fail(
+            "not_connected",
+            "Connect this drive before browsing it.",
+            input.provider,
+          );
         }
         const folderId = input.folderId?.trim() || "root";
         return {
@@ -251,13 +291,21 @@ const make = Effect.gen(function* () {
         const current = yield* Ref.get(connections);
         const connection = current[input.provider];
         if (connection === undefined) {
-          return yield* fail("not_connected", "Connect this drive before opening a folder.", input.provider);
+          return yield* fail(
+            "not_connected",
+            "Connect this drive before opening a folder.",
+            input.provider,
+          );
         }
         const workspaceRoot = driveRoot(account.accountId, input.provider, input.folderId);
         yield* downloadFolder(connection, input.folderId, workspaceRoot);
-        const id = yield* random.uuidV4().pipe(
-          Effect.mapError((cause) => fail("sync_failed", "Failed to allocate a project id.", input.provider, cause)),
-        );
+        const id = yield* random
+          .uuidV4()
+          .pipe(
+            Effect.mapError((cause) =>
+              fail("sync_failed", "Failed to allocate a project id.", input.provider, cause),
+            ),
+          );
         const created = yield* projects
           .create({
             commandId: CommandId.make(`remote-drive:${id}`),
@@ -267,7 +315,11 @@ const make = Effect.gen(function* () {
             storage: input.provider,
             createWorkspaceRootIfMissing: true,
           })
-          .pipe(Effect.mapError((cause) => fail("sync_failed", "Failed to open the drive project.", input.provider, cause)));
+          .pipe(
+            Effect.mapError((cause) =>
+              fail("sync_failed", "Failed to open the drive project.", input.provider, cause),
+            ),
+          );
         yield* Ref.update(roots, (value) => ({
           ...value,
           [created.workspaceRoot]: { provider: input.provider, folderId: input.folderId },
@@ -282,7 +334,11 @@ const make = Effect.gen(function* () {
         const current = yield* Ref.get(connections);
         const connection = current[input.provider];
         if (connection === undefined) {
-          return yield* fail("not_connected", "Connect this drive before creating a folder.", input.provider);
+          return yield* fail(
+            "not_connected",
+            "Connect this drive before creating a folder.",
+            input.provider,
+          );
         }
         const name = input.name.trim().replace(/[\\/]+/gu, "-");
         if (name.length === 0) {
@@ -309,7 +365,9 @@ const make = Effect.gen(function* () {
                 body: JSON.stringify({ path: pathName, autorename: false }),
               });
               if (!response.ok) throw new Error(`Dropbox create folder failed: ${response.status}`);
-              const body = (await response.json()) as { metadata?: { path_display?: string; id?: string } };
+              const body = (await response.json()) as {
+                metadata?: { path_display?: string; id?: string };
+              };
               return body.metadata?.path_display ?? body.metadata?.id ?? pathName;
             }
             if (connection.provider === "google-drive") {
@@ -325,7 +383,8 @@ const make = Effect.gen(function* () {
                   parents: [parentFolderId === "root" ? "root" : parentFolderId],
                 }),
               });
-              if (!response.ok) throw new Error(`Google Drive create folder failed: ${response.status}`);
+              if (!response.ok)
+                throw new Error(`Google Drive create folder failed: ${response.status}`);
               const body = (await response.json()) as { id?: string };
               if (!body.id) throw new Error("Google Drive did not return a folder id.");
               return body.id;
@@ -336,16 +395,21 @@ const make = Effect.gen(function* () {
             NodeFS.mkdirSync(destination, { recursive: true });
             return `${parentFolderId === "root" ? "root" : parentFolderId}/${name}`;
           },
-          catch: (cause) => fail("sync_failed", "Failed to create the remote drive folder.", input.provider, cause),
+          catch: (cause) =>
+            fail("sync_failed", "Failed to create the remote drive folder.", input.provider, cause),
         });
         return { provider: input.provider, folderId, name };
       }),
     sync: (projectId) =>
       Effect.gen(function* () {
         yield* requirePaidAccount;
-        const project = yield* projects.getById(projectId).pipe(
-          Effect.mapError((cause) => fail("not_found", "The drive project was not found.", undefined, cause)),
-        );
+        const project = yield* projects
+          .getById(projectId)
+          .pipe(
+            Effect.mapError((cause) =>
+              fail("not_found", "The drive project was not found.", undefined, cause),
+            ),
+          );
         if (Option.isNone(project)) {
           return yield* fail("not_found", "The drive project was not found.");
         }

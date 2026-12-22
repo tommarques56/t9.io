@@ -11,6 +11,8 @@ export function readLocalModelConnections(): AccountModelConnection[] {
   }
 }
 
-export function writeLocalModelConnections(connections: ReadonlyArray<AccountModelConnection>): void {
+export function writeLocalModelConnections(
+  connections: ReadonlyArray<AccountModelConnection>,
+): void {
   window.localStorage.setItem(KEY, JSON.stringify(connections));
 }

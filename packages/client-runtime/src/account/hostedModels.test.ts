@@ -7,10 +7,9 @@ describe("hosted models gate", () => {
     expect(isHostedT9Instance("t9-hosted")).toBe(true);
     expect(hostedModelsAllowed(false)).toBe(false);
     expect(
-      filterHostedProviders(
-        [{ instanceId: "t9-hosted" }, { instanceId: "codex" }],
-        false,
-      ).map((entry) => entry.instanceId),
+      filterHostedProviders([{ instanceId: "t9-hosted" }, { instanceId: "codex" }], false).map(
+        (entry) => entry.instanceId,
+      ),
     ).toEqual(["codex"]);
   });
 });

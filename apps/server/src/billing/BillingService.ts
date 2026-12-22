@@ -40,7 +40,9 @@ export class BillingService extends Context.Service<
   BillingService,
   {
     readonly status: Effect.Effect<BillingStatusResult, BillingError>;
-    readonly checkout: (input: BillingCheckoutInput) => Effect.Effect<{ url: string }, BillingError>;
+    readonly checkout: (
+      input: BillingCheckoutInput,
+    ) => Effect.Effect<{ url: string }, BillingError>;
     readonly consume: (meter: BillingMeter, amount: number) => Effect.Effect<void, BillingError>;
     readonly setPlan: (plan: BillingPlanId) => Effect.Effect<void>;
   }
@@ -105,7 +107,11 @@ const make = Effect.gen(function* () {
       const currentUsage = yield* Ref.get(usage);
       const next = currentUsage[meter] + amount;
       if (next > PLAN_LIMITS[currentPlan][meter]) {
-        return yield* fail("quota_exceeded", `The ${meter} quota for this plan is exhausted.`, meter);
+        return yield* fail(
+          "quota_exceeded",
+          `The ${meter} quota for this plan is exhausted.`,
+          meter,
+        );
       }
       yield* Ref.set(usage, { ...currentUsage, [meter]: next });
     }),

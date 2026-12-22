@@ -40,7 +40,12 @@ export const BillingCheckoutResult = Schema.Struct({
 export type BillingCheckoutResult = typeof BillingCheckoutResult.Type;
 
 export class BillingError extends Schema.TaggedError<BillingError>()("BillingError", {
-  failure: Schema.Literals(["account_required", "quota_exceeded", "not_configured", "checkout_failed"]),
+  failure: Schema.Literals([
+    "account_required",
+    "quota_exceeded",
+    "not_configured",
+    "checkout_failed",
+  ]),
   meter: Schema.optional(BillingMeter),
   message: TrimmedNonEmptyString,
   cause: Schema.optional(Schema.Defect()),

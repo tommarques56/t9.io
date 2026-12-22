@@ -25,6 +25,9 @@ describe("offline project cache", () => {
     expect(mergeOfflineFile(local, remote).status).toBe("conflict");
     expect(resolveOfflineConflict(local, remote, "merge").contents).toContain("local");
     const cache = upsertOfflineFile(emptyOfflineProjectCache("p1"), local);
-    expect(queueOfflineMessage(cache, { threadId: "t1", text: "hi", queuedAt: local.updatedAt }).queuedMessages).toHaveLength(1);
+    expect(
+      queueOfflineMessage(cache, { threadId: "t1", text: "hi", queuedAt: local.updatedAt })
+        .queuedMessages,
+    ).toHaveLength(1);
   });
 });

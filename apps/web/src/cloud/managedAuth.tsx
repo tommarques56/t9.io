@@ -32,9 +32,18 @@ export function activateManagedRelayAuthentication(
 }
 
 type ClerkInstance = ReturnType<typeof useClerk>;
+type ManagedRelayAccountSource = {
+  readonly session: ClerkInstance["session"];
+  readonly addListener: (
+    listener: (resources: {
+      readonly client?: { readonly id?: string | null | undefined } | null | undefined;
+      readonly user?: { readonly id: string } | null | undefined;
+    }) => void,
+  ) => () => void;
+};
 
-function clerkTokenReader(clerk: ClerkInstance): () => Promise<string | null> {
-  return async () => (clerk.session ? await clerk.session.getToken() : null);
+function clerkTokenReader(source: ManagedRelayAccountSource): () => Promise<string | null> {
+  return async () => (source.session ? await source.session.getToken() : null);
 }
 
 async function cleanUpManagedRelayAccount(): Promise<void> {
@@ -53,7 +62,7 @@ async function cleanUpManagedRelayAccount(): Promise<void> {
   if (removal._tag !== "Success") throw squashAtomCommandFailure(removal);
 }
 
-const managedRelayAccountService = createCloudAccountService<ClerkInstance>({
+const managedRelayAccountService = createCloudAccountService<ManagedRelayAccountSource>({
   deactivate: deactivateManagedRelayAuthentication,
   detach: deactivateManagedRelayAuthentication,
   cleanUp: cleanUpManagedRelayAccount,
@@ -61,14 +70,10 @@ const managedRelayAccountService = createCloudAccountService<ClerkInstance>({
     activateManagedRelayAuthentication(accountId, clerkTokenReader(source)),
 });
 
-function accountSource(clerk: ClerkInstance) {
+function accountSource(clerk: ClerkInstance): ManagedRelayAccountSource {
   return {
-    addListener: (
-      listener: (resources: {
-        readonly client?: { readonly id?: string | null } | null;
-        readonly user?: { readonly id: string } | null;
-      }) => void,
-    ) => {
+    session: clerk.session,
+    addListener: (listener) => {
       const emit = () => {
         listener({
           client: { id: "supabase" },
@@ -85,6 +90,6 @@ function accountSource(clerk: ClerkInstance) {
 export function ManagedRelayAuthProvider({ children }: { readonly children: ReactNode }) {
   const clerk = useClerk();
   // oxlint-disable-next-line t9io/no-unreasoned-state-sync -- attaches the Supabase session to the managed relay account service for the provider's lifetime
-  useEffect(() => managedRelayAccountService.attach(accountSource(clerk) as never), [clerk]);
+  useEffect(() => managedRelayAccountService.attach(accountSource(clerk)), [clerk]);
   return children;
 }

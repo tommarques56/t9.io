@@ -15,7 +15,8 @@ export class SelfHostedTunnel extends Context.Service<
 >()("t9/cloud/SelfHostedTunnel") {}
 
 const relayTarget = () => {
-  const relayUrl = process.env.T9_SELF_HOSTED_RELAY_URL?.trim() || process.env.T9IO_RELAY_URL?.trim();
+  const relayUrl =
+    process.env.T9_SELF_HOSTED_RELAY_URL?.trim() || process.env.T9IO_RELAY_URL?.trim();
   if (!relayUrl) return null;
   const url = new URL(relayUrl.includes("://") ? relayUrl : `tcp://${relayUrl}`);
   return {

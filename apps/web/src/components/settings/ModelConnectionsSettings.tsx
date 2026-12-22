@@ -19,16 +19,11 @@ import {
   writeLocalModelConnections,
 } from "../../cloud/modelConnectionsStore";
 import { useAccountSession } from "../../hooks/useAccountSession";
+import { randomUUID } from "../../lib/utils";
 import { primaryServerProvidersIgnoringCheckedAtAtom } from "../../state/server";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
-
-function newId(): string {
-  return typeof crypto !== "undefined" && crypto.randomUUID
-    ? crypto.randomUUID()
-    : `model-${Date.now()}`;
-}
 
 export function ModelConnectionsSettings() {
   const gt = useGT();
@@ -86,7 +81,7 @@ export function ModelConnectionsSettings() {
   const add = async () => {
     const preset = LOCAL_API_PRESETS.find((entry) => entry.id === api) ?? LOCAL_API_PRESETS[0]!;
     const draft: AccountModelConnection = {
-      connectionId: newId(),
+      connectionId: randomUUID(),
       kind: preset.kind,
       api,
       label: preset.label,

@@ -22,7 +22,8 @@ export function providerAuthReturnUrl(value: string | undefined): string | undef
       url.pathname === "/welcome" ||
       url.pathname === "/settings" ||
       url.pathname.startsWith("/settings/") ||
-      (mobile && (url.pathname === "/provider-accounts" || url.pathname.startsWith("/provider-accounts/")));
+      (mobile &&
+        (url.pathname === "/provider-accounts" || url.pathname.startsWith("/provider-accounts/")));
     if (url.username || url.password || (!desktop && !mobile && !web) || !allowedPath)
       return undefined;
     for (const key of Array.from(url.searchParams.keys())) {

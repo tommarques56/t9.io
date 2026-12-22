@@ -19,6 +19,7 @@ export function HomeSurface(props: {
   const from = typeof screen.backgroundColor === "string" ? screen.backgroundColor : "#f7f1e6";
   const to = typeof grouped.backgroundColor === "string" ? grouped.backgroundColor : "#efe4d2";
 
+  // oxlint-disable-next-line t9io/no-unreasoned-state-sync -- starts the one-shot intro fade on mount; the shared value drives the UI-thread animation
   useEffect(() => {
     progress.value = withTiming(1, { duration: 280 });
   }, [progress]);

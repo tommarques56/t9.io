@@ -28,6 +28,6 @@ export const buildTimeSupabaseAnonKey = readBuildTimeValue(
 
 export const hasCloudPublicConfig = Boolean(
   (normalizeCloudPublicUrl(process.env.T9IO_RELAY_URL ?? "") ?? buildTimeRelayUrl) &&
-    (normalizeCloudPublicUrl(process.env.T9IO_SUPABASE_URL ?? "") ?? buildTimeSupabaseUrl) &&
-    (process.env.T9IO_SUPABASE_ANON_KEY?.trim() || buildTimeSupabaseAnonKey),
+  (normalizeCloudPublicUrl(process.env.T9IO_SUPABASE_URL ?? "") ?? buildTimeSupabaseUrl) &&
+  (process.env.T9IO_SUPABASE_ANON_KEY?.trim() || buildTimeSupabaseAnonKey),
 );

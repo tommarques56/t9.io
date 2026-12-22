@@ -26,9 +26,7 @@ const supabaseUrl = repoEnv.T9IO_SUPABASE_URL?.trim();
 const supabaseAnonKey = repoEnv.T9IO_SUPABASE_ANON_KEY?.trim();
 const relayUrl = repoEnv.T9IO_RELAY_URL?.trim();
 const connectConfig: DesktopBridge["connectConfig"] =
-  supabaseUrl && supabaseAnonKey && relayUrl
-    ? { supabaseUrl, supabaseAnonKey, relayUrl }
-    : null;
+  supabaseUrl && supabaseAnonKey && relayUrl ? { supabaseUrl, supabaseAnonKey, relayUrl } : null;
 const publicConfigDefine = {
   __T9IO_BUILD_CONNECT_CONFIG__: JSON.stringify(connectConfig),
   __T9IO_APP_COMMIT__: JSON.stringify(
