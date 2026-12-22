@@ -25,6 +25,12 @@ dependencies {
   testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2'
 }
 
+configurations.configureEach {
+  // genai-speech-recognition alpha2 pulls genai-common 1.0.0-beta5, whose Kotlin 2.4 metadata
+  // the toolchain's Kotlin 2.2 compiler cannot read. beta4 has an identical API and 2.3 metadata.
+  resolutionStrategy.force 'com.google.mlkit:genai-common:1.0.0-beta4'
+}
+
 tasks.withType(Test).configureEach {
   systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
   javaLauncher = javaToolchains.launcherFor {
